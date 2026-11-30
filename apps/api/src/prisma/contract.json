@@ -7753,6 +7753,14 @@
               {
                 "name": "LIST_ADDITION",
                 "value": "LIST_ADDITION"
+              },
+              {
+                "name": "LIST_FOLLOW",
+                "value": "LIST_FOLLOW"
+              },
+              {
+                "name": "STORY_ADDED_TO_LIST",
+                "value": "STORY_ADDED_TO_LIST"
               }
             ]
           },
@@ -9777,8 +9785,8 @@
             "notificationMute": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('CHANNEL_POST', 'COMMENT_REPLY', 'STORY_COMMENT', 'CLUB_DISCUSSION', 'NEW_STORY', 'NEW_CHAPTER', 'BADGE_EARNED', 'LEVEL_UP', 'CONTENT_HIDDEN', 'REPORT_RESOLVED', 'BETA_FEEDBACK', 'LIST_ADDITION')",
-                  "name": "notificationMute_type_check_95c8c07c",
+                  "expression": "\"type\" IN ('CHANNEL_POST', 'COMMENT_REPLY', 'STORY_COMMENT', 'CLUB_DISCUSSION', 'NEW_STORY', 'NEW_CHAPTER', 'BADGE_EARNED', 'LEVEL_UP', 'CONTENT_HIDDEN', 'REPORT_RESOLVED', 'BETA_FEEDBACK', 'LIST_ADDITION', 'LIST_FOLLOW', 'STORY_ADDED_TO_LIST')",
+                  "name": "notificationMute_type_check_4a47c8d8",
                   "prefix": "notificationMute_type_check"
                 }
               ],
@@ -13955,8 +13963,8 @@
                   "prefix": "notification_sourceType_check"
                 },
                 {
-                  "expression": "\"type\" IN ('CHANNEL_POST', 'COMMENT_REPLY', 'STORY_COMMENT', 'CLUB_DISCUSSION', 'NEW_STORY', 'NEW_CHAPTER', 'BADGE_EARNED', 'LEVEL_UP', 'CONTENT_HIDDEN', 'REPORT_RESOLVED', 'BETA_FEEDBACK', 'LIST_ADDITION')",
-                  "name": "notification_type_check_95c8c07c",
+                  "expression": "\"type\" IN ('CHANNEL_POST', 'COMMENT_REPLY', 'STORY_COMMENT', 'CLUB_DISCUSSION', 'NEW_STORY', 'NEW_CHAPTER', 'BADGE_EARNED', 'LEVEL_UP', 'CONTENT_HIDDEN', 'REPORT_RESOLVED', 'BETA_FEEDBACK', 'LIST_ADDITION', 'LIST_FOLLOW', 'STORY_ADDED_TO_LIST')",
+                  "name": "notification_type_check_4a47c8d8",
                   "prefix": "notification_type_check"
                 }
               ],
@@ -14184,7 +14192,9 @@
                 "CONTENT_HIDDEN",
                 "REPORT_RESOLVED",
                 "BETA_FEEDBACK",
-                "LIST_ADDITION"
+                "LIST_ADDITION",
+                "LIST_FOLLOW",
+                "STORY_ADDED_TO_LIST"
               ]
             },
             "ReadingStatus": {
@@ -14242,7 +14252,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4e78549436ca508aadd25c219590f1319eb21efef8b109ce2a8dcf696ab8fc73"
+    "storageHash": "5a65f5a06c19d66a04c17187684257140c317fc55f69783f01d780793ee49dab"
   },
   "execution": {
     "executionHash": "ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a",

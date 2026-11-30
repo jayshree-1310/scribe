@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'4e78549436ca508aadd25c219590f1319eb21efef8b109ce2a8dcf696ab8fc73'>;
+  StorageHashBase<'5a65f5a06c19d66a04c17187684257140c317fc55f69783f01d780793ee49dab'>;
 export type ExecutionHash =
   ExecutionHashBase<'ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a'>;
 export type ProfileHash =
@@ -460,7 +460,9 @@ export type FieldOutputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly User: {
@@ -832,7 +834,9 @@ export type FieldOutputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly actorId: CodecTypes['pg/text@1']['output'] | null;
       readonly title: CodecTypes['pg/text@1']['output'];
       readonly excerpt: CodecTypes['pg/text@1']['output'] | null;
@@ -1076,7 +1080,9 @@ export type FieldInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly User: {
@@ -1448,7 +1454,9 @@ export type FieldInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly actorId: CodecTypes['pg/text@1']['input'] | null;
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly excerpt: CodecTypes['pg/text@1']['input'] | null;
@@ -1692,7 +1700,9 @@ export type StorageColumnTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
     readonly user: {
@@ -2081,7 +2091,9 @@ export type StorageColumnTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
   };
@@ -2308,7 +2320,9 @@ export type StorageColumnInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly userId: CodecTypes['pg/text@1']['input'];
     };
     readonly user: {
@@ -2697,7 +2711,9 @@ export type StorageColumnInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
-        | 'LIST_ADDITION';
+        | 'LIST_ADDITION'
+        | 'LIST_FOLLOW'
+        | 'STORY_ADDED_TO_LIST';
       readonly userId: CodecTypes['pg/text@1']['input'];
     };
   };
@@ -7533,6 +7549,8 @@ type ContractBase = Omit<
                 'REPORT_RESOLVED',
                 'BETA_FEEDBACK',
                 'LIST_ADDITION',
+                'LIST_FOLLOW',
+                'STORY_ADDED_TO_LIST',
               ];
             };
             readonly ReadingStatus: {
@@ -12523,6 +12541,8 @@ type ContractBase = Omit<
               { readonly name: 'REPORT_RESOLVED'; readonly value: 'REPORT_RESOLVED' },
               { readonly name: 'BETA_FEEDBACK'; readonly value: 'BETA_FEEDBACK' },
               { readonly name: 'LIST_ADDITION'; readonly value: 'LIST_ADDITION' },
+              { readonly name: 'LIST_FOLLOW'; readonly value: 'LIST_FOLLOW' },
+              { readonly name: 'STORY_ADDED_TO_LIST'; readonly value: 'STORY_ADDED_TO_LIST' },
             ];
           };
           readonly ReportTarget: {

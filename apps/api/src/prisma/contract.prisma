@@ -92,6 +92,16 @@ enum NotificationType {
   /// list is not told again, so a curator adding twenty stories in a sitting
   /// rings each bell once. See `notifyListFollowers`.
   LIST_ADDITION
+  /// Somebody followed a public reading list the recipient made. Addressed
+  /// to the list's owner. Coalesced per list like `LIST_ADDITION`, and never
+  /// sent twice for the same follower, so unfollowing and following again
+  /// does not ring the bell again. See `notifyListOwner`.
+  LIST_FOLLOW
+  /// Somebody added the recipient's Scribe story to a public reading list.
+  /// Addressed to the story's author, never for a catalogue book (its author
+  /// is a record, not an account). Coalesced per list, and once per story per
+  /// list. See `notifyListedAuthor`.
+  STORY_ADDED_TO_LIST
 }
 
 /// Which of the three kinds of user-written text a row is about.

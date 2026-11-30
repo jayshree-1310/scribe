@@ -21,6 +21,8 @@ export type NotificationType =
   | 'BADGE_EARNED'
   | 'BETA_FEEDBACK'
   | 'LIST_ADDITION'
+  | 'LIST_FOLLOW'
+  | 'STORY_ADDED_TO_LIST'
 
 /** The same four fields every other author summary carries, and no more. */
 export interface NotificationActor {

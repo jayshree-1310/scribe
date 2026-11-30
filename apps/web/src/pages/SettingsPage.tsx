@@ -171,6 +171,16 @@ const NOTIFICATION_SETTINGS: {
     description: 'When a beta reader you invited leaves feedback on a draft.',
   },
   {
+    type: 'LIST_FOLLOW',
+    label: 'Followers of your lists',
+    description: 'When somebody follows a reading list you made.',
+  },
+  {
+    type: 'STORY_ADDED_TO_LIST',
+    label: 'Your stories on reading lists',
+    description: 'When somebody adds a story you wrote to a public reading list.',
+  },
+  {
     type: 'CHANNEL_POST',
     label: 'Channel posts',
     description: 'New announcements from channels you subscribe to.',

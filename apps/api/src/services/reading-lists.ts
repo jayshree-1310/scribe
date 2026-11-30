@@ -23,7 +23,11 @@
  *   the owner included; see `services/moderation.ts`.
  * - **Following notifies, once per sitting.** Adding a story to a public list
  *   tells its followers (`LIST_ADDITION`), but not a follower who has yet to
- *   read the last one for that list; see `notifyListFollowers`.
+ *   read the last one for that list; see `notifyListFollowers`. The same
+ *   addition tells the story's author (`STORY_ADDED_TO_LIST`, Scribe stories
+ *   only), once per story per list; see `notifyListedAuthor`. A new follow
+ *   tells the owner (`LIST_FOLLOW`) on the same terms, and only once per
+ *   follower; see `notifyListOwner`.
  * - **Suspension stops the words, not the housekeeping.** Creating or editing
  *   a list and adding a story or a note put text in front of readers, so they
  *   call `assertNotSuspended`. Removing a story, deleting a list and following
@@ -645,8 +649,8 @@ export async function updateReadingList(
 
 /**
  * Deletes the list, its entries and its follows (foreign keys cascade), and
- * the notifications that announced additions to it, which would otherwise
- * link to a page that is gone.
+ * the notifications that announced additions and follows, which would
+ * otherwise link to a page that is gone.
  */
 export async function deleteReadingList(
   userId: string,
@@ -834,16 +838,22 @@ export async function followList(
     throw HttpError.badRequest("You cannot follow your own list.");
   }
 
+  let followed = false;
   try {
     await db.orm.lists.ListFollower.create({
       listId: list.id,
       userId,
       followedAt: now(),
     });
+    followed = true;
   } catch (error) {
     // Already following: the outcome the caller asked for.
     if (!isUniqueViolation(error)) throw error;
   }
+
+  // Only a new follow is news. The resolver decides whether the owner has
+  // already been told about this follower, or has an unread one for the list.
+  if (followed) notify({ event: "list-follow", actorId: userId, listId: list.id });
 
   return { following: true, followerCount: await followerCount(list.id) };
 }

@@ -69,11 +69,22 @@ async function getList(key: string, as?: string) {
   return api.request<{ list: ReadingListDetail }>(`/api/lists/${key}`, as ? { as } : {});
 }
 
-async function notificationsOf(as: string): Promise<Notification[]> {
+async function notificationsOf(
+  as: string,
+  type: Notification["type"] = "LIST_ADDITION",
+): Promise<Notification[]> {
   await flushNotifications();
   const response = await api.request<{ items: Notification[] }>("/api/notifications", { as });
   expect(response.status).toBe(200);
-  return response.body.items.filter((item) => item.type === "LIST_ADDITION");
+  return response.body.items.filter((item) => item.type === type);
+}
+
+async function follow(as: string, listId: string, on = true) {
+  const response = await api.request(`/api/lists/${listId}/follow`, {
+    method: on ? "POST" : "DELETE",
+    as,
+  });
+  expect(response.status).toBe(200);
 }
 
 describe.skipIf(!available)("reading lists", () => {
@@ -220,6 +231,113 @@ describe.skipIf(!available)("reading lists", () => {
     expect(page.body.items[0]?.following).toBe(true);
   });
 
+  it("tells the owner about a new follower, once per follower and per sitting", async () => {
+    // The follow in the test above, announced once although it was repeated.
+    let bell = await notificationsOf(curator, "LIST_FOLLOW");
+    expect(bell).toHaveLength(1);
+    expect(bell[0]?.title).toBe("Best slow-burn fantasy");
+    expect(bell[0]?.excerpt).toBeNull();
+    expect(bell[0]?.href).toBe(`/lists/${list.slug}`);
+    expect(bell[0]?.actor?.id).toBe(follower);
+    // The follower hears nothing about their own follow.
+    expect(await notificationsOf(follower, "LIST_FOLLOW")).toHaveLength(0);
+
+    // A second follower while the first is unread rings nothing new.
+    await follow(stranger, list.id);
+    expect(await notificationsOf(curator, "LIST_FOLLOW")).toHaveLength(1);
+    await follow(stranger, list.id, false);
+
+    // Read, the next new follower is news again...
+    await api.request("/api/notifications/read-all", { method: "POST", as: curator });
+    await follow(stranger, list.id);
+    bell = await notificationsOf(curator, "LIST_FOLLOW");
+    expect(bell).toHaveLength(2);
+    expect(bell[0]?.actor?.id).toBe(stranger);
+
+    // ...but unfollowing and following again is not, read or unread.
+    await follow(stranger, list.id, false);
+    await follow(stranger, list.id);
+    await api.request("/api/notifications/read-all", { method: "POST", as: curator });
+    await follow(follower, list.id, false);
+    await follow(follower, list.id);
+    expect(await notificationsOf(curator, "LIST_FOLLOW")).toHaveLength(2);
+
+    // Muted, a new follower is never written.
+    await api.request("/api/account/preferences", {
+      method: "PUT",
+      as: curator,
+      body: { mutedNotificationTypes: ["LIST_FOLLOW"] },
+    });
+    await follow(moderator, list.id);
+    expect(await notificationsOf(curator, "LIST_FOLLOW")).toHaveLength(2);
+    await api.request("/api/account/preferences", {
+      method: "PUT",
+      as: curator,
+      body: { mutedNotificationTypes: [] },
+    });
+
+    // Back to the one follower the tests below expect.
+    await follow(moderator, list.id, false);
+    await follow(stranger, list.id, false);
+  });
+
+  it("tells a story's author it was added, once per story, never for a catalogue book", async () => {
+    // Lamps of Ure went on in the first test, after a catalogue book by the
+    // same author; the excerpt shows the book told nobody.
+    const bell = await notificationsOf(stranger, "STORY_ADDED_TO_LIST");
+    expect(bell).toHaveLength(1);
+    expect(bell[0]?.title).toBe("Best slow-burn fantasy");
+    expect(bell[0]?.excerpt).toBe("Lamps of Ure");
+    expect(bell[0]?.href).toBe(`/lists/${list.slug}`);
+    expect(bell[0]?.actor?.id).toBe(curator);
+    // The curator's own story, Tide Tables, told nobody.
+    expect(await notificationsOf(curator, "STORY_ADDED_TO_LIST")).toHaveLength(0);
+
+    const writer = await api.createUser("lwri");
+    const harbour = await api.createStory({ title: "Harbour Lights", authorId: writer });
+    const reef = await api.createStory({ title: "Reef Notes", authorId: writer });
+    const tern = await api.createStory({ title: "Tern Songs", authorId: writer });
+    const remove = (storyId: string) =>
+      api.request(`/api/lists/${list.id}/entries/${storyId}`, { method: "DELETE", as: curator });
+    const told = async () => (await notificationsOf(writer, "STORY_ADDED_TO_LIST")).map((n) => n.excerpt);
+
+    // An author who follows the list hears about their story as its author
+    // only, not as a follower as well.
+    await follow(writer, list.id);
+    expect((await addEntry(curator, list.id, harbour.id)).status).toBe(201);
+    expect(await told()).toEqual(["Harbour Lights"]);
+    expect(await notificationsOf(writer, "LIST_ADDITION")).toHaveLength(0);
+
+    // A second story while the first is unread rings nothing new.
+    expect((await addEntry(curator, list.id, reef.id)).status).toBe(201);
+    expect(await told()).toEqual(["Harbour Lights"]);
+
+    // Read, removing a story and adding it again is still not news...
+    await api.request("/api/notifications/read-all", { method: "POST", as: writer });
+    await remove(harbour.id);
+    await addEntry(curator, list.id, harbour.id);
+    expect(await told()).toEqual(["Harbour Lights"]);
+
+    // ...but a story not yet announced is.
+    await remove(reef.id);
+    await addEntry(curator, list.id, reef.id);
+    expect(await told()).toEqual(["Reef Notes", "Harbour Lights"]);
+
+    // Muted, nothing is written.
+    await api.request("/api/notifications/read-all", { method: "POST", as: writer });
+    await api.request("/api/account/preferences", {
+      method: "PUT",
+      as: writer,
+      body: { mutedNotificationTypes: ["STORY_ADDED_TO_LIST"] },
+    });
+    await addEntry(curator, list.id, tern.id);
+    expect(await told()).toHaveLength(2);
+
+    // Back to the entries and the one follower the tests below expect.
+    for (const story of [harbour, reef, tern]) expect((await remove(story.id)).status).toBe(204);
+    await follow(writer, list.id, false);
+  });
+
   it("honours a mute", async () => {
     await api.request("/api/notifications/read-all", { method: "POST", as: follower });
     const muted = await api.request("/api/account/preferences", {
@@ -310,6 +428,7 @@ describe.skipIf(!available)("reading lists", () => {
     await api.request(`/api/lists/${list.id}/entries/${lamps.id}`, { method: "DELETE", as: curator });
     await addEntry(curator, list.id, lamps.id);
     await flushNotifications();
+    expect((await notificationsOf(curator, "LIST_FOLLOW")).length).toBeGreaterThan(0);
 
     // The curator cannot report their own list.
     const own = await api.request("/api/reports", {
@@ -340,6 +459,10 @@ describe.skipIf(!available)("reading lists", () => {
     expect((await getList(list.slug, curator)).status).toBe(404);
     expect((await addEntry(curator, list.id, draft.id)).status).toBe(404);
     expect(await notificationsOf(follower)).toHaveLength(0);
+    // The owner's follow notifications and the authors' name the list, so
+    // they go too.
+    expect(await notificationsOf(curator, "LIST_FOLLOW")).toHaveLength(0);
+    expect(await notificationsOf(stranger, "STORY_ADDED_TO_LIST")).toHaveLength(0);
 
     const dismiss = await api.request(`/api/moderation/reports/${filed.body.report.id}/resolve`, {
       method: "POST",

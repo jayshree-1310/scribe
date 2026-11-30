@@ -26,6 +26,8 @@ const TYPE_ICONS: Record<NotificationType, IconName> = {
   BADGE_EARNED: 'medal',
   BETA_FEEDBACK: 'lock',
   LIST_ADDITION: 'list',
+  LIST_FOLLOW: 'list',
+  STORY_ADDED_TO_LIST: 'list',
 }
 
 /**
@@ -68,6 +70,14 @@ function describe(notification: Notification): string {
       // The story is the excerpt underneath. Coalesced server-side: one per
       // list until it is read, however many were added.
       return `${who} added to ${notification.title}`
+    case 'LIST_FOLLOW':
+      // Addressed to the list's owner, with nothing underneath. Coalesced
+      // server-side like additions: one per list until it is read.
+      return `${who} followed your list ${notification.title}`
+    case 'STORY_ADDED_TO_LIST':
+      // To the story's author. The title is the list; the story's title is
+      // the excerpt underneath. One per list until it is read.
+      return `${who} added your story to ${notification.title}`
   }
 }
 

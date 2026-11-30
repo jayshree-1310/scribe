@@ -66,12 +66,17 @@
  * while `notifyStoryAuthor` carries `parentId IS NULL` and so selects nothing
  * for a reply -- so exactly one of the two fires for any comment and nobody
  * gets told the same thing twice. The alternative, deciding which to run in
- * `fanOut`, would have put "is this a reply?" in two places.
+ * `fanOut`, would have put "is this a reply?" in two places. `list-addition`
+ * is the other: the list's followers and the story's author, with the author
+ * left out of the first so one addition is one row.
  *
  * **What is deliberately not notified.** A rating is not: a score with no
  * words is not something to interrupt somebody with. A new follower is not --
  * `services/users.ts` would be the caller, and the profile already shows the
- * count. A like is not, for the rating's reason: there is nothing to read.
+ * count. A new follower of a *reading list* is (`LIST_FOLLOW`), because a
+ * list has no comments, ratings or analytics to tell its owner anybody reads
+ * it; see `notifyListOwner`. A like is not, for the rating's reason: there is
+ * nothing to read.
  * Each is a row in `NotificationType` and a resolver below, and none of them
  * is a change to anything else.
  */
@@ -102,6 +107,8 @@ export const NOTIFICATION_TYPES = [
   "REPORT_RESOLVED",
   "BETA_FEEDBACK",
   "LIST_ADDITION",
+  "LIST_FOLLOW",
+  "STORY_ADDED_TO_LIST",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -220,7 +227,9 @@ export type NotificationEvent =
   /** A beta reader left feedback on a story; see `services/beta.ts`. */
   | { event: "beta-feedback"; actorId: string; feedbackId: string }
   /** A story was added to a reading list; see `services/reading-lists.ts`. */
-  | { event: "list-addition"; actorId: string; entryId: string };
+  | { event: "list-addition"; actorId: string; entryId: string }
+  /** Somebody followed a reading list; the actor is the new follower. */
+  | { event: "list-follow"; actorId: string; listId: string };
 
 /* Fan-out ---------------------------------------------------------------- */
 
@@ -313,8 +322,19 @@ async function fanOut(event: NotificationEvent): Promise<void> {
     case "beta-feedback":
       return notifyBetaFeedback(event.feedbackId);
     case "list-addition":
-      return notifyListFollowers(event.entryId);
+      return notifyListAddition(event.entryId);
+    case "list-follow":
+      return notifyListOwner(event.listId, event.actorId);
   }
+}
+
+/**
+ * Both audiences a story added to a list has: the list's followers, and the
+ * story's author. Sequential for `notifyComment`'s reason.
+ */
+async function notifyListAddition(entryId: string): Promise<void> {
+  await notifyListFollowers(entryId);
+  await notifyListedAuthor(entryId);
 }
 
 /**
@@ -325,6 +345,11 @@ async function fanOut(event: NotificationEvent): Promise<void> {
  * unread `LIST_ADDITION` for this list is not told again, so a curator adding
  * twenty stories in one sitting rings each follower's bell once rather than
  * twenty times; the list page shows everything that was added, newest first.
+ *
+ * A follower who wrote the story is left out: they hear about it as its
+ * author, from `notifyListedAuthor`, and one addition is one row. A catalogue
+ * book's author is a record nobody signs in as, so that exclusion is for
+ * Scribe stories only.
  *
  * The excerpt names the story, never the curator's note. The list is the
  * source, so a moderator taking it down sweeps these, and so does deleting it.
@@ -353,6 +378,7 @@ async function notifyListFollowers(entryId: string): Promise<void> {
        AND list."hiddenAt" IS NULL
        AND story."listedAt" IS NOT NULL
        AND follower."userId" <> list."userId"
+       AND NOT (story."source" = 'SCRIBE' AND follower."userId" = story."authorId")
        AND NOT EXISTS (
              SELECT 1 FROM "auth"."notificationMute" AS mute
               WHERE mute."userId" = follower."userId"
@@ -363,7 +389,134 @@ async function notifyListFollowers(entryId: string): Promise<void> {
               WHERE earlier."sourceType" = 'READING_LIST'
                 AND earlier."sourceId" = list."id"
                 AND earlier."userId" = follower."userId"
+                AND earlier."type" = 'LIST_ADDITION'
                 AND earlier."readAt" IS NULL
+           )
+  `.affectedCount().build();
+
+  await db.runtime().query(plan);
+}
+
+/**
+ * A story added to a public reading list, to the story's author.
+ *
+ * Only for a Scribe story: a catalogue book's author is a record nobody signs
+ * in as. Only for a public list that is not taken down and a story readers can
+ * open, and never when the curator added their own story. A list made public
+ * later does not announce what it already held.
+ *
+ * Two rules keep the bell quiet, as for list follows:
+ *
+ * - **Coalesced per list:** while the author has an unread one for this list,
+ *   more of their stories added to it add nothing.
+ * - **Once per story per list,** read or not, so removing a story and adding
+ *   it again cannot be used to ring the author's bell. The row has no story
+ *   id, so the story is matched by its title in the excerpt; a story retitled
+ *   in between can be announced once more, which is harmless.
+ *
+ * The title is the list's name and the excerpt the story's title, never the
+ * curator's note. The list is the source, so hiding or deleting it sweeps
+ * these with the additions.
+ */
+async function notifyListedAuthor(entryId: string): Promise<void> {
+  const plan = db.raw.sql`
+    INSERT INTO "notifications"."notification"
+      ("id", "userId", "type", "actorId", "title", "excerpt", "href",
+       "sourceType", "sourceId", "createdAt")
+    SELECT gen_random_uuid()::text,
+           story."authorId",
+           'STORY_ADDED_TO_LIST',
+           list."userId",
+           list."name",
+           left(story."title", ${EXCERPT_LENGTH}),
+           '/lists/' || list."slug",
+           'READING_LIST',
+           list."id",
+           now()
+      FROM "lists"."listEntry" AS entry
+      JOIN "lists"."readingList" AS list ON list."id" = entry."listId"
+      JOIN "content"."story" AS story ON story."id" = entry."storyId"
+     WHERE entry."id" = ${entryId}
+       AND list."isPublic"
+       AND list."hiddenAt" IS NULL
+       AND story."listedAt" IS NOT NULL
+       AND story."source" = 'SCRIBE'
+       AND story."authorId" <> list."userId"
+       AND NOT EXISTS (
+             SELECT 1 FROM "auth"."notificationMute" AS mute
+              WHERE mute."userId" = story."authorId"
+                AND mute."type" = 'STORY_ADDED_TO_LIST'
+           )
+       AND NOT EXISTS (
+             SELECT 1 FROM "notifications"."notification" AS earlier
+              WHERE earlier."sourceType" = 'READING_LIST'
+                AND earlier."sourceId" = list."id"
+                AND earlier."userId" = story."authorId"
+                AND earlier."type" = 'STORY_ADDED_TO_LIST'
+                AND (earlier."readAt" IS NULL
+                     OR earlier."excerpt" = left(story."title", ${EXCERPT_LENGTH}))
+           )
+  `.affectedCount().build();
+
+  await db.runtime().query(plan);
+}
+
+/**
+ * A new follower, to the reading list's owner.
+ *
+ * A list gets no comments, ratings or analytics, so a follow is the only
+ * sign its owner has that anybody reads it. That is why this is notified when
+ * following a person is not (see the module header).
+ *
+ * Only for a public list that is not taken down, and only while the follow
+ * still exists: this runs after the commit, and a follower who left in
+ * between is not announced. Two rules keep the bell quiet:
+ *
+ * - **Coalesced per list,** as additions are: while the owner has an unread
+ *   `LIST_FOLLOW` for this list, later follows add nothing. The list page
+ *   shows the follower count.
+ * - **Once per follower.** If the owner already has a notification about
+ *   this follower and this list, read or not, nothing is added, so
+ *   unfollowing and following again cannot be used to ring somebody's bell.
+ *   Bounded by retention, like every row here.
+ *
+ * The excerpt is null: the line under the follower's name has nothing to
+ * quote. The list is the source, so deleting it or a moderator taking it down
+ * sweeps these with the additions.
+ */
+async function notifyListOwner(listId: string, followerId: string): Promise<void> {
+  const plan = db.raw.sql`
+    INSERT INTO "notifications"."notification"
+      ("id", "userId", "type", "actorId", "title", "href",
+       "sourceType", "sourceId", "createdAt")
+    SELECT gen_random_uuid()::text,
+           list."userId",
+           'LIST_FOLLOW',
+           follower."userId",
+           list."name",
+           '/lists/' || list."slug",
+           'READING_LIST',
+           list."id",
+           now()
+      FROM "lists"."readingList" AS list
+      JOIN "lists"."listFollower" AS follower ON follower."listId" = list."id"
+     WHERE list."id" = ${listId}
+       AND follower."userId" = ${followerId}
+       AND list."isPublic"
+       AND list."hiddenAt" IS NULL
+       AND follower."userId" <> list."userId"
+       AND NOT EXISTS (
+             SELECT 1 FROM "auth"."notificationMute" AS mute
+              WHERE mute."userId" = list."userId"
+                AND mute."type" = 'LIST_FOLLOW'
+           )
+       AND NOT EXISTS (
+             SELECT 1 FROM "notifications"."notification" AS earlier
+              WHERE earlier."sourceType" = 'READING_LIST'
+                AND earlier."sourceId" = list."id"
+                AND earlier."userId" = list."userId"
+                AND earlier."type" = 'LIST_FOLLOW'
+                AND (earlier."readAt" IS NULL OR earlier."actorId" = follower."userId")
            )
   `.affectedCount().build();
 

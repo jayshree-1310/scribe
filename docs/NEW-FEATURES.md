@@ -308,7 +308,28 @@ were answered:
   the curator's note. It is coalesced per list: a follower with an unread
   notification for that list is not told again, so a curator adding twenty
   stories in one sitting rings each bell once. An owner cannot follow their
-  own list and is never notified about it.
+  own list and is never notified about additions to it.
+- **The owner hears about new followers** (`LIST_FOLLOW`, added 2026-11-27,
+  mutable in Settings as "Followers of your lists"): "*name* followed your
+  list *list*", linking to the list. A list gets no comments, ratings or
+  analytics, so a follow is the only sign its owner has that anybody reads
+  it; following a *person* is still not notified. Public lists only, and
+  coalesced per list like additions: while the owner has an unread one for
+  that list, more follows add nothing (the list page shows the count). Each
+  follower is announced once per list, read or not, so unfollowing and
+  following again cannot be used to ring the owner's bell. Hiding or
+  deleting the list sweeps these with the additions.
+- **Authors hear when their story is listed** (`STORY_ADDED_TO_LIST`, added
+  2026-11-30, mutable in Settings as "Your stories on reading lists"):
+  "*curator* added your story to *list*", with the story's title underneath
+  and never the curator's note. Scribe stories only: a catalogue book's
+  author is a record nobody signs in as. Public lists only, and not when the
+  curator adds their own story; a list made public later does not announce
+  what it already held. Coalesced per list (one unread at a time) and sent
+  once per story per list, so removing a story and adding it back does not
+  ring the author's bell again. An author who also follows the list gets
+  this one, not the follower's `LIST_ADDITION` as well. Hiding or deleting
+  the list sweeps these too.
 - **Reporting.** A list is a report target (`READING_LIST`); the moderator
   reads its name, description and notes together, and hiding takes the list
   down whole for everybody, its owner included, and deletes the
@@ -323,9 +344,8 @@ were answered:
   on profiles (public lists, or all of them on your own); and a *Reading
   lists* rail on Discover with the most-followed lists that hold something.
 - **Not done:** no manual ordering (entries are newest first), no search over
-  lists, no AI moderation of list text (names and notes are reviewed only when
-  reported, as club and channel names are), and no notification to the owner
-  when somebody follows.
+  lists, and no AI moderation of list text (names and notes are reviewed only
+  when reported, as club and channel names are).
 
 ---
 
