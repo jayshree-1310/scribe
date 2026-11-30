@@ -24,6 +24,9 @@ const TYPE_ICONS: Record<NotificationType, IconName> = {
   NEW_STORY: 'book',
   NEW_CHAPTER: 'book-open',
   BADGE_EARNED: 'medal',
+  LEVEL_UP: 'trophy',
+  CONTENT_HIDDEN: 'eye-off',
+  REPORT_RESOLVED: 'shield',
   BETA_FEEDBACK: 'lock',
   LIST_ADDITION: 'list',
   LIST_FOLLOW: 'list',
@@ -62,6 +65,15 @@ function describe(notification: Notification): string {
     case 'BADGE_EARNED':
       // The one with no actor: nobody did this *to* the reader.
       return `You earned ${notification.title}`
+    case 'LEVEL_UP':
+      // The title is the level ("Reader level 3"); what earned it is the
+      // excerpt underneath.
+      return `You reached ${notification.title}`
+    case 'CONTENT_HIDDEN':
+    case 'REPORT_RESOLVED':
+      // Moderation notices: the server writes the whole sentence ("Your
+      // comment was hidden"), and the reason or outcome is underneath.
+      return notification.title
     case 'BETA_FEEDBACK':
       // The chapter is the excerpt underneath; the feedback itself is private
       // and is read on the story's beta page.
@@ -78,6 +90,11 @@ function describe(notification: Notification): string {
       // To the story's author. The title is the list; the story's title is
       // the excerpt underneath. One per list until it is read.
       return `${who} added your story to ${notification.title}`
+    default:
+      // A type this build does not know yet: the API and the web deploy
+      // separately, so a newer API can send one. Its title still says what
+      // it is about, which beats a blank line.
+      return notification.title
   }
 }
 
@@ -101,7 +118,8 @@ export function NotificationRow({ notification, onOpen }: NotificationRowProps) 
           <Avatar user={notification.actor} size="sm" />
         ) : (
           <span className="notification__icon">
-            <Icon name={TYPE_ICONS[notification.type]} size="1rem" />
+            {/* A bell for a type this build does not know; see `describe`. */}
+            <Icon name={TYPE_ICONS[notification.type] ?? 'bell'} size="1rem" />
           </span>
         )}
       </span>

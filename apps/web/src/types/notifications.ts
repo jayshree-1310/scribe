@@ -10,7 +10,10 @@
  * at `/clubs/:slug` and a badge at `/badges`.
  */
 
-/** What happened. The six the API can produce; see `NotificationType`. */
+/**
+ * What happened. Every type the API can produce; keep in step with
+ * `NOTIFICATION_TYPES` in `apps/api/src/services/notifications.ts`.
+ */
 export type NotificationType =
   | 'CHANNEL_POST'
   | 'COMMENT_REPLY'
@@ -19,6 +22,9 @@ export type NotificationType =
   | 'NEW_STORY'
   | 'NEW_CHAPTER'
   | 'BADGE_EARNED'
+  | 'LEVEL_UP'
+  | 'CONTENT_HIDDEN'
+  | 'REPORT_RESOLVED'
   | 'BETA_FEEDBACK'
   | 'LIST_ADDITION'
   | 'LIST_FOLLOW'
