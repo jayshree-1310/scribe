@@ -3,6 +3,7 @@ import { useAsync } from "../hooks/useAsync";
 import { useAuth } from "../lib/auth";
 import { formatCount } from "../lib/format";
 import * as stories from "../data/stories-api";
+import { getSiteStats } from "../data/stats-api";
 import { PublicShell } from "../components/layout/PublicShell";
 import { ButtonLink } from "../components/ui/Button";
 import { Icon } from "../components/ui/Icon";
@@ -21,6 +22,21 @@ export function LandingPage() {
   );
   const heroStories = trending.data?.slice(0, 4) ?? [];
 
+  // Counted by the API (`services/site-stats.ts`). A figure that is zero is
+  // left out rather than shown -- "0 active book clubs" reads as broken, not
+  // honest -- and the row goes with the last one. Nothing renders while it
+  // loads or if it fails: these are decoration, not worth an error.
+  const siteStats = useAsync(getSiteStats, []);
+  const counts = siteStats.status === "ready" ? siteStats.data : null;
+  const heroStats = counts
+    ? [
+        { label: "Stories", value: counts.stories },
+        { label: "Chapters read this month", value: counts.chaptersReadThisMonth },
+        { label: "Active book clubs", value: counts.activeClubs },
+      ].filter((stat) => stat.value > 0)
+    : [];
+  const readers = counts?.readers ?? 0;
+
   return (
     <PublicShell>
       {/* Hero ------------------------------------------------------------ */}
@@ -29,7 +45,7 @@ export function LandingPage() {
           <div className="hero__copy">
             <p className="hero__eyebrow">
               <Icon name="sparkle" size="0.95em" />
-              Over 90,000 stories, written by readers like you
+              Stories written by readers like you
             </p>
 
             <h1 className="hero__title">
@@ -61,20 +77,16 @@ export function LandingPage() {
               </ButtonLink>
             </div>
 
-            <dl className="hero__stats">
-              <div>
-                <dt>Stories</dt>
-                <dd>91,400</dd>
-              </div>
-              <div>
-                <dt>Chapters read daily</dt>
-                <dd>1.2M</dd>
-              </div>
-              <div>
-                <dt>Active book clubs</dt>
-                <dd>8,600</dd>
-              </div>
-            </dl>
+            {heroStats.length > 0 && (
+              <dl className="hero__stats">
+                {heroStats.map((stat) => (
+                  <div key={stat.label}>
+                    <dt>{stat.label}</dt>
+                    <dd>{formatCount(stat.value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
 
           {/* Editorial visual: real covers, fanned like books on a table. */}
@@ -127,7 +139,9 @@ export function LandingPage() {
 
       {/* Trust line ------------------------------------------------------ */}
       <p className="container landing__trust">
-        {formatCount(2400000)} readers · free to read · free to publish
+        {readers > 0
+          ? `${formatCount(readers)} ${readers === 1 ? "reader" : "readers"} · free to read · free to publish`
+          : "Free to read · free to publish"}
       </p>
     </PublicShell>
   );

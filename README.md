@@ -1089,6 +1089,16 @@ GET /api/stories/:slug/chapters
 GET /api/stories/:slug/chapters/:number
 ```
 
+### Site stats — `routes/stats.ts`
+
+```text
+GET /api/stats   # listed stories, chapter reads in the last 30 days, clubs with a post in the last 30 days, readers
+```
+
+The figures on the landing page, counted from the tables (`services/site-stats.ts`
+says exactly what each one includes) and held in the shared 30-second read cache.
+The page leaves out any figure that is zero.
+
 ### Reading progress & streak — `routes/reading.ts`
 
 A position belongs to a reader, so the whole router is behind `requireUser`

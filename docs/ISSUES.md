@@ -112,6 +112,36 @@ users, so it was left for you to decide.
 - **If yes:** it is the same shape as `GET /api/users/:username/clubs`: a
   public endpoint and a profile tab.
 
+### I-53 · Should readers be able to seal predictions before a scheduled chapter?
+
+A proposed feature: caught-up readers write a sealed guess at the next
+chapter, and the guesses open when it is released. The author marks the ones
+that got it right. The full proposal, with its open questions, is section 1
+of `docs/FEATURE-PROPOSALS.md`.
+
+- **If yes:** phase 1 needs no AI and is about the size of beta readers.
+
+### I-68 · Should Scribe show readers a Year in Reading recap?
+
+A proposed feature: a private recap of each reader's year (chapters, genres,
+streak, highlights, badges), with a summary image they can share, and extra
+cards for authors. It uses only data Scribe already records. The proposal is
+section 2 of `docs/FEATURE-PROPOSALS.md`.
+
+- **If yes, it has a deadline:** it needs to be live by about 20 December to
+  be worth doing this year. Otherwise hold it for December 2027.
+
+### I-69 · Should Scribe offer colour themes and seasonal themes?
+
+A proposed feature: four colour themes (Violet, still the default, plus
+Forest, Ocean and Amber), each in light and dark; and festival seasons such as
+Halloween and Christmas that change the colours and add small animated
+decorations to the app's frame (never the reader), with an off switch. The
+proposal is section 3 of `docs/FEATURE-PROPOSALS.md`.
+
+- **If yes:** phase 1 is the colour themes plus one season. Christmas only if
+  it can be live by about 18 December.
+
 ### I-54 · Which domain and app ID will the desktop and mobile apps carry?
 
 The desktop app has the web app's address built in, and the phone apps'
@@ -266,6 +296,11 @@ so it is not a surprise when it is needed.
   `(reporterId, targetType, targetId) WHERE status = 'OPEN'` can. Harmless
   today, because resolving one report resolves every open report on the same
   target.
+- **I-70** · **The landing page's "chapters read this month" counts with a
+  sequential scan** of `engagement.chapterRead`, because no index leads with
+  `day`. It runs at most once per 30-second read-cache window per API
+  instance. An index on `day`, or a longer cache for `GET /api/stats`, when
+  the table is large.
 
 ---
 
@@ -344,4 +379,5 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| — | The landing page's figures (91,400 stories, 1.2M chapters read daily, 8,600 active book clubs, 2.4M readers, "over 90,000 stories") were typed into the page and never changed. They now come from `GET /api/stats` (`services/site-stats.ts`): listed stories, chapter reads and clubs with a post in the last 30 days, and accounts that are not suspended. A figure that is zero is left out. | 2026-12-03 |
 | — | Signing up from a beta invite link landed on Home after onboarding instead of back on the invite. The destination now rides along through sign-in, sign-up and onboarding (`apps/web/src/lib/return-path.ts`, tested in `pages/auth-return.test.tsx`). | 2026-12-03 |

@@ -3,7 +3,32 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    /*
+     * Test files run in parallel against one shared database, so a suite
+     * cannot assert an exact site-wide count: another suite's fixtures land
+     * between its two reads. A `*.serial.test.ts` suite needs exactly that
+     * (`routes/stats.serial.test.ts` proves which rows the landing-page
+     * figures leave out), so it runs in a second group that starts only after
+     * every other file has finished and cleaned up.
+     */
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "api",
+          include: ["src/**/*.test.ts"],
+          exclude: ["src/**/*.serial.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "serial",
+          include: ["src/**/*.serial.test.ts"],
+          sequence: { groupOrder: 1 },
+        },
+      },
+    ],
     env: {
       // Keep request logs out of the test output.
       LOG_LEVEL: "silent",

@@ -33,6 +33,7 @@ import preferencesRouter from "./routes/preferences.js";
 import readingRouter from "./routes/reading.js";
 import readingListsRouter from "./routes/reading-lists.js";
 import recommendationsRouter from "./routes/recommendations.js";
+import statsRouter from "./routes/stats.js";
 import storiesRouter from "./routes/stories.js";
 import uploadsRouter from "./routes/uploads.js";
 import usersRouter from "./routes/users.js";
@@ -214,6 +215,8 @@ app.use("/api/lists", readingListsRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/reading", readingRouter);
 app.use("/api/recommendations", recommendationsRouter);
+/** Site-wide counts for the landing page; see `services/site-stats.ts`. */
+app.use("/api/stats", statsRouter);
 app.use("/api/stories", storiesRouter);
 app.use("/api/uploads", uploadsRouter);
 /**
