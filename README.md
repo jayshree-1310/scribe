@@ -714,8 +714,8 @@ scribe/
 │       ├── nginx.conf
 │       └── package.json
 │
-├── docs/                     # BACKLOG, AI-BACKLOG, ai-architecture,
-│                             # content-model, DEPLOYMENT
+├── docs/                     # ISSUES (the open list), DEPLOYMENT, ai-*,
+│                             # content-model, DESKTOP-APP and MOBILE-APP plans
 ├── docker-compose.yml        # Development stack
 ├── docker-compose.prod.yml   # Production-style stack
 ├── render.yaml               # The deployed stack, as a Render blueprint
@@ -1592,6 +1592,17 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 - [ ] Security hardening review
 - [ ] Monitoring
 - [ ] Email delivery in production (Resend) — `docs/ISSUES.md` I-2
+
+### Phase 8 — Desktop and mobile apps --> Planned
+
+Not started. The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
+and each step is an item in `docs/ISSUES.md` (I-54 to I-67).
+
+- [ ] A downloadable app for Mac and Windows (Electron, loading the live web
+      app) — about 1½ to 2½ weeks
+- [ ] iPhone and Android apps in the stores (Capacitor, with the web build
+      inside) — about 4 to 6 weeks for what the stores require, 5 to 8 with
+      push notifications and links that open the app
 
 ### What is next
 

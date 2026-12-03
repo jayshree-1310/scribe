@@ -112,6 +112,18 @@ users, so it was left for you to decide.
 - **If yes:** it is the same shape as `GET /api/users/:username/clubs`: a
   public endpoint and a profile tab.
 
+### I-54 · Which domain and app ID will the desktop and mobile apps carry?
+
+The desktop app has the web app's address built in, and the phone apps'
+Scribe links, Google client IDs and store listings all name it. Today that
+address is `scribe-web-7mpz.onrender.com`. Moving to a custom domain after the
+apps ship means a new release of each, and links in apps nobody updated stop
+working. The phone apps also need an app ID (for example
+`com.<name>.scribe`), which can never change once published.
+
+- **To decide:** keep the Render address or buy a domain, and pick the app ID,
+  before the work in [section 7](#7-desktop-and-mobile-apps) starts.
+
 ---
 
 ## 4. Unfinished parts of shipped features
@@ -257,7 +269,59 @@ so it is not a surprise when it is needed.
 
 ---
 
-## 7. Ideas
+## 7. Desktop and mobile apps
+
+Planned on 2026-12-03, not started: a downloadable app for Mac and Windows
+(`docs/DESKTOP-APP.md`) and iPhone and Android apps (`docs/MOBILE-APP.md`). Each
+plan says how the work is done and in what order. Both depend on I-54.
+
+### Needed by both app stores, and useful on the website
+
+- **I-55** · **Users cannot block other users.** Both stores require it of apps
+  where people post. Blocking hides the blocked person's comments, posts and
+  replies from the blocker, and stops them following the blocker or commenting
+  on the blocker's stories. *About 3–5 days.*
+- **I-56** · **AI answers cannot be reported.** Google Play requires it of apps
+  that generate content with AI. Every answer from Scribble, Ask This Book,
+  Explain, recaps and the writing assistant gets a report button that feeds
+  the moderation queue. *About 1–2 days.*
+
+### Desktop app (Mac and Windows), `docs/DESKTOP-APP.md`
+
+- **I-57** · **The Electron shell** in `apps/desktop`: a window onto the live web
+  app, links to other sites opening in the browser, and `scribe://` links.
+  *About 2–3 days.*
+- **I-58** · **Google sign-in through the browser.** Google refuses sign-in
+  inside an app window, so the app signs in in the default browser and is
+  handed the session by a one-time code. *About 2–3 days.*
+- **I-59** · **Signed installers and updates**: a notarized `.dmg` for Mac, a
+  signed `.exe` for Windows, automatic updates, and a GitHub Actions build.
+  *About 3–5 days.*
+- **I-60** · **A Download page** on the website. *About 1–2 days, with testing on a
+  real Mac and Windows PC.*
+
+### Mobile apps (iPhone and Android), `docs/MOBILE-APP.md`
+
+- **I-61** · **The Capacitor project** in `apps/mobile`, built against the
+  production API, running on real phones. *About 2–3 days.*
+- **I-62** · **Staying signed in.** Phones block the refresh cookie as a
+  third-party cookie, so the app carries the refresh token itself, in the
+  phone's secure storage. *About 2–4 days.*
+- **I-63** · **Native Google sign-in, and Sign in with Apple** (which Apple
+  requires when Google sign-in is offered), on the website too. *About 3–5 days.*
+- **I-64** · **Browser features that differ in the app**: Listen mode on Android,
+  sharing, saving a quote card, links to other sites, photo permissions, and
+  Android's back button. *About 3–5 days.*
+- **I-65** · **Push notifications** through Firebase, respecting the existing
+  mutes. *About 5 days.*
+- **I-66** · **Scribe links open the app** (Universal Links and App Links).
+  *About 1–2 days.*
+- **I-67** · **Store listings and submission**, after TestFlight and Google's
+  14-day closed test. *About 3–5 days, plus review time.*
+
+---
+
+## 8. Ideas
 
 Not issues: experiments to try once there is a reason to. Each is a
 comparison, so run it through the eval harness (`pnpm --filter api ai:eval`)
