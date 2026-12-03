@@ -22,7 +22,8 @@ import './author/beta-readers.css'
  * Joining is a button rather than something opening the link does by itself,
  * so a link preview fetched by a chat app, or a click by mistake, does not put
  * somebody on an author's reader list. Signed-out visitors are sent to sign
- * in first by the shell, and come back here afterwards.
+ * in first by the shell, and come back here afterwards -- after creating an
+ * account and onboarding too (`lib/return-path.ts`).
  */
 export function BetaInvitePage() {
   const { token = '' } = useParams()

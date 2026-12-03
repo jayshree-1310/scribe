@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   isValidEmail,
   isValidUsername,
   passwordStrength,
   useAuth,
 } from '../lib/auth'
+import { carryReturn, returnPathFrom } from '../lib/return-path'
 import { Button } from '../components/ui/Button'
 import { Checkbox } from '../components/ui/Checkbox'
 import { Icon } from '../components/ui/Icon'
@@ -25,6 +26,13 @@ interface FieldErrors {
 export function RegisterPage() {
   const { register, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+
+  /**
+   * Where the visitor was headed before being asked for an account -- a beta
+   * invite, say. Onboarding takes them there once it is done.
+   */
+  const returnState = carryReturn(location.state)
 
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
@@ -73,7 +81,7 @@ export function RegisterPage() {
     try {
       await register({ username, email, password })
       // New accounts go straight into onboarding to build the first feed.
-      navigate('/onboarding', { replace: true })
+      navigate('/onboarding', { replace: true, state: returnState })
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -89,7 +97,8 @@ export function RegisterPage() {
     setGooglePending(true)
     try {
       const { created } = await signInWithGoogle()
-      navigate(created ? '/onboarding' : '/home', { replace: true })
+      if (created) navigate('/onboarding', { replace: true, state: returnState })
+      else navigate(returnPathFrom(location.state) ?? '/home', { replace: true })
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -209,7 +218,10 @@ export function RegisterPage() {
       </Button>
 
       <p className="auth__alt">
-        Already have an account? <Link to="/login">Sign in</Link>
+        Already have an account?{' '}
+        <Link to="/login" state={returnState}>
+          Sign in
+        </Link>
       </p>
     </AuthLayout>
   )

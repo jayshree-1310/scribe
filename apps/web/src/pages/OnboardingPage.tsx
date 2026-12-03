@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAsync } from '../hooks/useAsync'
 import { useAuth } from '../lib/auth'
+import { returnPathFrom } from '../lib/return-path'
 import { useTour } from '../lib/tour'
 import { cn } from '../lib/cn'
 import { formatCount } from '../lib/format'
@@ -56,6 +57,7 @@ export function OnboardingPage() {
   const { completeOnboarding } = useAuth()
   const tour = useTour()
   const navigate = useNavigate()
+  const location = useLocation()
 
   /**
    * Hands a new reader to the home page, and the product tour with them.
@@ -63,9 +65,20 @@ export function OnboardingPage() {
    * This is the only place the tour starts unasked: finishing onboarding is
    * what makes somebody new. Everybody else finds it in the account menu, and
    * a reader who has already been through it is not shown it again.
+   *
+   * **Unless they were on their way somewhere.** A reader who was asked for
+   * an account on the way to a page -- a beta invite, a story they meant to
+   * like -- goes back to it, and the tour is not started: its first step
+   * would take them straight off that page to Home. It stays in the account
+   * menu.
    */
   function enterScribe(): void {
     completeOnboarding()
+    const returnTo = returnPathFrom(location.state)
+    if (returnTo !== null && returnTo !== '/home') {
+      navigate(returnTo, { replace: true })
+      return
+    }
     navigate('/home', { replace: true })
     if (!tour.state.completed) tour.startTour()
   }

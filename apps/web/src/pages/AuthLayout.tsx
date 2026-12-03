@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { carryReturn } from '../lib/return-path'
 import { Logo } from '../components/layout/Logo'
 import { Icon } from '../components/ui/Icon'
 import { AuthAside } from './AuthAside'
@@ -33,6 +34,9 @@ export function AuthLayout({
   children,
   showSwitch = true,
 }: AuthLayoutProps) {
+  // Switching between the two forms keeps where the visitor was headed.
+  const returnState = carryReturn(useLocation().state)
+
   return (
     <div className="auth">
       <AuthAside variant={variant} />
@@ -50,10 +54,18 @@ export function AuthLayout({
 
           {showSwitch ? (
             <nav className="auth__switch" aria-label="Sign in or create an account">
-              <Link to="/login" aria-current={variant === 'login' ? 'page' : undefined}>
+              <Link
+                to="/login"
+                state={returnState}
+                aria-current={variant === 'login' ? 'page' : undefined}
+              >
                 Sign in
               </Link>
-              <Link to="/register" aria-current={variant === 'register' ? 'page' : undefined}>
+              <Link
+                to="/register"
+                state={returnState}
+                aria-current={variant === 'register' ? 'page' : undefined}
+              >
                 Create account
               </Link>
             </nav>

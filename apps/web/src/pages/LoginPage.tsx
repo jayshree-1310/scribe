@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { isValidEmail, useAuth } from '../lib/auth'
+import { carryReturn, returnPathFrom } from '../lib/return-path'
 import { useToast } from '../lib/toast'
 import { Button } from '../components/ui/Button'
 import { Checkbox } from '../components/ui/Checkbox'
@@ -29,8 +30,8 @@ export function LoginPage() {
   const [googlePending, setGooglePending] = useState(false)
 
   /** Where the user was headed before being asked to sign in. */
-  const destination =
-    (location.state as { from?: string } | null)?.from ?? '/home'
+  const returnState = carryReturn(location.state)
+  const destination = returnPathFrom(location.state) ?? '/home'
 
   function validate(): FieldErrors {
     const next: FieldErrors = {}
@@ -71,7 +72,8 @@ export function LoginPage() {
     setFormError(null)
     try {
       const { created } = await signInWithGoogle()
-      navigate(created ? '/onboarding' : destination, { replace: true })
+      if (created) navigate('/onboarding', { replace: true, state: returnState })
+      else navigate(destination, { replace: true })
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -152,7 +154,10 @@ export function LoginPage() {
       </Button>
 
       <p className="auth__alt">
-        New to Scribe? <Link to="/register">Create an account</Link>
+        New to Scribe?{' '}
+        <Link to="/register" state={returnState}>
+          Create an account
+        </Link>
       </p>
     </AuthLayout>
   )
