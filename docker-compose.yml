@@ -157,7 +157,7 @@ services:
       postgres:
         condition: service_healthy
 
-  # Local model server for the GenAI backlog (docs/AI-BACKLOG.md). Free, needs
+  # Local model server for the AI features (docs/ai-architecture.md). Free, needs
   # no API key, and no root on the host -- which the Ollama install script does
   # require, so this is the way in on a machine without sudo.
   #

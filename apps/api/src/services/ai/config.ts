@@ -403,7 +403,7 @@ export interface AiEmbedConfig {
 const EMBED_DEFAULTS = {
   provider: "ollama" as AiProviderName,
   baseUrl: "http://localhost:11434",
-  /** 768 dimensions, 137M parameters, fast on CPU. See `AI-BACKLOG.md`. */
+  /** 768 dimensions, 137M parameters, fast on CPU. See `docs/ai-architecture.md`. */
   model: "nomic-embed-text",
   dimensions: 768,
   batchSize: 16,

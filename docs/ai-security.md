@@ -3,7 +3,8 @@
 Task AI 19. Every AI path in the API (`routes/ai.ts`, `services/ai/`, and the
 two AI calls that run outside that router: comment moderation and the
 continuity check a chapter save schedules) was audited against the checklist
-in `AI-BACKLOG.md`. This records what was checked, what was found and fixed,
+of Task AI 19 (now in git history: `git show 2fef015:docs/AI-BACKLOG.md`).
+This records what was checked, what was found and fixed,
 which test holds each line, and the residual risks that were accepted, with
 reasons.
 

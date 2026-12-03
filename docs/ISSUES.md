@@ -1,0 +1,283 @@
+# Scribe — Issues to fix
+
+Everything known to be open, in one list, numbered so each can be fixed and
+ticked off on its own. Work top to bottom: the sections are in priority order,
+and so are the items inside each one.
+
+**How to use it.** Take the lowest-numbered open item. When it is fixed, move
+its line to [Done](#done) with the date and the commit. A new issue gets the
+next free number and goes in the section it belongs to. Numbers are never
+reused, so a commit message can say "Fixes I-6" and still mean the same thing
+a year later.
+
+This file replaced the old trackers on 2026-12-03: `BACKLOG.md`,
+`AI-BACKLOG.md`, `AI-NEXT.md`, `NEW-FEATURES.md`, `REVIEW-FINDINGS.md` and
+`E2E-FINDINGS.md`. Every task in them had landed; whatever they still held
+open is below. Their full text, including why each piece was built the way it
+was, is in git: `git show 2fef015:docs/BACKLOG.md` (same for the others).
+
+**Production, checked 2026-12-03.** The web app is on commit `2fef015`, the
+latest on `main` at the time. `/health` reports chat on Groq
+(`openai/gpt-oss-120b`), embeddings on Cloudflare Workers AI
+(`@cf/baai/bge-base-en-v1.5`, 768 dimensions), storage on Supabase S3, and
+mail on the `log` transport (see I-2).
+
+---
+
+## 1. Bugs
+
+### I-1 · Story bible extraction fails on production — High
+
+- **What happens:** `POST /api/ai/bible/:storyId/refresh` answers **502**
+  *"The model could not complete that request"* every time. The background
+  `bible.read` job dead-letters after three attempts with `upstream_error`.
+  Every chapter stays `missing`, so the Story bible is empty for every story
+  on production.
+- **Locally it works:** the same three chapters, with the same provider, model
+  and `AI_REASONING_EFFORT=low`, extracted 22, 13 and 12 facts. Other
+  structured calls (summaries, idea generation) work on production.
+- **Ruled out:** a per-request token limit is unlikely (extraction asks for at
+  most 3,000 output tokens on a ~600-token chapter), and a rate limit would be
+  a 429, not a 502.
+- **Next step:** open the Render logs for `scribe-new` and find the
+  `Request failed` line for a refresh (one ran on 2026-11-20 at 06:20:49
+  UTC). It carries `upstream.status` and `upstream.code`.
+  - `413` / `request_too_large`: send smaller sections per extraction call in
+    `apps/api/src/services/ai/story-bible.ts`, or use a key with a higher limit.
+  - `json_validate_failed`: the model's reply did not fit the fact schema.
+    Loosen the schema the provider enforces, or validate and repair on our
+    side (`services/ai/bible-facts.ts`).
+- **Needs:** access to the Render dashboard.
+
+---
+
+## 2. Production setup (no code)
+
+### I-2 · Emails are not delivered — High
+
+`/health` reports `mail.transport: "log"`, so "Forgot password" and email
+verification send nothing to real users. The code is done (Resend over HTTP,
+no new dependency).
+
+- **To do:** create a Resend account, verify a sending domain, and set
+  `MAIL_TRANSPORT=resend`, `RESEND_API_KEY` and `MAIL_FROM` on the
+  `scribe-new` service in Render.
+- **Then test:** a password reset and an email verification by link, end to
+  end. Neither has ever been tried on production.
+
+### I-3 · Uploads depend on a free Supabase project that pauses — Medium
+
+Development and production use the same Supabase project. Free projects pause
+after a period of inactivity, and a paused project answers HTTP 540, so every
+upload (avatars, covers, chapter media) fails until somebody unpauses it. This
+happened once in development (November 2026). It works today.
+
+- **Options:** keep the project active, move to a paid plan, or move storage
+  to Cloudflare R2 as `render.yaml` suggests (no code change: any
+  S3-compatible store works through the `S3_*` variables).
+- Give production its own bucket either way, so testing in development cannot
+  touch production files.
+
+### I-4 · Production has no catalogue books and no challenges — Low
+
+`GET /api/books` and `GET /api/challenges` both come back empty on production,
+so the Discover book sections, the library's catalogue and the Challenges page
+are empty for real users.
+
+- **To do:** run `pnpm --filter api seed:books` against production, and either
+  run `seed:challenges` or host a first challenge from the app as an admin.
+
+### I-5 · One Render edge address is unreachable from the dev network — Low
+
+`*.onrender.com` resolves to two addresses. From the network used for testing,
+`216.24.57.16` never answers and `216.24.57.18` does, so browsers can wait out
+a timeout (about 45 s) before the first page loads.
+
+- **To do:** check from a different network (a phone hotspot). If it fails
+  there too, raise it with Render support. Nothing to change in the code.
+
+---
+
+## 3. Decisions needed
+
+A product choice, not a bug. It needs a yes or no; the code that follows from
+either answer is small.
+
+### I-6 · Should a reader's library be visible on their profile?
+
+Other people can see someone's clubs and public reading lists, but not their
+shelves. Showing shelves publicly changes what Scribe discloses about its
+users, so it was left for you to decide.
+
+- **If yes:** it is the same shape as `GET /api/users/:username/clubs`: a
+  public endpoint and a profile tab.
+
+---
+
+## 4. Unfinished parts of shipped features
+
+Each feature works as shipped; these are the pieces each one left out. All are
+small features in their own right.
+
+### Beta readers
+
+- **I-7** · The author cannot reply to a beta reader's feedback.
+
+### Paragraph comments
+
+- **I-8** · No notification to the other people commenting on the same
+  paragraph.
+- **I-9** · No "most discussed paragraphs" in author analytics (paragraph
+  comments are counted with all the others).
+- **I-10** · Headings cannot take paragraph comments.
+
+### Quote cards
+
+- **I-11** · The link on a card opens the chapter but does not scroll to the
+  passage.
+- **I-12** · No "Copy image" to the clipboard.
+- **I-13** · Only one size. No 9:16 (stories) or 1.91:1 (link preview) card.
+
+### Public reading lists
+
+- **I-14** · No manual ordering. Entries are always newest first.
+- **I-15** · No search over lists.
+- **I-16** · List names and notes are not checked by the AI moderator. They are
+  only reviewed when someone reports them, as club and channel names are.
+
+### Offline reading
+
+- **I-17** · Highlights and notes cannot be made offline. They need the server.
+- **I-18** · Pictures, audio and video in a chapter are not saved for offline
+  reading.
+- **I-19** · An ongoing story does not save its new chapters automatically.
+- **I-20** · In a shared browser there is no way to see or remove another
+  account's saved stories except by signing in as that account.
+
+### Listen mode
+
+- **I-21** · No word-by-word highlight. Many voices send no `boundary` events,
+  or send wrong ones.
+- **I-22** · No lock-screen or media-key controls (browser speech is not a
+  media session).
+- **I-23** · Only the device's own voices. Hosted text-to-speech is the
+  upgrade; `content.Multimedia` already has an `AUDIO` type for it.
+
+---
+
+## 5. Check in a browser
+
+Nothing here is known to be broken. Each is a state the tests cannot reach,
+so the honest status is "not seen" rather than "done". Most are phone-width
+layouts. Fix anything found as a new issue.
+
+- **I-24** · **Navigation.** The app shell now stays on screen between pages
+  instead of being rebuilt. Check that moving around feels instant and that
+  each new page starts at the top.
+- **I-25** · **Moderation, end to end.** Grant yourself admin
+  (`pnpm --filter api admin:grant`), report something from a second account,
+  then work the queue: hide it, suspend the author, reinstate them. Also the
+  report dialog at phone width (seven reasons and a text box above the fold),
+  and the "…" menu inside a narrow reply column and on the last post of a
+  long channel feed (it should open upwards).
+- **I-26** · **Hosting a challenge in a real timezone.** Enter a start and end
+  time, save, reopen the edit dialog, and check the times read back the same.
+  A timezone east of UTC is the one that would show a sign error.
+- **I-27** · **Notifications.** The page and the bell dropdown at phone width,
+  the `9+` badge, and a notification from somebody who has since deleted their
+  account (the text should stay, the avatar should go).
+- **I-28** · **Reading position with late-loading media.** In a chapter with a
+  video that reports its size late, check the reader lands on the right
+  paragraph and is not moved once they start scrolling. Position inside a
+  media-heavy chapter is an approximation anyway (see I-40).
+- **I-29** · **The reading streak across a real midnight (UTC).** Tested
+  against a fake clock, never against the database's own clock rolling over.
+- **I-30** · **Follow button offline.** The undo when the request fails has
+  only run on the happy path. Try it with the network throttled or off.
+- **I-31** · **Home and reading at phone width.** The "Pick up where you left
+  off" rail, the reader level meter in the page header, the recommendation
+  reason line under a card, and flicking quickly between chapters (position
+  saved and restored each time).
+- **I-32** · **Sign-in and onboarding.** The sign-in page with its covers
+  hidden on a narrow screen, the onboarding author step on a database with no
+  published stories, and settings genre chips on a throttled connection.
+- **I-33** · **Analytics at phone width.** The line chart over a real 90-day
+  series, the story picker with many stories, and the chapter breakdown for a
+  thirty-chapter story.
+- **I-34** · **Profiles, badges, clubs and challenges at phone width.** The
+  follower grid with a long display name, the badges meters, someone else's
+  badges tab with nothing earned, the club and challenge heroes, a leaderboard
+  row with a long title and a long name, a thread with replies open, and
+  "Load older posts" across more than two pages.
+- **I-35** · **Things no test could provoke.** Google sign-in with a real
+  account on production, and the challenge enter → submit sequence (one
+  button, two requests, the dialog opens on the second).
+
+---
+
+## 6. Scale and tech debt
+
+Right at today's row counts, wrong later. None is urgent; each names the fix
+so it is not a surprise when it is needed.
+
+- **I-36** · **Nothing prunes old rows.** Analytics events, notifications and
+  resolved reports only grow (AI usage records are already pruned daily).
+  Read notifications past some age are the obvious first thing to drop.
+- **I-37** · **Every page re-fetches on every visit.** Going back to a list you
+  left ten seconds ago empties it and loads it again. The fix is a client cache
+  with stale-while-revalidate in `useAsync`, not a change to any one page.
+- **I-38** · **Recommendation clicks are not recorded,** so the ranking weights
+  cannot be tuned against what readers actually pick. The ranking itself scans
+  every listed story.
+- **I-39** · **A story drops out of recommendations as soon as it is opened,**
+  even if the reader gave up after a paragraph. Telling "opened" from
+  "finished" means reading progress and choosing a threshold.
+- **I-40** · **Position inside a chapter assumes text all the way down.** A
+  character offset is turned into a scroll position by proportion, which
+  drifts in chapters with a lot of media.
+- **I-41** · **Club notifications are one row per member per thread.** A club
+  of ten thousand makes that untenable; the fix is fan-out on read.
+- **I-42** · **The club discussion rail makes one request per club** (capped at
+  four). A cross-club feed endpoint replaces it if the rail stays.
+- **I-43** · **Sorting clubs and channels by members or subscribers loads the
+  whole set and sorts it in JavaScript.** Replace with SQL that joins and
+  orders by the count.
+- **I-44** · **Followers and the leaderboard use offset paging,** so a row can
+  appear twice or be skipped while scrolling. Keyset cursors if either list
+  gets long.
+- **I-45** · **The web app's API types are copied by hand** from the services.
+  A shared types package would end the drift; each file names its source of
+  truth meanwhile.
+- **I-46** · **Two reports of the same thing at the same instant can both be
+  stored.** The comment in `services/moderation.ts` says no index can express
+  "unique only while open", but a Postgres partial unique index on
+  `(reporterId, targetType, targetId) WHERE status = 'OPEN'` can. Harmless
+  today, because resolving one report resolves every open report on the same
+  target.
+
+---
+
+## 7. Ideas
+
+Not issues: experiments to try once there is a reason to. Each is a
+comparison, so run it through the eval harness (`pnpm --filter api ai:eval`)
+rather than judging by eye.
+
+- **I-47** · A second chat provider behind the same seam, compared on quality,
+  latency and cost.
+- **I-48** · A smaller or local model for the bulk work (extraction,
+  classification).
+- **I-49** · Other embedding models and chunk sizes, measured on retrieval
+  precision.
+- **I-50** · A reranker between retrieval and generation.
+- **I-51** · Semantic caching: reuse an answer to the same question asked in
+  different words.
+- **I-52** · AI cover concepts, stored through the existing uploads path.
+
+---
+
+## Done
+
+| ID | Issue | Fixed |
+| -- | ----- | ----- |
+| — | Signing up from a beta invite link landed on Home after onboarding instead of back on the invite. The destination now rides along through sign-in, sign-up and onboarding (`apps/web/src/lib/return-path.ts`, tested in `pages/auth-return.test.tsx`). | 2026-12-03 |

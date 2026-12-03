@@ -1,10 +1,12 @@
 # AI architecture
 
 How an AI request flows through Scribe, what each layer is responsible for, and
-what a new AI feature has to add. Written for the state after Tasks AI 0
-through AI 5 of `AI-BACKLOG.md`, the reader half of Task AI 6, and Tasks AI 7
-through AI 10:
-the module and the provider seam exist, a model can be asked for a shape
+what a new AI feature has to add. Every AI task (AI 0 – AI 24) has landed; the
+plans they were built from are in git history
+(`git show 2fef015:docs/AI-BACKLOG.md`, and `docs/AI-NEXT.md` at the same
+commit for AI 21 – 25).
+The sections after *The path* cover each feature in turn. The foundation, in
+short: the module and the provider seam exist, a model can be asked for a shape
 rather than for prose that looks like one, every long answer streams, and five
 features are built on that — Scribble, the chapter recap and passage
 explanations for readers; the idea studio and the writing assistant for
@@ -817,7 +819,8 @@ rather than an instruction to keep a secret.
 - **Generation.** Readers' story summaries are written by the `summary.story`
   job and polled. The author can regenerate.
 
-Details and numbers are in `AI-BACKLOG.md` § Task AI 6.
+Details and numbers are in Task AI 6 of the retired backlog
+(`git show 2fef015:docs/AI-BACKLOG.md`).
 
 ## Cost and usage
 
@@ -1019,9 +1022,6 @@ and which cases regressed. It costs real calls, so it is not part of
 - **A budget read from the usage table.** Enforcement still counts in Redis
   over a rolling window (`budget.ts`), which is fast and cannot be audited;
   `ai.UsageEvent` is the audit. They agree to within one call per window.
-- **A hosted embedder in practice.** `createOpenAiCompatibleEmbedder` exists
-  and is untested against a real provider, because the hosted endpoint this
-  repo points at serves chat only.
 
 ## Running it
 
@@ -1038,8 +1038,41 @@ curl http://localhost:11434/api/chat -d '{
 ```
 
 With the container running, nothing else is required: the defaults in
-`config.ts` describe exactly this setup. See `AI-BACKLOG.md` § *Running it for
-free* for model choices and what is worse locally.
+`config.ts` describe exactly this setup. Set `AI_BASE_URL` to
+`http://ollama:11434` from inside the compose network, or
+`http://localhost:11434` when the API runs on the host with `pnpm dev`. Weights
+live in the `ollama_data` volume; `docker compose --profile ai down -v`
+reclaims the disk.
+
+Production does not run Ollama: chat goes to Groq and embeddings to Cloudflare
+Workers AI, both through the OpenAI-compatible provider. `docs/DEPLOYMENT.md`
+has the variables.
+
+### Which local model
+
+On a machine with no GPU (8 cores, ~14 GB free):
+
+| Job | Model | Notes |
+| --- | --- | --- |
+| Building, plumbing, tests | `llama3.2:3b` (~2 GB) | Quick on CPU |
+| Prose and answers | `qwen2.5:7b` or `llama3.1:8b` (Q4, ~4.7 GB) | Seconds to the first token; streaming keeps it usable |
+| Embeddings | `nomic-embed-text` (~275 MB) | 137M parameters, fast on CPU |
+
+What is genuinely worse with a 3–8B local model:
+
+- **The story bible and continuity checker** produce valid JSON with weak
+  judgment about what is a contradiction versus a deliberate reveal. Keep the
+  confidence threshold high.
+- **Tool calling** works on tool-capable models but produces more invalid
+  arguments. The zod validation and loop caps catch them.
+- **Long context** is smaller, which is why summarisation is map-reduce rather
+  than one call.
+
+Without containers, Ollama also runs from its release tarball under
+`~/.local` (no root; `~/.local/bin/ollama serve`). Free hosted tiers (Groq,
+Google AI Studio, OpenRouter's free models) need an account and have rate
+limits, but plug in through the same OpenAI-compatible provider with only a
+config change.
 
 Publishing a chapter or story queues an `embed.chapter` job (Task AI 20), so
 new work is embedded as it goes live. What predates that — the seeded corpus,

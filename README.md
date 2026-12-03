@@ -12,9 +12,64 @@ page. **That mock layer is now gone** — every screen reads a real endpoint, an
 section [Where the project actually stands](#-where-the-project-actually-stands)
 says what each area runs on today.
 
-A deployment runs on Render's free tier — [web](https://scribe-web-7mpz.onrender.com),
-[API](https://scribe-new.onrender.com/health). The API sleeps after 15 minutes
-idle, so the first request after a quiet spell takes a while to answer.
+It is published at **[scribe-web-7mpz.onrender.com](https://scribe-web-7mpz.onrender.com)**
+— see [The live app](#-the-live-app) for what is there and what does not work
+yet.
+
+## 🌐 The live app
+
+| | |
+| --- | --- |
+| Web app | [scribe-web-7mpz.onrender.com](https://scribe-web-7mpz.onrender.com) — installable as an app from the browser |
+| API | [scribe-new.onrender.com](https://scribe-new.onrender.com/health) (`/health` reports what is configured) |
+| Version | Deployed from `main`; on 2026-12-03 it was serving commit `2fef015` |
+
+Everything in [Features](#-features) is live. In short, a visitor can:
+
+- **Read** stories chapter by chapter, signed out too, in a Paper, Sepia or
+  Night page; resume where they stopped; keep a reading streak.
+- **Mark up what they read** — highlights with private margin notes, a quote
+  card made from any highlight, and public comment threads beside a paragraph.
+- **Listen** to a chapter read aloud by the browser, paragraph by paragraph.
+- **Save stories to read offline**, and install Scribe as an app.
+- **Collect** — a library with shelves, and public or private reading lists
+  that others can follow.
+- **Join in** — follows, book clubs, broadcast channels, writing challenges
+  with a leaderboard, badges and levels, and a notification bell.
+- **Write and publish** — an author studio with a markdown editor, scheduled
+  chapters, beta readers invited by link, and analytics on real traffic.
+- **Use AI** — Scribble for finding something to read; Ask This Book,
+  Explain this passage, chapter recaps and "the story so far" for readers;
+  search by meaning; and for authors a writing assistant, the Idea Studio,
+  a story bible, a continuity checker and an editor assistant that proposes
+  changes for them to accept or reject.
+- **Moderate** (administrators) — the report queue, hiding content,
+  suspensions, and an AI spend view.
+
+What it runs on:
+
+| Part | Service |
+| --- | --- |
+| Web and API | Render free tier (a static site and a Node web service) |
+| Database | Neon Postgres, with `pgvector` |
+| Sessions, rate limits, AI budgets and jobs | Render Key Value (Redis) |
+| Chat model | Groq, `openai/gpt-oss-120b` |
+| Embeddings | Cloudflare Workers AI, `@cf/baai/bge-base-en-v1.5` (768 dimensions) |
+| Uploads | Supabase Storage through its S3 API |
+| Email | Not configured yet — nothing is sent |
+
+**Not working yet on the live app** (each is an item in `docs/ISSUES.md`):
+
+- **Emails are not sent**, so "Forgot password" and email verification do
+  nothing (I-2).
+- **The story bible fails** to read chapters on production, which works
+  locally (I-1).
+- **No catalogue books and no challenges** have been added, so those pages
+  are empty (I-4).
+- **The first request after 15 idle minutes is slow**: the free API sleeps
+  and takes a while to wake up.
+
+`docs/DEPLOYMENT.md` explains the deployment service by service.
 
 ## 📍 Where the project actually stands
 
@@ -45,7 +100,7 @@ idle, so the first request after a quiet spell takes a while to answer.
 | Moderation — reporting, the queue, hiding content, suspensions            | **Real API**                         |
 | Onboarding, genre preferences & ranked recommendations                    | **Real API**                         |
 | Scribble — the GenAI discovery concierge, JSON and streaming              | **Real API**                         |
-| The rest of the GenAI roadmap (AI 3 – AI 24)                              | **Real API** — see `docs/AI-BACKLOG.md`, `docs/AI-NEXT.md` |
+| The rest of the GenAI roadmap (AI 3 – AI 24)                              | **Real API** — see `docs/ai-architecture.md` |
 
 Every row above is served by the API.
 
@@ -60,41 +115,57 @@ like anything a reader writes. The stories on the home page are those rows.
 Two things about them are worth knowing. Their `viewCount` and `likeCount` are
 invented starting values rather than counted events, so a seeded story's "all
 time" figure is a number somebody typed and every increment after it is a real,
-deduplicated view — `docs/BACKLOG.md` keeps that note under the analytics open
-questions. And no seeded account can be signed into — the authors and
+deduplicated view. And no seeded account can be signed into — the authors and
 `seed:books`'s demo reader all carry a password hash that is not a hash of
 anything, so no password can ever match it.
 
-The planning documents drive the work, and all of them are grounded in the
-current tree rather than in the abstract:
+The documents in `docs/`:
 
-- `docs/BACKLOG.md` — what closing the gap between the frontend surface and the
-  API took, task by task. All of it has landed; what is still live in there is
-  the list of open questions the test suite cannot reach.
-- `docs/AI-BACKLOG.md` — the GenAI roadmap (AI 0 – AI 20). All of it has
-  landed.
-- `docs/NEW-FEATURES.md` — product features queued next (highlights, beta
-  readers, listen mode, quote cards, public reading lists, paragraph
-  comments, offline reading). All of them have landed.
-- `docs/AI-NEXT.md` — the work after it (AI 21 – AI 25), from the CopilotKit
-  assessment. All of it has run: AI 21 – AI 24 have landed, and AI 25, the
-  CopilotKit trial, was run and then removed.
-- `docs/ai-architecture.md` — how an AI request travels through the seam, and
-  what each failure answers.
+- `docs/ISSUES.md` — **everything still open**, numbered so each can be fixed
+  on its own: bugs, production setup, decisions, unfinished parts of shipped
+  features, browser checks and tech debt. Start here.
+- `docs/ai-architecture.md` — how an AI request travels through the seam, what
+  each failure answers, and how to run the models locally.
+- `docs/ai-operations.md` — what to check when AI misbehaves, the job queue and
+  the per-feature kill switches.
+- `docs/ai-security.md` — the AI security audit and the risks accepted.
 - `docs/content-model.md` — why there is one work entity (`content.Story`)
   rather than separate `Book` and `Story` models.
 - `docs/DEPLOYMENT.md` — the Render deployment, service by service.
 - `docs/LOAD-TESTING.md` — how to load-test the API against realistic volume,
   what the first run found, and what was changed because of it.
 
+The planning trackers that drove the build (`BACKLOG.md`, `AI-BACKLOG.md`,
+`AI-NEXT.md`, `NEW-FEATURES.md`) and the review and end-to-end findings were
+retired on 2026-12-03, once everything in them had landed or moved to
+`docs/ISSUES.md`. They are in git history:
+`git show 2fef015:docs/BACKLOG.md`.
+
 ## ✨ Features
 
 ### 📖 Readers
 
 - Browse and discover stories and catalogue books, filtered by genre
-- Read stories chapter by chapter
+- Read stories chapter by chapter, signed out too when somebody shares a link,
+  with a choice of page (Paper, Sepia, Night or matching the app) and text size
 - Shelve stories in a personal library with a status per shelf item
 - Resume where you stopped, with a reading streak counted across days
+- **Highlights and margin notes** — mark a passage, add a private note, and
+  jump back to any highlight from a list grouped by chapter
+- **Quote cards** — turn a highlight into a shareable image of the passage over
+  the story's cover (never with your note on it); authors can switch this off
+  for their story
+- **Paragraph comments** — a public thread beside any paragraph, opened from a
+  marker in the margin and read in a side panel next to the text
+- **Listen mode** — the browser reads the chapter aloud and marks the paragraph
+  being read, with a choice of voice and speed
+- **Reading lists** — curated lists, public or private, with a note per story;
+  follow other readers' lists, browse them on Discover and on profiles
+- **Offline reading** — save up to 20 stories to a device and read them with no
+  connection; reading progress and chapter reads sync when you are back online,
+  and the app can be installed from the browser
+- **Beta reading** — open an author's invite link to read their drafts before
+  they are published and send them private feedback on a passage
 - Related-title suggestions, and a personalised rail ranked server-side from
   your genres, shelves, history, ratings and follows — which answers trending,
   and says so, before you have given it anything to rank on
@@ -104,24 +175,50 @@ current tree rather than in the abstract:
 - Follow authors, see public profiles, and join book clubs and broadcast
   channels
 - Enter writing challenges and appear on their leaderboards
-- A notification bell for replies, channel posts, club threads, new stories
-  from authors you follow and badges you earn — with a per-type mute that
-  stops the row being written rather than hiding it afterwards
-- Report a comment, a club thread or a channel post; moderators resolve the
-  queue, hide content and suspend accounts
+- A notification bell and page for replies and comments on your stories,
+  channel posts, club threads, new stories and chapters from authors you
+  follow, badges and level-ups, beta feedback, activity on reading lists
+  (yours followed, a followed one updated, your story added to one) and
+  moderation outcomes — with a per-type mute
+  that stops the row being written rather than hiding it afterwards
 - Earn badges and a reader level from what you actually read, comment on and
   rate — awarded server-side, visible on your own profile and on other people's
 - Ask **Scribble**, a conversational concierge, for something to read — see
   below
+- **AI while reading** — Ask This Book answers questions from the story's own
+  text, only up to where you have read, with citations and a saved
+  conversation; Explain this passage; a recap of the chapter before; "the
+  story so far"; and Search by meaning on Discover
 
 ### ✍️ Authors
 
 - Create and manage stories, with genres, cover and description
 - Write chapters in a markdown editor with live preview and autosave
 - Reorder chapters; publish or unpublish either a story or a single chapter
-- Attach multimedia rows to a chapter
+- **Schedule a chapter** to publish itself at a set time; readers see a
+  countdown and are notified when it goes live
+- Attach images, audio and video to a chapter
+- **Beta readers** — share a private invite link to a story, see feedback
+  grouped by chapter, and remove a reader at any time
 - A studio dashboard and an analytics view on real traffic: views, chapter
-  reads, distinct readers and a per-day series over 7, 30 or 90 days
+  reads, distinct readers, a per-day series over 7, 30 or 90 days, and the
+  most highlighted passages (counts only, never who)
+- **AI writing tools** — a writing assistant in the editor (improve, shorten,
+  dialogue, pacing and more), the Idea Studio for premises and plot twists, a
+  story bible of characters, relationships, places and events read from the
+  chapters with evidence, a continuity checker that warns about contradictions, and an
+  editor assistant that proposes edits the author accepts or rejects
+
+### 🛡️ Moderation and administration
+
+- Report a comment, thread, post, story, chapter, profile, club, channel or
+  reading list
+- New comments are screened by an AI moderator; anything it flags goes to the
+  same queue as reader reports, for a person to decide
+- Moderators work the queue at `/moderation`: hide content, suspend an
+  account, reinstate it — the author and the reporters are told the outcome
+- An AI spend view (`/admin/ai-spend`) with token use, cost and latency per
+  feature
 
 ### 🤖 Scribble, the discovery concierge
 
@@ -537,8 +634,7 @@ is present, without the key or the URL.
 > seconds while the model takes ninety to write its notes, and every generated
 > sentence is labelled as generated.
 
-`docs/ai-architecture.md` traces the same path at the layer below, and
-`docs/AI-BACKLOG.md` § _Task AI 1.5_ is the specification it was built from.
+`docs/ai-architecture.md` traces the same path at the layer below.
 
 ## 🛠️ Tech Stack
 
@@ -707,7 +803,7 @@ docker compose exec api pnpm --filter api seed:challenges  # writing challenges,
 One more is not sample content but derived from it — it embeds published
 chapters so the AI retrieval features have something to search — Discover's
 "Search by meaning" toggle, today. It needs the Ollama container and the
-`nomic-embed-text` model (see `docs/AI-BACKLOG.md` § _Running it for free_),
+`nomic-embed-text` model (see `docs/ai-architecture.md` § _Running it_),
 takes a few minutes the first time, and costs nothing on every run after: it
 re-embeds only prose that has changed. It also builds the search index, so run
 it once on any database embedded before semantic search landed.
@@ -1004,6 +1100,12 @@ PUT    /api/reading/progress            # storyId, chapterId, offset
 GET    /api/reading/continue            # where to pick each story back up
 GET    /api/reading/progress/:storyId
 DELETE /api/reading/progress/:storyId
+POST   /api/reading/reads               # chapter reads queued while offline
+
+GET    /api/reading/highlights          # ?storyId — the caller's own
+POST   /api/reading/highlights          # a passage, with an optional private note
+PATCH  /api/reading/highlights/:id      # change the note
+DELETE /api/reading/highlights/:id
 ```
 
 `offset` is unbounded in the schema on purpose: the service clamps it to the
@@ -1031,6 +1133,8 @@ PATCH  /api/author/chapters/:id
 DELETE /api/author/chapters/:id
 POST   /api/author/chapters/:id/publish
 POST   /api/author/chapters/:id/unpublish
+PUT    /api/author/chapters/:id/schedule    # publish by itself at a set time
+DELETE /api/author/chapters/:id/schedule
 
 POST   /api/author/chapters/:id/multimedia   # takes a URL, not a file
 DELETE /api/author/multimedia/:id
@@ -1045,8 +1149,16 @@ and `/api/comments/:id`.
 ```text
 GET    /api/stories/:storyId/comments   # ?parentId lists a thread's replies,
                                         # ?chapterId narrows to one chapter
+                                        # ?paragraph (with chapterId) narrows
+                                        # to one paragraph's threads
 POST   /api/stories/:storyId/comments   # 1–2000 chars, trimmed, rate-limited
 DELETE /api/comments/:id                # the comment's author only
+GET    /api/chapters/:id/paragraph-comments   # comment count per paragraph
+
+PUT    /api/chapters/:id/like
+DELETE /api/chapters/:id/like
+PUT    /api/comments/:id/like
+DELETE /api/comments/:id/like
 
 GET    /api/stories/:storyId/ratings    # average, count, 1–5 breakdown, mine
 PUT    /api/stories/:storyId/rating     # upsert a whole-star 1–5 score
@@ -1057,6 +1169,42 @@ Comments are one table for threads and replies, capped at one level deep — the
 same shape as a club's discussions. `content.Story.ratingAverage` and
 `ratingCount` are denormalised and recomputed inside the same transaction as
 every rating write, because `sort=rating` orders in SQL over that table.
+
+### Beta readers — `routes/beta.ts`
+
+An author shares a story's drafts through an invite link; feedback is seen by
+the author alone. Every route needs a signed-in user.
+
+```text
+GET    /api/beta/stories/:storyId              # the author's view: link, readers
+POST   /api/beta/stories/:storyId/link         # the invite link; the same one if asked twice
+DELETE /api/beta/stories/:storyId/link         # turn it off
+DELETE /api/beta/stories/:storyId/readers/:userId
+GET    /api/beta/invites/:token                # what the invite is for
+POST   /api/beta/invites/:token/join           # a button, never the link itself
+DELETE /api/beta/stories/:storyId/membership   # a reader leaving
+GET    /api/beta/stories/:storyId/feedback     # the author's, grouped by chapter
+POST   /api/beta/feedback                      # a note, optionally on a passage
+PATCH  /api/beta/feedback/:id
+DELETE /api/beta/feedback/:id
+```
+
+### Reading lists — `routes/reading-lists.ts`
+
+Public lists can be read signed out; private ones only by their owner.
+
+```text
+GET    /api/lists                        # ?owner, ?sort (popular by default)
+GET    /api/lists/:id
+POST   /api/lists
+PATCH  /api/lists/:id
+DELETE /api/lists/:id
+POST   /api/lists/:id/entries            # add a story
+PATCH  /api/lists/:id/entries/:storyId   # the note beside it
+DELETE /api/lists/:id/entries/:storyId
+POST   /api/lists/:id/follow
+DELETE /api/lists/:id/follow
+```
 
 ### Book clubs — `routes/clubs.ts`
 
@@ -1252,6 +1400,19 @@ A reader with no signal at all gets `listStories({ sort: "trending" })` instead
 of an almost-trending degenerate ranking, and the response says which of the two
 ran in `basis`, so the shelf can be worded honestly.
 
+### Reports & moderation — `routes/moderation.ts`
+
+Anyone signed in can report; the rest is for administrators
+(`pnpm --filter api admin:grant`).
+
+```text
+POST /api/reports                            # comment, thread, post, story, chapter,
+                                             # profile, club, channel or reading list
+GET  /api/moderation/reports                 # the queue, by status
+POST /api/moderation/reports/:id/resolve     # dismiss, hide, or hide and suspend
+POST /api/moderation/users/:id/reinstate     # lift a suspension
+```
+
 ### Scribble (GenAI) — `routes/ai.ts`
 
 ```text
@@ -1324,12 +1485,17 @@ docker compose exec api pnpm --filter api test
 docker compose exec api pnpm --filter api test routes/authoring
 ```
 
-Covered today, across 27 suites: auth (incl. Google and the password/email
-flows), account, books, library, stories, authoring, uploads, storage, reading
-progress, clubs, channels, comments + ratings, public profiles + follows,
-writing challenges, author analytics, badges, notifications, moderation, and
-preferences + recommendations, plus Scribble, the AI provider seam and its
-streaming JSON scanner.
+Covered today, across 70 test files: auth (incl. Google and the password/email
+flows), account, books, library, stories, authoring and scheduled chapters,
+uploads, storage, reading progress, highlights, clubs, channels, comments,
+paragraph comments and ratings, public profiles and follows, beta readers,
+reading lists, writing challenges, author analytics, badges, notifications,
+moderation and the suspension guard on every write route, and preferences and
+recommendations. On the AI side: the provider seam, Scribble, the writing
+assistant, generation, summaries, recaps, Ask This Book and conversations,
+search, the story bible, continuity, moderation, the agent and its tools,
+cost and budgets, the job queue and ops, the security audit's checks, and the
+eval harness's graders.
 
 No test calls a real model provider — a fake one lives in
 `services/ai/testing.ts` — and none writes to a real object store: the Vitest
@@ -1340,8 +1506,11 @@ The web app's tests (`pnpm --filter web test`) run in jsdom with Testing
 Library, against a fake `fetch` (`apps/web/src/test/fake-api.ts`) rather than
 mocked data modules, so each one drives the real API client — the session
 bootstrap, the refresh-and-replay, the error messages — and the real data
-module above it. Covered so far: `lib/api-client.ts` and the notifications
-page, including its optimistic writes rolling back.
+module above it. Covered so far (9 files): `lib/api-client.ts`; the
+notifications page and its rows, including optimistic writes rolling back;
+the offline store and sync (`lib/offline.ts`); listen mode's narration;
+quote-card drawing; highlight ranges and chapter paragraphs; and the sign-in,
+sign-up and onboarding return path (`pages/auth-return.test.tsx`).
 
 ### Continuous integration
 
@@ -1368,7 +1537,18 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 
 ### Phase 5 — Platform Features --> Done
 
-### Phase 6 — GenAI (`docs/AI-BACKLOG.md`)
+### Phase 5b — Reading and writing features --> Done
+
+- [x] Scheduled chapters, with a countdown and a notification on release
+- [x] Highlights and private margin notes; most highlighted passages for authors
+- [x] Beta readers, by private invite link, with feedback only the author sees
+- [x] Listen mode, read aloud by the browser
+- [x] Quote cards, with an opt-out per story
+- [x] Paragraph comments in a side panel
+- [x] Public reading lists that others can follow
+- [x] Offline reading and an installable app
+
+### Phase 6 — GenAI --> Done
 
 - [x] AI 0 — provider seam, config, retry/usage policy, fake provider
 - [x] AI 1.5 — Scribble, the discovery concierge
@@ -1387,14 +1567,14 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 - [x] AI 15 – AI 20 — tool calling, evaluation, prompt management, cost,
       security hardening, and the job queue and ops tooling
 
-### Phase 6b — after the CopilotKit assessment (`docs/AI-NEXT.md`)
+### Phase 6b — after the CopilotKit assessment --> Done
 
 - [x] AI 21 — the editor assistant proposes edits; the author accepts or rejects
 - [x] AI 22 — dialogue and pacing actions in the writing assistant
 - [x] AI 23 — plot twists in the Idea Studio
 - [x] AI 24 — the agent's stream in AG-UI's shape (`POST /api/ai/agent/agui`)
 - [x] AI 25 — a CopilotKit trial on `/ai-lab`; run, judged not worth its
-      weight and removed (`docs/AI-NEXT.md`)
+      weight and removed
 
 ### Phase 7 — Production Readiness
 
@@ -1402,14 +1582,20 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 - [x] Deployed (Render free tier — see `docs/DEPLOYMENT.md`)
 - [x] Durable uploads off the instance's disk (S3-compatible object store)
 - [x] Integration test coverage on the API
-- [x] Frontend tests — the harness, the API client and the notifications page;
-      more pages to follow
+- [x] Frontend tests — the harness, the API client, the notifications page,
+      the offline store, narration, quote cards, highlights and the sign-in
+      return path; more pages to follow
 - [ ] API documentation (OpenAPI)
 - [x] CI — GitHub Actions on every push and pull request; deploys are not
       gated on it yet
 - [ ] Performance optimization
 - [ ] Security hardening review
 - [ ] Monitoring
+- [ ] Email delivery in production (Resend) — `docs/ISSUES.md` I-2
+
+### What is next
+
+`docs/ISSUES.md`, top to bottom.
 
 ## 🎯 Project Goals
 

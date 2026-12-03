@@ -2,7 +2,7 @@
  * Ollama provider: a local model server, no API key, no account, no cost.
  *
  * The default implementation, because it is the one anybody can run -- see
- * `docs/AI-BACKLOG.md` § *Running it for free*. It speaks plain HTTP, so there
+ * `docs/ai-architecture.md` § *Running it*. It speaks plain HTTP, so there
  * is no SDK here on purpose: the whole surface used is `POST /api/chat`.
  *
  * Two shapes worth knowing before editing this file:

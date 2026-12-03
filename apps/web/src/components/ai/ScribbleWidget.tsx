@@ -70,7 +70,7 @@ const EXPLORE = [
  *
  * Per-browser and per-origin: it survives a reload and reopening the panel,
  * and reaches no other device and no server. Real cross-device history needs
- * conversation tables (Task AI 10 in `docs/AI-BACKLOG.md`); this is the half
+ * conversation tables, as Ask This Book has (`docs/ai-architecture.md`); this is the half
  * that costs nothing and loses nothing today.
  */
 const STORAGE_KEY = 'scribble:conversation'
