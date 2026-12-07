@@ -1,9 +1,11 @@
 # Scribe — Feature proposals
 
-New features proposed for Scribe. None of them is built yet. Each proposal
+New features proposed for Scribe. Section 3 is decided and being built (see
+its status line); the others are not built yet. Each proposal
 says what the feature is, why it is worth doing, how it would work, what it
 builds on, and the questions to settle before starting. Each one has an entry
-under "Decisions needed" in `docs/ISSUES.md`.
+in `docs/ISSUES.md`: under "Decisions needed" until it is decided, and as open
+items once it is being built.
 
 | # | Feature                                          | Issue | Needs AI           | When                                      |
 | - | ------------------------------------------------ | ----- | ------------------ | ----------------------------------------- |
@@ -413,6 +415,11 @@ to hold it for December 2027, when there is a full year of data.
 ---
 
 ## 3. Colour and seasonal themes
+
+**Status, 2026-12-07: decided, with the answers suggested under Open
+questions.** Built so far: the season machinery and Christmas. Still to do,
+tracked in `docs/ISSUES.md`: the colour themes (I-71), the other seasons
+(I-72), the seasonal shelf (I-73) and the admin switch (I-74).
 
 ### What
 

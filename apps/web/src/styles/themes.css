@@ -1,0 +1,42 @@
+/* ==========================================================================
+   Seasonal colours
+
+   `index.css` holds the violet palette for light and dark. A season is a new
+   set of values for the same accent variables, keyed on `<html data-season>`
+   (stamped by `ThemeProvider` from `lib/seasons.ts`); nothing else about the
+   page changes. Each block names the mode too, so the light block never
+   leaks into dark.
+
+   Every block is checked by `themes.test.ts`: white-or-ink text on the brand
+   colour, and the brand colour as link text on the page and on every surface,
+   at WCAG AA (4.5:1). A season that cannot be read fails the build.
+
+   Decorations live with each season's component in `components/seasons/`,
+   loaded only while that season is on.
+   ========================================================================== */
+
+/* Christmas: red, pine green and gold ------------------------------------ */
+
+[data-theme='light'][data-season='christmas'] {
+  --brand: #b42318;
+  --brand-hover: #951c13;
+  --brand-fg: #ffffff;
+  --brand-soft: #fdecea;
+  --brand-border: #f5cdc8;
+  --brand-ring: rgba(180, 35, 24, 0.3);
+  --plum: #22633f;
+  --plum-soft: #e5f1ea;
+  --season-snow: #b8cbe2;
+}
+
+[data-theme='dark'][data-season='christmas'] {
+  --brand: #f4a196;
+  --brand-hover: #f8bab1;
+  --brand-fg: #3b0d08;
+  --brand-soft: #3a1d1b;
+  --brand-border: #5c2b26;
+  --brand-ring: rgba(244, 161, 150, 0.36);
+  --plum: #86d0a4;
+  --plum-soft: #1a3125;
+  --season-snow: #eef3fb;
+}

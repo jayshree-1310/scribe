@@ -7,6 +7,7 @@ import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { DropdownMenu, MenuItem, MenuSeparator } from '../ui/DropdownMenu'
 import { Icon } from '../ui/Icon'
+import { SeasonMark, SeasonSlot } from '../seasons/SeasonDecor'
 import { Logo } from './Logo'
 import { NotificationBell } from './NotificationBell'
 import { Tooltip } from '../ui/Tooltip'
@@ -45,7 +46,13 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
 
       {/* The sidebar carries the full lockup from 64rem up; below that the
           header would otherwise show no branding at all. */}
-      <Logo to="/home" size="sm" markOnly className="topbar__brand" />
+      <Logo
+        to="/home"
+        size="sm"
+        markOnly
+        className="topbar__brand"
+        adornment={<SeasonMark />}
+      />
 
       {title ? <h1 className="topbar__title">{title}</h1> : null}
 
@@ -133,6 +140,8 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
           </Link>
         )}
       </div>
+
+      <SeasonSlot name="TopBar" />
     </header>
   )
 }

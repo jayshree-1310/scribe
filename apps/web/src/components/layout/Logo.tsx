@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '../../lib/cn'
 
@@ -7,6 +8,12 @@ interface LogoProps {
   /** Renders the mark alone, without the wordmark — for tight chrome. */
   markOnly?: boolean
   className?: string
+  /**
+   * Drawn on the mark's corner, beside the link rather than inside it (a
+   * button cannot sit in a link): the season's mark in the app shell. The
+   * lockup is then wrapped in `.logo-anchor`, which takes `className`.
+   */
+  adornment?: ReactNode
 }
 
 /**
@@ -37,7 +44,7 @@ export function ScribeMark({ className }: { className?: string }) {
 }
 
 /** Scribe lockup: the bookmark mark in a brand tile beside an editorial wordmark. */
-export function Logo({ to = '/', size = 'md', markOnly = false, className }: LogoProps) {
+export function Logo({ to = '/', size = 'md', markOnly = false, className, adornment }: LogoProps) {
   const content = (
     <>
       <span className="logo__mark" aria-hidden="true">
@@ -51,13 +58,27 @@ export function Logo({ to = '/', size = 'md', markOnly = false, className }: Log
     </>
   )
 
-  const classes = cn('logo', `logo--${size}`, markOnly && 'logo--mark-only', className)
+  const classes = cn(
+    'logo',
+    `logo--${size}`,
+    markOnly && 'logo--mark-only',
+    adornment === undefined && className,
+  )
 
-  return to ? (
+  const lockup = to ? (
     <Link className={classes} to={to} aria-label={markOnly ? 'Scribe' : undefined}>
       {content}
     </Link>
   ) : (
     <span className={classes}>{content}</span>
+  )
+
+  if (adornment === undefined) return lockup
+
+  return (
+    <span className={cn('logo-anchor', `logo-anchor--${size}`, className)}>
+      {lockup}
+      {adornment}
+    </span>
   )
 }

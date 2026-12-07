@@ -536,6 +536,9 @@ a.logo:hover .logo__mark {
     display: block;
     position: sticky;
     top: 0;
+    /* Over the top bar and the seasonal overlay beside it, so a menu opened
+       from the sidebar (the logo's season mark) is never drawn under them. */
+    z-index: 41;
     height: 100dvh;
     border-right: 1px solid var(--border);
     background-color: var(--bg-tint);

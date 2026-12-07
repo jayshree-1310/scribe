@@ -28,6 +28,7 @@ import {
 import type { NotificationType } from '../types/notifications'
 import { useAsync } from '../hooks/useAsync'
 import { THEME_PREFERENCES, useTheme, type ThemePreference } from '../lib/theme'
+import { formatSeasonDay } from '../lib/seasons'
 import {
   FONT_SIZES,
   FONT_SIZE_LABELS,
@@ -83,7 +84,7 @@ const SECTIONS: Section[] = [
   {
     id: 'appearance',
     label: 'Appearance',
-    blurb: 'Light and dark',
+    blurb: 'Light, dark, seasons',
     icon: 'sun',
     title: 'Appearance',
     description: 'Applies across all of Scribe and is remembered on this device.',
@@ -271,7 +272,15 @@ function Row({
 
 export function SettingsPage() {
   const { session, adoptProfile, signOut } = useAuth()
-  const { preference, setPreference } = useTheme()
+  const {
+    preference,
+    setPreference,
+    season,
+    seasonRun,
+    upcomingSeason,
+    seasonsEnabled,
+    setSeasonsEnabled,
+  } = useTheme()
   const { preferences, update } = useReaderPrefs()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -978,6 +987,27 @@ export function SettingsPage() {
                   </button>
                 ))}
               </div>
+            </Panel>
+          ) : null}
+          {active.id === 'appearance' ? (
+            <Panel
+              title="Seasonal themes"
+              description="For a few days around Christmas and other festivals, Scribe changes colour and adds a few small decorations. Never in the reader or the editor."
+            >
+              <Switch
+                checked={seasonsEnabled}
+                onChange={setSeasonsEnabled}
+                label="Show seasonal themes"
+                description={
+                  !seasonsEnabled
+                    ? 'Off. Scribe keeps its usual colours all year.'
+                    : season && seasonRun
+                      ? `${season.name} is on now, until ${formatSeasonDay(seasonRun.end)}.`
+                      : upcomingSeason
+                        ? `Next: ${upcomingSeason.season.name}, from ${formatSeasonDay(upcomingSeason.run.start)}.`
+                        : undefined
+                }
+              />
             </Panel>
           ) : null}
 

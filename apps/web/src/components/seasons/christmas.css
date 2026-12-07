@@ -1,0 +1,150 @@
+/* ==========================================================================
+   Christmas decorations (loaded with `Christmas.tsx`, only in season)
+
+   Everything moves with `transform` and `opacity`. Each animation's last
+   frame is the resting state, so the reduced-motion rule in `index.css`
+   (every animation cut to 1ms, once) leaves the lights lit and the snow gone.
+   ========================================================================== */
+
+/* Snow -------------------------------------------------------------------- */
+
+.xmas-snow {
+  position: absolute;
+  inset: 0;
+}
+
+.xmas-snow__flake {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background-color: var(--season-snow);
+  opacity: 0;
+  animation: xmas-fall var(--duration) linear var(--delay) both;
+}
+
+@keyframes xmas-fall {
+  0% {
+    transform: translate3d(0, -0.75rem, 0);
+    opacity: 0;
+  }
+  12%,
+  65% {
+    opacity: var(--opacity);
+  }
+  100% {
+    transform: translate3d(var(--drift), var(--fall), 0);
+    opacity: 0;
+  }
+}
+
+/* Lights along the top bar ----------------------------------------------- */
+
+.xmas-lights {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  --xmas-wire: #3d5c48;
+}
+
+[data-theme='dark'] .xmas-lights {
+  --xmas-wire: #7d9c88;
+}
+
+/* One sag of wire every 48px, matching one bulb per 48px below. */
+.xmas-lights__wire {
+  position: absolute;
+  inset: 0;
+  background-color: var(--xmas-wire);
+  opacity: 0.7;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 2Q24 9 48 2' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E")
+    0 0 / 48px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 2Q24 9 48 2' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E")
+    0 0 / 48px 14px repeat-x;
+}
+
+.xmas-lights__bulb {
+  position: relative;
+  flex: none;
+  width: 48px;
+  --bulb: #e5383b;
+  animation: xmas-twinkle 1.8s ease-in-out var(--twinkle-delay, 0s) 3 both;
+}
+
+/* The cap, hanging from the lowest point of the wire. */
+.xmas-lights__bulb::before {
+  content: '';
+  position: absolute;
+  top: 4.5px;
+  left: 22.5px;
+  width: 3px;
+  height: 2.5px;
+  border-radius: 1px;
+  background-color: var(--xmas-wire);
+}
+
+/* The glass. */
+.xmas-lights__bulb::after {
+  content: '';
+  position: absolute;
+  top: 6.5px;
+  left: 21.5px;
+  width: 5px;
+  height: 7px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background-color: var(--bulb);
+  box-shadow: 0 0 5px 1px color-mix(in srgb, var(--bulb) 55%, transparent);
+}
+
+.xmas-lights__bulb:nth-child(4n + 2) { --bulb: #f2b632; --twinkle-delay: 0.45s; }
+.xmas-lights__bulb:nth-child(4n + 3) { --bulb: #2fa36b; --twinkle-delay: 0.9s; }
+.xmas-lights__bulb:nth-child(4n + 4) { --bulb: #5aa9e6; --twinkle-delay: 0.25s; }
+.xmas-lights__bulb:nth-child(4n + 5) { --bulb: #e5383b; --twinkle-delay: 0.7s; }
+
+@keyframes xmas-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Santa hat on the logo --------------------------------------------------- */
+
+.xmas-hat {
+  overflow: visible;
+  transform: rotate(-14deg);
+  /* A thin rim in the page colour, so the hat stands apart from the tile,
+     which is red too while the season is on. */
+  filter: drop-shadow(0 0 0.6px var(--surface)) drop-shadow(0 0 0.6px var(--surface));
+}
+
+.xmas-hat__cone {
+  fill: #d42f2f;
+  stroke: #a51f1f;
+  stroke-width: 0.6;
+}
+
+.xmas-hat__fur {
+  fill: #ffffff;
+  stroke: rgba(27, 25, 34, 0.18);
+  stroke-width: 0.6;
+}
+
+/* Tree on empty pages ----------------------------------------------------- */
+
+.xmas-tree {
+  overflow: visible;
+}
+
+.xmas-tree__trunk { fill: #8a5a2b; }
+.xmas-tree__low { fill: #24623d; }
+.xmas-tree__mid { fill: #2b7247; }
+.xmas-tree__top { fill: #338352; }
+.xmas-tree__bauble--red { fill: #e5383b; }
+.xmas-tree__bauble--gold { fill: #f2b632; }
+.xmas-tree__star { fill: #f2b632; }

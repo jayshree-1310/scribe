@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
+import { SeasonSlot } from '../seasons/SeasonDecor'
 import { Button } from './Button'
 import { Icon, type IconName } from './Icon'
 
@@ -28,6 +29,8 @@ export function EmptyState({
       <h3 className="empty__title">{title}</h3>
       {description ? <p className="empty__desc">{description}</p> : null}
       {action ? <div className="empty__action">{action}</div> : null}
+      {/* A small seasonal touch on an empty page, if a season is on. */}
+      {tone === 'neutral' && size === 'md' ? <SeasonSlot name="Empty" /> : null}
     </div>
   )
 }

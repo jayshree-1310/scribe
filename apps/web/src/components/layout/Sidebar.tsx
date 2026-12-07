@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
+import { SeasonMark } from '../seasons/SeasonDecor'
 import { Logo } from './Logo'
 import type { NavSection } from './nav-config'
 
@@ -15,7 +16,7 @@ export function Sidebar({ sections, footer, onNavigate }: SidebarProps) {
   return (
     <div className="sidebar">
       <div className="sidebar__brand">
-        <Logo to="/home" />
+        <Logo to="/home" adornment={<SeasonMark />} />
       </div>
 
       <nav className="sidebar__nav" aria-label="Main">

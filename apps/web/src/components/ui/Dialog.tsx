@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { AnimationEvent, MouseEvent, ReactNode } from 'react'
 import { cn } from '../../lib/cn'
+import { NoSeasonDecor } from '../seasons/SeasonDecor'
 import { Button } from './Button'
 import { Icon } from './Icon'
 
@@ -124,7 +125,10 @@ export function Dialog({
             />
           </header>
 
-          <div className="dialog__body">{children}</div>
+          {/* No seasonal decorations in a dialog, even on an empty state. */}
+          <div className="dialog__body">
+            <NoSeasonDecor>{children}</NoSeasonDecor>
+          </div>
 
           {footer ? <footer className="dialog__footer">{footer}</footer> : null}
         </div>

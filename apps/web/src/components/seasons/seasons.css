@@ -1,0 +1,96 @@
+/* ==========================================================================
+   Where a season may draw (see `SeasonDecor.tsx`)
+
+   Only the slots live here; each season's own artwork is styled in its
+   module's stylesheet, which loads with it. Every slot ignores the pointer.
+   ========================================================================== */
+
+.season-art {
+  pointer-events: none;
+}
+
+/* Over the top of the page, under the top bar (z-index 40), above content. */
+.season-art--overlay {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 39;
+  height: 60vh;
+  overflow: hidden;
+}
+
+@media (min-width: 64rem) {
+  .season-art--overlay {
+    left: var(--sidebar-width);
+  }
+}
+
+/* Along the bottom edge of the top bar. `z-index: -1` inside the bar's own
+   stacking context puts it over the bar's background and under every
+   control, so it can never hide one. */
+.season-art--topbar {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: -1;
+  height: 0.875rem;
+  overflow: hidden;
+}
+
+/* In the bottom corner of an empty page, inside its padding. */
+.empty:has(> .season-art--empty) {
+  position: relative;
+}
+
+.season-art--empty {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-3);
+  width: 2rem;
+  height: 2.4rem;
+}
+
+/* The mark on the logo. `Logo` wraps itself in `.logo-anchor` when given an
+   adornment; the mark sits on the tile's top-left corner. */
+.logo-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.season-mark {
+  position: absolute;
+  top: -0.7rem;
+  left: -0.6rem;
+  z-index: 1;
+}
+
+.season-mark__button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-sm);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.season-mark__button:hover {
+  transform: translateY(-1px) rotate(-4deg);
+}
+
+.logo-anchor--sm .season-mark {
+  top: -0.6rem;
+  left: -0.55rem;
+}
+
+.logo-anchor--sm .season-mark__button {
+  width: 1.45rem;
+  height: 1.25rem;
+}
+
+/* A hidden tab: nothing keeps moving while nobody is looking. */
+[data-season-paused] .season-art,
+[data-season-paused] .season-art *,
+[data-season-paused] .season-mark * {
+  animation-play-state: paused !important;
+}

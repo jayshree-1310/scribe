@@ -90,6 +90,7 @@ What it runs on:
 | Paragraph comments — public threads beside a paragraph, in a side panel  | **Real API**                         |
 | Reading lists — curated, public or private, followable; notes per story  | **Real API**                         |
 | Offline reading — saved stories open with no connection; app installable  | Client (IndexedDB, service worker), API |
+| Seasonal themes — festival colours and decorations, with an off switch    | Client only (`lib/seasons.ts`)       |
 | Uploads — images (`kind=cover`) and chapter audio/video (`kind=media`)    | **Real API**                         |
 | Home feed, public profiles & follows, clubs, channels                     | **Real API**                         |
 | Comments, ratings, reading progress & streak                              | **Real API**                         |
@@ -166,6 +167,9 @@ retired on 2026-12-03, once everything in them had landed or moved to
   and the app can be installed from the browser
 - **Beta reading** — open an author's invite link to read their drafts before
   they are published and send them private feedback on a passage
+- **Seasonal themes** — around Christmas Scribe turns red and green, with a
+  little snow, lights along the top bar and a Santa hat on the logo; never in
+  the reader or the editor, and one tap on the hat turns it off
 - Related-title suggestions, and a personalised rail ranked server-side from
   your genres, shelves, history, ratings and follows — which answers trending,
   and says so, before you have given it anything to rank on

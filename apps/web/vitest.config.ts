@@ -7,6 +7,9 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
+    // CSS imports are empty in tests, except a stylesheet read as text
+    // (`?raw`), which the palette contrast test reads.
+    css: { include: [/\.css\?raw$/] },
     // Each test stubs `fetch` for itself; none may inherit another's.
     unstubGlobals: true,
     restoreMocks: true,

@@ -131,17 +131,6 @@ section 2 of `docs/FEATURE-PROPOSALS.md`.
 - **If yes, it has a deadline:** it needs to be live by about 20 December to
   be worth doing this year. Otherwise hold it for December 2027.
 
-### I-69 · Should Scribe offer colour themes and seasonal themes?
-
-A proposed feature: four colour themes (Violet, still the default, plus
-Forest, Ocean and Amber), each in light and dark; and festival seasons such as
-Halloween and Christmas that change the colours and add small animated
-decorations to the app's frame (never the reader), with an off switch. The
-proposal is section 3 of `docs/FEATURE-PROPOSALS.md`.
-
-- **If yes:** phase 1 is the colour themes plus one season. Christmas only if
-  it can be live by about 18 December.
-
 ### I-54 · Which domain and app ID will the desktop and mobile apps carry?
 
 The desktop app has the web app's address built in, and the phone apps'
@@ -160,6 +149,23 @@ working. The phone apps also need an app ID (for example
 
 Each feature works as shipped; these are the pieces each one left out. All are
 small features in their own right.
+
+### Colour and seasonal themes
+
+Decided on 2026-12-07 (I-69): yes, with the proposal's own answers to its open
+questions. Everyone sees the same calendar, seasons are on by default with an
+off switch, the choices are kept per browser, and a season's colours win over
+the reader's colour theme while it runs. Section 3 of
+`docs/FEATURE-PROPOSALS.md` is the design.
+
+- **I-71** · No colour themes yet: Violet, Forest, Ocean and Amber, each in
+  light and dark, chosen in Settings → Appearance.
+- **I-72** · Christmas is the only season. Halloween, New Year, Diwali, Lunar
+  New Year and Eid are still to come.
+- **I-73** · No seasonal shelf on Discover ("Cosy winter reads" and so on),
+  and so no shelf link in the season's popover.
+- **I-74** · No admin switch to turn a season on or off without a deploy
+  (built the way `ai/switches.ts` is).
 
 ### Beta readers
 
@@ -379,5 +385,6 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-69 | Christmas, the first seasonal theme. From 1 to 26 December Scribe turns red, pine green and gold, with snow that falls for a few seconds when a page opens, lights along the top bar, a Santa hat on the logo and a tree on empty pages. Never in the reader, the editor, dialogs, moderation or admin. The hat opens a popover with "Turn off seasonal themes"; Settings → Appearance has the same switch. The calendar is `apps/web/src/lib/seasons.ts`, the colours `styles/themes.css` (every palette checked at WCAG AA by `styles/themes.test.ts`), and each season's decorations load only while it is on. Preview any season with `?season=christmas`, `?season=none` or `?season=auto`. Also fixed: the active section's icon in Settings and the unsaved-changes bar both used a colour that did not exist (`--surface-1`), so the icon was invisible and the bar see-through. | 2026-12-07 |
 | — | The landing page's figures (91,400 stories, 1.2M chapters read daily, 8,600 active book clubs, 2.4M readers, "over 90,000 stories") were typed into the page and never changed. They now come from `GET /api/stats` (`services/site-stats.ts`): listed stories, chapter reads and clubs with a post in the last 30 days, and accounts that are not suspended. A figure that is zero is left out. | 2026-12-03 |
 | — | Signing up from a beta invite link landed on Home after onboarding instead of back on the invite. The destination now rides along through sign-in, sign-up and onboarding (`apps/web/src/lib/return-path.ts`, tested in `pages/auth-return.test.tsx`). | 2026-12-03 |

@@ -1,8 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { transitionTheme } from '../../lib/motion'
 import {
+  SEASONS_STORAGE_KEY,
+  clearSeasonPreview,
+  nextMidnight,
+  readSeasonPreview,
+  nextSeason,
+  readSeasonsEnabled,
+  resolveSeason,
+  seasonOn,
+} from '../../lib/seasons'
+import {
+  DEFAULT_THEME_COLOR,
   THEME_STORAGE_KEY,
   ThemeContext,
   readStoredPreference,
@@ -55,9 +66,90 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPreference(resolved === 'dark' ? 'light' : 'dark')
   }, [resolved, setPreference])
 
+  /* Festival seasons ---------------------------------------------------- */
+
+  const [seasonsEnabled, setSeasonsEnabledState] = useState(readSeasonsEnabled)
+  // Read once: a `?season=` link sets it, and it lasts for the tab (or until
+  // the reader uses the switch).
+  const [preview, setPreview] = useState(() => readSeasonPreview(window.location.search))
+  // The local day the calendar is read for; moves on at midnight.
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const wait = nextMidnight(now).getTime() - Date.now() + 1000
+    const timer = window.setTimeout(() => setNow(new Date()), Math.max(wait, 1000))
+    return () => window.clearTimeout(timer)
+  }, [now])
+
+  const season = resolveSeason(now, seasonsEnabled, preview)
+  // Memoised so the context value keeps its identity between renders.
+  const live = useMemo(() => seasonOn(now), [now])
+  const seasonRun = season && live?.season.id === season.id ? live.run : null
+  const upcomingSeason = useMemo(() => nextSeason(now), [now])
+
+  // Before paint, so the first frame React draws already has the season's
+  // colours. (The page before React mounts is only the background, which no
+  // season changes.)
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (season) root.dataset.season = season.id
+    else delete root.dataset.season
+  }, [season])
+
+  // The installed app's title bar follows the colours.
+  useEffect(() => {
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', season?.themeColor ?? DEFAULT_THEME_COLOR)
+  }, [season])
+
+  const setSeasonsEnabled = useCallback(
+    (next: boolean) => {
+      try {
+        localStorage.setItem(SEASONS_STORAGE_KEY, next ? 'on' : 'off')
+      } catch {
+        // Storage can be unavailable; the choice still applies for this session.
+      }
+      // Using the switch ends any preview, so it always does what it says.
+      clearSeasonPreview()
+      const apply = () => {
+        setPreview(null)
+        setSeasonsEnabledState(next)
+      }
+      if (resolveSeason(now, next, null)?.id === season?.id) {
+        apply()
+        return
+      }
+      // The layout effect above stamps `data-season` inside the flush, so the
+      // cross-fade captures the new colours as its end state.
+      transitionTheme(() => flushSync(apply))
+    },
+    [now, season],
+  )
+
   const value = useMemo(
-    () => ({ preference, resolved, setPreference, toggle }),
-    [preference, resolved, setPreference, toggle],
+    () => ({
+      preference,
+      resolved,
+      setPreference,
+      toggle,
+      season,
+      seasonRun,
+      upcomingSeason,
+      seasonsEnabled,
+      setSeasonsEnabled,
+    }),
+    [
+      preference,
+      resolved,
+      setPreference,
+      toggle,
+      season,
+      seasonRun,
+      upcomingSeason,
+      seasonsEnabled,
+      setSeasonsEnabled,
+    ],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
