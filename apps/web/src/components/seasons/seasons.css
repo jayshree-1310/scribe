@@ -7,19 +7,22 @@
 
 .season-art {
   pointer-events: none;
+  /* The face a season's greeting is written in (see `season-font.ts`). */
+  --season-script: 'Great Vibes', 'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive;
 }
 
-/* Over the top of the page, under the top bar (z-index 40), above content. */
-.season-art--overlay {
+/* Behind everything in the app's frame. `z-index: -1` at the root puts it
+   over the page colour (the body's background, painted on the canvas) and
+   under every card, line of text and control; it only shows between them. */
+.season-art--backdrop {
   position: fixed;
-  inset: 0 0 auto 0;
-  z-index: 39;
-  height: 60vh;
+  inset: 0;
+  z-index: -1;
   overflow: hidden;
 }
 
 @media (min-width: 64rem) {
-  .season-art--overlay {
+  .season-art--backdrop {
     left: var(--sidebar-width);
   }
 }
@@ -33,6 +36,37 @@
   z-index: -1;
   height: 0.875rem;
   overflow: hidden;
+}
+
+/* At the foot of the sidebar's navigation, just above the mode switch. Only
+   when the window is tall enough that it never pushes a link out of view. */
+.season-art--sidebar {
+  display: block;
+  height: 6.5rem;
+  margin-bottom: calc(var(--space-6) * -1 + var(--space-1));
+}
+
+@media (max-height: 49.99rem) {
+  .season-art--sidebar {
+    display: none;
+  }
+}
+
+/* Beside the greeting at the top of Home, between it and its button, on
+   screens wide enough to have the room. */
+.season-art--greeting {
+  display: none;
+}
+
+@media (min-width: 80rem) {
+  .season-art--greeting {
+    display: flex;
+    flex: 1;
+    align-self: center;
+    justify-content: center;
+    min-width: 0;
+    height: 5.5rem;
+  }
 }
 
 /* In the bottom corner of an empty page, inside its padding. */

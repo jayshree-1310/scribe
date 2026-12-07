@@ -1,42 +1,326 @@
 /* ==========================================================================
-   Seasonal colours
+   Colour themes and seasonal themes
 
-   `index.css` holds the violet palette for light and dark. A season is a new
-   set of values for the same accent variables, keyed on `<html data-season>`
-   (stamped by `ThemeProvider` from `lib/seasons.ts`); nothing else about the
-   page changes. Each block names the mode too, so the light block never
-   leaks into dark.
+   `index.css` holds the violet palette for light and dark. A colour theme or
+   a seasonal theme is a whole new set of colours for the same variables: the
+   page, the sidebar, the cards, the text and the accents. Layout and type
+   stay as they are.
 
-   Every block is checked by `themes.test.ts`: white-or-ink text on the brand
-   colour, and the brand colour as link text on the page and on every surface,
-   at WCAG AA (4.5:1). A season that cannot be read fails the build.
+   - Colour themes are keyed on `<html data-accent>` (Forest, Ocean, Amber;
+     Violet is the stylesheet's own and has no block).
+   - Seasonal themes are keyed on `<html data-season>`, stamped by
+     `ThemeProvider` from `lib/seasons.ts`. They come after the colour themes,
+     so at the same specificity a season's colours win while it shows.
 
-   Decorations live with each season's component in `components/seasons/`,
-   loaded only while that season is on.
+   Each block names the mode too, so a light block never leaks into dark. The
+   selectors are bare attributes, not `html[...]`, so a swatch in Settings can
+   carry `data-theme` and `data-accent` (or `data-season`) itself and show the
+   real palette.
+
+   Every block is checked by `themes.test.ts` at WCAG AA (4.5:1): text on the
+   page and on every surface, text on a filled button, and the brand colour as
+   link text. A palette that cannot be read fails the build.
+
+   Optional, for a theme that wants a stronger frame:
+   - `--sidebar-bg`: the desktop sidebar (defaults to `--bg-tint`).
+   - `--nav-active-bg` / `--nav-active-fg`: the current page in the sidebar
+     (default: `--brand-soft` / `--brand`).
+
+   Season decorations live with each season's component in
+   `components/seasons/`, loaded only while that season is on.
    ========================================================================== */
 
-/* Christmas: red, pine green and gold ------------------------------------ */
+/* Forest: pine greens, with a berry second accent ------------------------ */
+
+[data-theme='light'][data-accent='forest'] {
+  --bg: #ebf4ee;
+  --bg-tint: #dcebe1;
+  --surface: #fbfdfb;
+  --surface-2: #f4f9f5;
+  --surface-3: #e5f0e8;
+  --surface-hover: #edf5ef;
+  --border: #d0e2d6;
+  --border-strong: #adc8b6;
+  --text: #13201a;
+  --text-secondary: #3c5145;
+  --text-muted: #5a7063;
+  --brand: #246a49;
+  --brand-hover: #1d583c;
+  --brand-fg: #ffffff;
+  --brand-soft: #dcefe3;
+  --brand-border: #bcdcc8;
+  --brand-ring: rgba(36, 106, 73, 0.3);
+  --plum: #943862;
+  --plum-soft: #f8e9f0;
+  --skeleton-base: #dfece3;
+  --skeleton-sheen: #eef6f0;
+}
+
+[data-theme='dark'][data-accent='forest'] {
+  --bg: #0b1610;
+  --bg-tint: #0f1d15;
+  --surface: #13231a;
+  --surface-2: #172a1f;
+  --surface-3: #1d3327;
+  --surface-hover: #1a2f23;
+  --border: #24392d;
+  --border-strong: #365443;
+  --text: #e9f4ed;
+  --text-secondary: #a8c4b2;
+  --text-muted: #83a08d;
+  --brand: #84cfa5;
+  --brand-hover: #a2dcbb;
+  --brand-fg: #0b2618;
+  --brand-soft: #1a3326;
+  --brand-border: #2c4a3a;
+  --brand-ring: rgba(132, 207, 165, 0.36);
+  --plum: #eaa0c2;
+  --plum-soft: #37202d;
+  --skeleton-base: #1d3327;
+  --skeleton-sheen: #263f31;
+}
+
+/* Ocean: sea blues, with a coral second accent --------------------------- */
+
+[data-theme='light'][data-accent='ocean'] {
+  --bg: #e8f0f9;
+  --bg-tint: #d8e6f4;
+  --surface: #fafcfe;
+  --surface-2: #f2f6fc;
+  --surface-3: #e2ebf6;
+  --surface-hover: #eaf1f9;
+  --border: #cddcee;
+  --border-strong: #a9c0dc;
+  --text: #111b27;
+  --text-secondary: #394b60;
+  --text-muted: #566a80;
+  --brand: #1b5f9a;
+  --brand-hover: #164f82;
+  --brand-fg: #ffffff;
+  --brand-soft: #dceaf8;
+  --brand-border: #bdd4ee;
+  --brand-ring: rgba(27, 95, 154, 0.3);
+  --plum: #a3412b;
+  --plum-soft: #fcebe6;
+  --skeleton-base: #dce7f3;
+  --skeleton-sheen: #edf3fa;
+}
+
+[data-theme='dark'][data-accent='ocean'] {
+  --bg: #0a131e;
+  --bg-tint: #0d1826;
+  --surface: #111e2d;
+  --surface-2: #152435;
+  --surface-3: #1b2c40;
+  --surface-hover: #18293b;
+  --border: #22354b;
+  --border-strong: #34506f;
+  --text: #e8f0f9;
+  --text-secondary: #a5b9cf;
+  --text-muted: #7f95ad;
+  --brand: #8fc1ef;
+  --brand-hover: #acd2f5;
+  --brand-fg: #0c2238;
+  --brand-soft: #182a3e;
+  --brand-border: #2a4260;
+  --brand-ring: rgba(143, 193, 239, 0.36);
+  --plum: #f2a58f;
+  --plum-soft: #3a231c;
+  --skeleton-base: #1b2c40;
+  --skeleton-sheen: #24384f;
+}
+
+/* Amber: warm honey, with a teal second accent --------------------------- */
+
+[data-theme='light'][data-accent='amber'] {
+  --bg: #f8efe3;
+  --bg-tint: #f0e2cf;
+  --surface: #fefaf5;
+  --surface-2: #fbf5ed;
+  --surface-3: #f3e8d9;
+  --surface-hover: #f7eee2;
+  --border: #e9d8c2;
+  --border-strong: #d4ba9a;
+  --text: #22170c;
+  --text-secondary: #574330;
+  --text-muted: #77614c;
+  --brand: #9a490a;
+  --brand-hover: #7f3c07;
+  --brand-fg: #ffffff;
+  --brand-soft: #f8e6d1;
+  --brand-border: #ecd0b1;
+  --brand-ring: rgba(154, 73, 10, 0.3);
+  --plum: #1b6661;
+  --plum-soft: #e2f1ef;
+  --skeleton-base: #f0e4d4;
+  --skeleton-sheen: #f8f1e8;
+}
+
+[data-theme='dark'][data-accent='amber'] {
+  --bg: #17100a;
+  --bg-tint: #1c140c;
+  --surface: #22190f;
+  --surface-2: #281e13;
+  --surface-3: #312519;
+  --surface-hover: #2d2216;
+  --border: #3b2d1e;
+  --border-strong: #58432e;
+  --text: #f7efe5;
+  --text-secondary: #c8b5a0;
+  --text-muted: #a08c76;
+  --brand: #f2b56f;
+  --brand-hover: #f6c891;
+  --brand-fg: #2f1a05;
+  --brand-soft: #36271a;
+  --brand-border: #523a24;
+  --brand-ring: rgba(242, 181, 111, 0.36);
+  --plum: #7fd0c6;
+  --plum-soft: #17302d;
+  --skeleton-base: #312519;
+  --skeleton-sheen: #3c2e20;
+}
+
+/* Christmas: crimson and burgundy, with champagne highlights -------------
+   Dark is the cosy one: deep burgundy page (#240b12), burgundy cards
+   (#35131c), a crimson sidebar and warm red buttons. Light is the same
+   crimson on snow. Buttons are #f06872 rather than #e64b55 in dark so the
+   same red still reads as link text on the cards. */
 
 [data-theme='light'][data-season='christmas'] {
-  --brand: #b42318;
-  --brand-hover: #951c13;
+  --bg: #fbf1ef;
+  --bg-tint: #f6e1df;
+  --surface: #fffbfa;
+  --surface-2: #fdf5f3;
+  --surface-3: #f8e8e5;
+  --surface-hover: #faeeeb;
+  --border: #f0d6d2;
+  --border-strong: #e0b5af;
+  --text: #2a0f14;
+  --text-secondary: #683a42;
+  --text-muted: #8a5a62;
+  --brand: #b91c2c;
+  --brand-hover: #9b1624;
   --brand-fg: #ffffff;
-  --brand-soft: #fdecea;
-  --brand-border: #f5cdc8;
-  --brand-ring: rgba(180, 35, 24, 0.3);
-  --plum: #22633f;
-  --plum-soft: #e5f1ea;
-  --season-snow: #b8cbe2;
+  --brand-soft: #fbe3e4;
+  --brand-border: #f2c3c7;
+  --brand-ring: rgba(185, 28, 44, 0.3);
+  --plum: #85561a;
+  --plum-soft: #fbf0e0;
+  --skeleton-base: #f5e2df;
+  --skeleton-sheen: #fbf0ee;
+  --star: #b7791f;
+  --sidebar-bg: linear-gradient(180deg, #f7d5d6 0%, #f6e1df 60%);
+  --nav-active-bg: #b91c2c;
+  --nav-active-fg: #ffffff;
+  --season-snow: #c7d4e6;
+  --season-ground: #ffffff;
+  --season-hill: #f3dcdc;
+  --season-pine: #2f6a47;
+  --season-glow: rgba(242, 182, 50, 0.18);
 }
 
 [data-theme='dark'][data-season='christmas'] {
-  --brand: #f4a196;
-  --brand-hover: #f8bab1;
-  --brand-fg: #3b0d08;
-  --brand-soft: #3a1d1b;
-  --brand-border: #5c2b26;
-  --brand-ring: rgba(244, 161, 150, 0.36);
-  --plum: #86d0a4;
-  --plum-soft: #1a3125;
-  --season-snow: #eef3fb;
+  --bg: #240b12;
+  --bg-tint: #2d0e17;
+  --surface: #35131c;
+  --surface-2: #3b1620;
+  --surface-3: #451a26;
+  --surface-hover: #401823;
+  --border: #52212d;
+  --border-strong: #723140;
+  --text: #fcf0f1;
+  --text-secondary: #e3c0c5;
+  --text-muted: #c59aa1;
+  --brand: #f06872;
+  --brand-hover: #f4868e;
+  --brand-fg: #240b12;
+  --brand-soft: #4a1823;
+  --brand-border: #6e2634;
+  --brand-ring: rgba(240, 104, 114, 0.38);
+  --plum: #f5d6b0;
+  --plum-soft: #45261f;
+  --skeleton-base: #451a26;
+  --skeleton-sheen: #52212d;
+  --star: #f5d6b0;
+  --sidebar-bg: linear-gradient(180deg, #5c1322 0%, #46101c 45%, #2d0e17 100%);
+  --nav-active-bg: #b91c2c;
+  --nav-active-fg: #ffffff;
+  --season-snow: #f4eef0;
+  --season-ground: #f3e9ec;
+  --season-hill: #3a1620;
+  --season-pine: #173d2a;
+  --season-glow: rgba(245, 160, 90, 0.16);
+}
+
+/* New Year: midnight navy and champagne gold, with silver ----------------
+   Dark is the celebration: midnight page (#080f20), navy cards (#151d30),
+   golden buttons (#f2c15d) and silver highlights. Light keeps the pair the
+   other way round: navy buttons with gold lettering, on frost. */
+
+[data-theme='light'][data-season='newyear'] {
+  --bg: #f1f3f9;
+  --bg-tint: #e4e8f2;
+  --surface: #fdfdff;
+  --surface-2: #f7f8fc;
+  --surface-3: #eaedf6;
+  --surface-hover: #eff1f8;
+  --border: #dadfec;
+  --border-strong: #b9c1d6;
+  --text: #0b1326;
+  --text-secondary: #3a445d;
+  --text-muted: #5a647c;
+  --brand: #16234a;
+  --brand-hover: #22336a;
+  --brand-fg: #f2c15d;
+  --brand-soft: #e3e8f5;
+  --brand-border: #c5cee6;
+  --brand-ring: rgba(22, 35, 74, 0.3);
+  --plum: #80590c;
+  --plum-soft: #fbf1d9;
+  --skeleton-base: #e4e8f2;
+  --skeleton-sheen: #f2f4fa;
+  --star: #b8871f;
+  --sidebar-bg: linear-gradient(180deg, #dde3f1 0%, #e4e8f2 60%);
+  --nav-active-bg: #16234a;
+  --nav-active-fg: #f2c15d;
+  --season-gold: #b8871f;
+  --season-champagne: #a7772a;
+  --season-silver: #7d879f;
+  --season-sky: #dfe5f2;
+  --season-city: #c9d1e4;
+  --season-window: #e8b95b;
+}
+
+[data-theme='dark'][data-season='newyear'] {
+  --bg: #080f20;
+  --bg-tint: #0b1428;
+  --surface: #151d30;
+  --surface-2: #192237;
+  --surface-3: #1f2941;
+  --surface-hover: #1c263d;
+  --border: #273150;
+  --border-strong: #3b4870;
+  --text: #f3f5fb;
+  --text-secondary: #b9c0d4;
+  --text-muted: #9098b0;
+  --brand: #f2c15d;
+  --brand-hover: #f6d283;
+  --brand-fg: #080f20;
+  --brand-soft: #2a2a2f;
+  --brand-border: #4a4028;
+  --brand-ring: rgba(242, 193, 93, 0.38);
+  --plum: #d8dce8;
+  --plum-soft: #262e44;
+  --skeleton-base: #1f2941;
+  --skeleton-sheen: #283452;
+  --star: #e8b95b;
+  --sidebar-bg: linear-gradient(180deg, #111e3d 0%, #0b1428 60%);
+  --nav-active-bg: #e8b95b;
+  --nav-active-fg: #080f20;
+  --season-gold: #e8b95b;
+  --season-champagne: #f5e0b0;
+  --season-silver: #d8dce8;
+  --season-sky: #0d1a38;
+  --season-city: #050a17;
+  --season-window: #f2c15d;
 }

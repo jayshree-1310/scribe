@@ -209,9 +209,10 @@ a.logo:hover .logo__mark {
   color: var(--text);
 }
 
+/* A theme may fill the current page in (see `styles/themes.css`). */
 .sidebar__link.is-active {
-  background-color: var(--brand-soft);
-  color: var(--brand);
+  background-color: var(--nav-active-bg, var(--brand-soft));
+  color: var(--nav-active-fg, var(--brand));
   font-weight: 600;
 }
 
@@ -536,12 +537,12 @@ a.logo:hover .logo__mark {
     display: block;
     position: sticky;
     top: 0;
-    /* Over the top bar and the seasonal overlay beside it, so a menu opened
-       from the sidebar (the logo's season mark) is never drawn under them. */
+    /* Over the top bar beside it, so a menu opened from the sidebar (the
+       logo's season mark) is never drawn under it. */
     z-index: 41;
     height: 100dvh;
     border-right: 1px solid var(--border);
-    background-color: var(--bg-tint);
+    background: var(--sidebar-bg, var(--bg-tint));
     overflow-y: auto;
   }
 

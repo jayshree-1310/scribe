@@ -76,6 +76,9 @@ export function AppShell({ children, variant = 'reader', width = 'default' }: Ap
     // where they belong. See `components/seasons/`.
     <SeasonDecorProvider>
       <div className={cn('shell', drawerOpen && 'has-drawer-open')}>
+        {/* Behind everything: shows between the cards, never over them. */}
+        <SeasonSlot name="Backdrop" />
+
         <a className="shell__skip" href="#main">
           Skip to content
         </a>
@@ -140,8 +143,6 @@ export function AppShell({ children, variant = 'reader', width = 'default' }: Ap
             survives navigation, which it does now that the shell itself is a
             layout route rather than something each page renders. */}
         {session ? <ScribbleWidget /> : null}
-
-        <SeasonSlot name="Overlay" />
       </div>
     </SeasonDecorProvider>
   )

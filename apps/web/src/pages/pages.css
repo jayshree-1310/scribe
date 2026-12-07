@@ -1374,6 +1374,155 @@
   color: var(--brand);
 }
 
+/* Colour themes and seasonal themes: a miniature of the app (sidebar,
+   page, a card with a button and a link) drawn in the theme's own colours.
+   The preview carries `data-theme` and `data-accent` (or `data-season`), so
+   it picks up the real palette from `themes.css`. Doubled class so the
+   narrow-screen rule that stacks the light/dark picker doesn't stack these
+   too: short cards fit two to a row on a phone. */
+.theme-picker.theme-picker--colours {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 30rem) {
+  .theme-picker.theme-picker--colours {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.colour-option {
+  gap: var(--space-2);
+}
+
+.colour-option > .theme-option__preview {
+  margin-bottom: var(--space-1);
+}
+
+.theme-picker + .notice {
+  margin-top: var(--space-4);
+}
+
+.colour-option__preview {
+  position: relative;
+  flex-direction: row;
+  gap: 0.4rem;
+  height: 4rem;
+  padding: 0 0.45rem 0 0;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+/* While a season is on, the page's own sidebar tokens would reach the plain
+   colours' previews too. Reset, the fallbacks below show each colour's own. */
+.colour-option__preview:not([data-season]) {
+  --sidebar-bg: initial;
+  --nav-active-bg: initial;
+  --nav-active-fg: initial;
+}
+
+.colour-option__side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 28%;
+  padding: 0 0.3rem;
+  background: var(--sidebar-bg, var(--bg-tint));
+  border-right: 1px solid var(--border);
+}
+
+.colour-option__nav {
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--nav-active-bg, var(--brand-soft));
+}
+
+.colour-option__card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: center;
+  min-width: 0;
+  padding: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+}
+
+.colour-option__dot {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: var(--radius-full);
+  background-color: var(--brand);
+}
+
+.colour-option__lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.colour-option__lines > .theme-option__line {
+  background-color: var(--text);
+}
+
+.colour-option__lines > .colour-option__link {
+  background-color: var(--plum);
+  opacity: 0.9;
+}
+
+/* A hint of each season's decorations: snow, or gold sparks. */
+.colour-option__preview[data-season]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.colour-option__preview[data-season='christmas']::after {
+  background:
+    radial-gradient(circle at 38% 18%, var(--season-snow) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 62% 10%, var(--season-snow) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 84% 22%, var(--season-snow) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 12% 84%, var(--season-snow) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 92% 86%, var(--season-snow) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 54% 90%, var(--season-snow) 0 1px, transparent 1.5px);
+}
+
+.colour-option__preview[data-season='newyear']::after {
+  background:
+    radial-gradient(circle at 40% 14%, var(--season-gold) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 70% 9%, var(--season-silver) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 90% 20%, var(--season-gold) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 15% 86%, var(--season-gold) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 60% 88%, var(--season-champagne) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 84%, var(--season-silver) 0 1px, transparent 1.5px);
+}
+
+.colour-option__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 550;
+}
+
+.colour-option.is-active .colour-option__tag {
+  color: var(--text-secondary);
+}
+
+/* The switch for seasons on their dates, under the picker. */
+.colour-seasons {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
 /* Avatar field ------------------------------------------------------------ */
 
 .avatar-field {

@@ -15,20 +15,28 @@ import { createContext, type ComponentType } from 'react'
 import type { Season, SeasonId } from '../../lib/seasons'
 
 export interface SeasonArt {
-  /** Over the top of the page (snow, fireworks). Fixed, under the top bar. */
-  Overlay?: ComponentType
+  /**
+   * Behind everything in the app's frame (a snowy hillside, a night sky).
+   * Fixed to the window, under the content: it shows between the cards.
+   */
+  Backdrop?: ComponentType
   /** Along the top bar, behind its controls (lights, lanterns). */
   TopBar?: ComponentType
+  /** At the foot of the sidebar's navigation, when there is room. */
+  Sidebar?: ComponentType
+  /** Beside the greeting at the top of Home, on wide screens. */
+  Greeting?: ComponentType
   /** On the logo; tapping it opens the season's popover. Every season has one. */
   Mark: ComponentType
   /** In the corner of an empty page. */
   Empty?: ComponentType
 }
 
-export type SeasonSlotName = 'Overlay' | 'TopBar' | 'Empty'
+export type SeasonSlotName = 'Backdrop' | 'TopBar' | 'Sidebar' | 'Greeting' | 'Empty'
 
 export const SEASON_ART: Record<SeasonId, () => Promise<SeasonArt>> = {
   christmas: () => import('./Christmas'),
+  newyear: () => import('./NewYear'),
 }
 
 export interface SeasonDecorValue {

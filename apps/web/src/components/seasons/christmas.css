@@ -1,12 +1,20 @@
 /* ==========================================================================
    Christmas decorations (loaded with `Christmas.tsx`, only in season)
 
-   Everything moves with `transform` and `opacity`. Each animation's last
-   frame is the resting state, so the reduced-motion rule in `index.css`
-   (every animation cut to 1ms, once) leaves the lights lit and the snow gone.
+   Everything moves with `transform` and `opacity`. The snow is not drawn
+   at all with reduced motion; every other animation's last frame is its
+   resting state, so the reduced-motion rule in `index.css` (each animation
+   cut to 1ms, once) leaves the lights lit and the words lit.
    ========================================================================== */
 
-/* Snow -------------------------------------------------------------------- */
+/* Snow and hills, behind the page ----------------------------------------- */
+
+.xmas-backdrop {
+  position: absolute;
+  inset: 0;
+  /* Warm light, as if from windows down in the valley. */
+  background: radial-gradient(70% 45% at 50% 100%, var(--season-glow), transparent 70%);
+}
 
 .xmas-snow {
   position: absolute;
@@ -21,23 +29,54 @@
   height: var(--size);
   border-radius: 50%;
   background-color: var(--season-snow);
-  opacity: 0;
-  animation: xmas-fall var(--duration) linear var(--delay) both;
+  opacity: var(--opacity);
+  animation: xmas-snowfall var(--duration) linear var(--delay) infinite;
+  will-change: transform;
 }
 
-@keyframes xmas-fall {
-  0% {
-    transform: translate3d(0, -0.75rem, 0);
-    opacity: 0;
+@keyframes xmas-snowfall {
+  from {
+    transform: translate3d(0, -1rem, 0);
   }
-  12%,
-  65% {
-    opacity: var(--opacity);
+  to {
+    transform: translate3d(var(--drift), 100vh, 0);
   }
-  100% {
-    transform: translate3d(var(--drift), var(--fall), 0);
-    opacity: 0;
-  }
+}
+
+.xmas-hills {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: clamp(6rem, 18vh, 10rem);
+}
+
+.xmas-hills__far {
+  fill: var(--season-hill);
+  opacity: 0.55;
+}
+
+.xmas-hills__near {
+  fill: var(--season-hill);
+}
+
+.xmas-hills__snowline {
+  fill: none;
+  stroke: var(--season-ground);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.xmas-hills__pine {
+  fill: var(--season-pine);
+}
+
+[data-theme='light'] .xmas-hills__pine {
+  opacity: 0.4;
+}
+
+.xmas-hills__pine-snow {
+  fill: var(--season-ground);
 }
 
 /* Lights along the top bar ----------------------------------------------- */
@@ -148,3 +187,160 @@
 .xmas-tree__bauble--red { fill: #e5383b; }
 .xmas-tree__bauble--gold { fill: #f2b632; }
 .xmas-tree__star { fill: #f2b632; }
+
+/* The snowman's yard, at the foot of the sidebar ------------------------- */
+
+.xmas-yard {
+  display: block;
+  overflow: visible;
+}
+
+.xmas-yard__ground,
+.xmas-yard__snow {
+  fill: var(--season-ground);
+}
+
+.xmas-yard__snow {
+  stroke: rgba(42, 15, 20, 0.16);
+  stroke-width: 0.8;
+}
+
+[data-theme='dark'] .xmas-yard__snow {
+  stroke: rgba(0, 0, 0, 0.28);
+}
+
+.xmas-yard__arm {
+  fill: none;
+  stroke: #6b4423;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+[data-theme='dark'] .xmas-yard__arm {
+  stroke: #b0835a;
+}
+
+.xmas-yard__coal { fill: #2a2226; }
+.xmas-yard__nose { fill: #f08a24; }
+.xmas-yard__scarf { fill: #c8202f; }
+.xmas-yard__hat { fill: #1d1418; }
+.xmas-yard__hat-band { fill: #c8202f; }
+
+[data-theme='dark'] .xmas-yard__hat {
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 0.6;
+}
+
+.xmas-yard__gift--red rect { fill: #d42f2f; }
+.xmas-yard__gift--green rect { fill: #2b7247; }
+.xmas-yard__gift--gold rect { fill: #e0a63a; }
+.xmas-yard__gift--red .xmas-yard__ribbon,
+.xmas-yard__gift--red .xmas-yard__bow { fill: #f5d06a; }
+.xmas-yard__gift--green .xmas-yard__ribbon,
+.xmas-yard__gift--green .xmas-yard__bow { fill: #ef4b55; }
+.xmas-yard__gift--gold .xmas-yard__ribbon { fill: #b91c2c; }
+
+/* The cottage and the wishes, beside the greeting on Home ---------------- */
+
+.xmas-greeting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.xmas-cottage {
+  flex: none;
+  height: 100%;
+  overflow: visible;
+}
+
+.xmas-cottage__smoke {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.xmas-cottage__chimney { fill: #8a3b2e; }
+.xmas-cottage__wall { fill: #7a3f2a; }
+.xmas-cottage__roof { fill: #5a2a22; }
+.xmas-cottage__door { fill: #4a241a; }
+
+.xmas-cottage__roof-snow,
+.xmas-cottage__drift {
+  fill: var(--season-ground);
+  stroke: rgba(42, 15, 20, 0.12);
+  stroke-width: 0.6;
+}
+
+.xmas-cottage__window {
+  fill: #f8c55a;
+  filter: drop-shadow(0 0 4px rgba(248, 197, 90, 0.85));
+}
+
+.xmas-cottage__frame {
+  fill: none;
+  stroke: #7a3f2a;
+  stroke-width: 1.2;
+}
+
+.xmas-cottage__wreath {
+  fill: none;
+  stroke: #2b9a5b;
+  stroke-width: 1.6;
+}
+
+.xmas-greeting__words {
+  color: var(--brand);
+  font-family: var(--season-script);
+  font-size: 2.6rem;
+  line-height: 1;
+  white-space: nowrap;
+  animation: xmas-glow 2.4s ease-in-out 0.3s 2 both;
+}
+
+[data-theme='dark'] .xmas-greeting__words {
+  color: var(--plum);
+  text-shadow: 0 0 14px rgba(245, 214, 176, 0.35);
+}
+
+@keyframes xmas-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+/* Santa hats on the reading streak and the chat button ------------------- */
+
+/* The chat button is fixed already, which anchors its hat. */
+[data-season-decor='christmas'] .streak__flame {
+  position: relative;
+}
+
+[data-season-decor='christmas'] .streak__flame::before,
+[data-season-decor='christmas'] .scribble-fab::before {
+  content: '';
+  position: absolute;
+  top: -0.8rem;
+  left: -0.45rem;
+  width: 2rem;
+  height: 1.65rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cpath d='M5 19C6 10 11 3.5 18 3.5c5 0 8.5 3.5 10 9l-3 1c-1-2.5-2.5-3.5-4-3-1 2.5.5 6 4 8.5z' fill='%23d42f2f' stroke='%23a51f1f' stroke-width='.6'/%3E%3Crect x='3' y='17.5' width='24' height='6' rx='3' fill='%23fff' stroke='%23000' stroke-opacity='.18' stroke-width='.6'/%3E%3Ccircle cx='27.4' cy='13.6' r='3.1' fill='%23fff' stroke='%23000' stroke-opacity='.18' stroke-width='.6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transform: rotate(-16deg);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+[data-season-decor='christmas'] .scribble-fab::before {
+  top: -0.9rem;
+  left: -0.3rem;
+  width: 2.3rem;
+  height: 1.9rem;
+}

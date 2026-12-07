@@ -5,9 +5,14 @@
    system) and stamps `data-theme` on <html>, so this file only ever needs two
    palettes and no media queries. `index.html` sets the same attribute before
    first paint to avoid a flash.
+
+   The light palette also answers to `[data-theme='light']`, so an element
+   that carries the attribute itself (a colour swatch in Settings) gets the
+   light colours even inside a page that is dark or themed.
    ========================================================================== */
 
-:root {
+:root,
+[data-theme='light'] {
   /* Type families ------------------------------------------------------- */
   --font-display:
     Newsreader, 'Iowan Old Style', 'Palatino Linotype', Palatino,

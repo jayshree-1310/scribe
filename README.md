@@ -90,7 +90,8 @@ What it runs on:
 | Paragraph comments — public threads beside a paragraph, in a side panel  | **Real API**                         |
 | Reading lists — curated, public or private, followable; notes per story  | **Real API**                         |
 | Offline reading — saved stories open with no connection; app installable  | Client (IndexedDB, service worker), API |
-| Seasonal themes — festival colours and decorations, with an off switch    | Client only (`lib/seasons.ts`)       |
+| Colour themes — Violet, Forest, Ocean or Amber, whole page, light/dark    | Client only (`lib/theme.ts`)         |
+| Seasonal themes — Christmas and New Year: colours and decorations         | Client only (`lib/seasons.ts`)       |
 | Uploads — images (`kind=cover`) and chapter audio/video (`kind=media`)    | **Real API**                         |
 | Home feed, public profiles & follows, clubs, channels                     | **Real API**                         |
 | Comments, ratings, reading progress & streak                              | **Real API**                         |
@@ -167,9 +168,15 @@ retired on 2026-12-03, once everything in them had landed or moved to
   and the app can be installed from the browser
 - **Beta reading** — open an author's invite link to read their drafts before
   they are published and send them private feedback on a passage
-- **Seasonal themes** — around Christmas Scribe turns red and green, with a
-  little snow, lights along the top bar and a Santa hat on the logo; never in
-  the reader or the editor, and one tap on the hat turns it off
+- **Colour themes** — Violet, Forest, Ocean or Amber, each recolouring the
+  whole page (Forest gives a green page, Ocean a blue one), in light and dark
+  alike, picked in Settings → Appearance
+- **Seasonal themes** — in the same picker, marked *Seasonal theme*.
+  Christmas is crimson on burgundy, with falling snow, lights along the top
+  bar, a snowman and presents, and Santa hats; New Year is gold on midnight
+  navy, with fireworks, gold confetti and a glowing "Happy New Year!". Each
+  comes on by itself around its dates, never in the reader or the editor, and
+  one tap on the logo's decoration turns it off
 - Related-title suggestions, and a personalised rail ranked server-side from
   your genres, shelves, history, ratings and follows — which answers trending,
   and says so, before you have given it anything to rank on

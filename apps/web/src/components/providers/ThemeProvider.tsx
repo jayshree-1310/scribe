@@ -4,20 +4,32 @@ import { flushSync } from 'react-dom'
 import { transitionTheme } from '../../lib/motion'
 import {
   SEASONS_STORAGE_KEY,
+  SEASON_PICK_KEY,
+  SEASON_SHOWN_KEY,
+  SEASON_SKIP_KEY,
   clearSeasonPreview,
+  localDateKey,
   nextMidnight,
-  readSeasonPreview,
   nextSeason,
+  readSeasonPick,
+  readSeasonPreview,
+  readSeasonSkip,
   readSeasonsEnabled,
   resolveSeason,
+  runKey,
   seasonOn,
+  type SeasonId,
 } from '../../lib/seasons'
 import {
-  DEFAULT_THEME_COLOR,
+  ACCENT_STORAGE_KEY,
+  DEFAULT_ACCENT,
   THEME_STORAGE_KEY,
   ThemeContext,
+  findAccent,
+  readStoredAccent,
   readStoredPreference,
   systemTheme,
+  type Accent,
   type ResolvedTheme,
   type ThemePreference,
 } from '../../lib/theme'
@@ -66,11 +78,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPreference(resolved === 'dark' ? 'light' : 'dark')
   }, [resolved, setPreference])
 
-  /* Festival seasons ---------------------------------------------------- */
+  /* Colour theme -------------------------------------------------------- */
+
+  const [accent, setAccentState] = useState<Accent>(readStoredAccent)
+
+  // Violet is what the stylesheet says with no attribute at all.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (accent === DEFAULT_ACCENT) delete root.dataset.accent
+    else root.dataset.accent = accent
+  }, [accent])
+
+  /* Seasonal themes ----------------------------------------------------- */
 
   const [seasonsEnabled, setSeasonsEnabledState] = useState(readSeasonsEnabled)
+  const [seasonPick, setSeasonPick] = useState(readSeasonPick)
+  const [skip, setSkip] = useState(readSeasonSkip)
   // Read once: a `?season=` link sets it, and it lasts for the tab (or until
-  // the reader uses the switch).
+  // the reader changes anything in Settings).
   const [preview, setPreview] = useState(() => readSeasonPreview(window.location.search))
   // The local day the calendar is read for; moves on at midnight.
   const [now, setNow] = useState(() => new Date())
@@ -81,51 +106,115 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [now])
 
-  const season = resolveSeason(now, seasonsEnabled, preview)
+  const showing = resolveSeason(now, { enabled: seasonsEnabled, preview, pick: seasonPick, skip })
+  const season = showing?.season ?? null
+  const seasonSource = showing?.source ?? null
   // Memoised so the context value keeps its identity between renders.
   const live = useMemo(() => seasonOn(now), [now])
-  const seasonRun = season && live?.season.id === season.id ? live.run : null
+  const seasonRun = seasonSource === 'calendar' && live ? live.run : null
   const upcomingSeason = useMemo(() => nextSeason(now), [now])
 
   // Before paint, so the first frame React draws already has the season's
-  // colours. (The page before React mounts is only the background, which no
-  // season changes.)
+  // colours. (Before React, the inline script in `index.html` has painted the
+  // page from the hint below.)
   useLayoutEffect(() => {
     const root = document.documentElement
     if (season) root.dataset.season = season.id
     else delete root.dataset.season
   }, [season])
 
+  // The hint for next time. A preview is only for this tab, so it leaves the
+  // hint as it was.
+  useEffect(() => {
+    if (seasonSource === 'preview') return
+    try {
+      if (!season) localStorage.removeItem(SEASON_SHOWN_KEY)
+      else {
+        const until = seasonRun ? localDateKey(seasonRun.end) : ''
+        localStorage.setItem(SEASON_SHOWN_KEY, `${season.id}|${until}`)
+      }
+    } catch {
+      // Storage can be unavailable; the page just paints a frame later.
+    }
+  }, [season, seasonSource, seasonRun])
+
   // The installed app's title bar follows the colours.
   useEffect(() => {
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', season?.themeColor ?? DEFAULT_THEME_COLOR)
-  }, [season])
+      ?.setAttribute('content', season?.themeColor ?? findAccent(accent)?.themeColor ?? '')
+  }, [season, accent])
+
+  const setAccent = useCallback(
+    (next: Accent) => {
+      store(ACCENT_STORAGE_KEY, next)
+      store(SEASON_PICK_KEY, null)
+      clearSeasonPreview()
+      // A season the calendar put on is swapped out for the rest of its run;
+      // the next one still comes on by itself.
+      const skipping = seasonSource === 'calendar' && live ? runKey(live.season, live.run) : skip
+      if (skipping !== skip) store(SEASON_SKIP_KEY, skipping)
+      // The layout effects above stamp the attributes inside the flush, so
+      // the cross-fade captures the new colours as its end state.
+      fade(() => {
+        setPreview(null)
+        setSeasonPick(null)
+        setSkip(skipping)
+        setAccentState(next)
+      })
+    },
+    [seasonSource, live, skip],
+  )
+
+  const pickSeason = useCallback(
+    (id: SeasonId) => {
+      // Already on by the calendar: picking it again changes nothing, and
+      // leaves it to end with its run.
+      if (season?.id === id && seasonSource === 'calendar') return
+      store(SEASON_PICK_KEY, id)
+      clearSeasonPreview()
+      fade(() => {
+        setPreview(null)
+        setSeasonPick(id)
+      })
+    },
+    [season, seasonSource],
+  )
 
   const setSeasonsEnabled = useCallback(
     (next: boolean) => {
-      try {
-        localStorage.setItem(SEASONS_STORAGE_KEY, next ? 'on' : 'off')
-      } catch {
-        // Storage can be unavailable; the choice still applies for this session.
-      }
+      store(SEASONS_STORAGE_KEY, next ? 'on' : 'off')
+      // Turning it on means "show me this one too".
+      if (next) store(SEASON_SKIP_KEY, null)
       // Using the switch ends any preview, so it always does what it says.
       clearSeasonPreview()
       const apply = () => {
         setPreview(null)
+        if (next) setSkip(null)
         setSeasonsEnabledState(next)
       }
-      if (resolveSeason(now, next, null)?.id === season?.id) {
-        apply()
-        return
-      }
-      // The layout effect above stamps `data-season` inside the flush, so the
-      // cross-fade captures the new colours as its end state.
-      transitionTheme(() => flushSync(apply))
+      const after = resolveSeason(now, {
+        enabled: next,
+        preview: null,
+        pick: seasonPick,
+        skip: next ? null : skip,
+      })
+      if (after?.season.id === season?.id) apply()
+      else fade(apply)
     },
-    [now, season],
+    [now, season, seasonPick, skip],
   )
+
+  const turnOffSeasons = useCallback(() => {
+    store(SEASONS_STORAGE_KEY, 'off')
+    store(SEASON_PICK_KEY, null)
+    clearSeasonPreview()
+    fade(() => {
+      setPreview(null)
+      setSeasonPick(null)
+      setSeasonsEnabledState(false)
+    })
+  }, [])
 
   const value = useMemo(
     () => ({
@@ -133,26 +222,56 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       resolved,
       setPreference,
       toggle,
+      accent,
+      setAccent,
       season,
+      seasonSource,
       seasonRun,
       upcomingSeason,
+      seasonPick,
+      pickSeason,
       seasonsEnabled,
       setSeasonsEnabled,
+      turnOffSeasons,
     }),
     [
       preference,
       resolved,
       setPreference,
       toggle,
+      accent,
+      setAccent,
       season,
+      seasonSource,
       seasonRun,
       upcomingSeason,
+      seasonPick,
+      pickSeason,
       seasonsEnabled,
       setSeasonsEnabled,
+      turnOffSeasons,
     ],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+}
+
+/** Keeps a reader's choice; `null` forgets it. Storage can be unavailable. */
+function store(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+  } catch {
+    // The choice still applies for this session.
+  }
+}
+
+/**
+ * A change of colours as a cross-fade. The layout effects stamp the
+ * attributes inside the flush, so the fade's end state has the new colours.
+ */
+function fade(update: () => void) {
+  transitionTheme(() => flushSync(update))
 }
 
 /**

@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
-import { SeasonMark } from '../seasons/SeasonDecor'
+import { SeasonMark, SeasonSlot } from '../seasons/SeasonDecor'
 import { Logo } from './Logo'
 import type { NavSection } from './nav-config'
 
@@ -46,6 +46,8 @@ export function Sidebar({ sections, footer, onNavigate }: SidebarProps) {
           </div>
         ))}
       </nav>
+
+      <SeasonSlot name="Sidebar" />
 
       {footer ? <div className="sidebar__footer">{footer}</div> : null}
     </div>

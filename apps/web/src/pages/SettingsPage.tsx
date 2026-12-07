@@ -27,8 +27,16 @@ import {
 } from '../types/preferences'
 import type { NotificationType } from '../types/notifications'
 import { useAsync } from '../hooks/useAsync'
-import { THEME_PREFERENCES, useTheme, type ThemePreference } from '../lib/theme'
-import { formatSeasonDay } from '../lib/seasons'
+import {
+  ACCENTS,
+  DEFAULT_ACCENT,
+  THEME_PREFERENCES,
+  useTheme,
+  type Accent,
+  type ResolvedTheme,
+  type ThemePreference,
+} from '../lib/theme'
+import { SEASONS, formatSeasonDay, type SeasonId } from '../lib/seasons'
 import {
   FONT_SIZES,
   FONT_SIZE_LABELS,
@@ -50,7 +58,7 @@ import { Switch } from '../components/ui/Checkbox'
 import { SegmentedControl } from '../components/ui/Tabs'
 import { PasswordField, TextField } from '../components/ui/TextField'
 import { PasswordStrength } from '../components/ui/PasswordStrength'
-import { EmptyState, ErrorState } from '../components/ui/States'
+import { EmptyState, ErrorState, InlineNotice } from '../components/ui/States'
 import { Skeleton } from '../components/ui/Skeleton'
 import './pages.css'
 
@@ -84,7 +92,7 @@ const SECTIONS: Section[] = [
   {
     id: 'appearance',
     label: 'Appearance',
-    blurb: 'Light, dark, seasons',
+    blurb: 'Light, dark, colours',
     icon: 'sun',
     title: 'Appearance',
     description: 'Applies across all of Scribe and is remembered on this device.',
@@ -270,14 +278,56 @@ function Row({
   )
 }
 
+/**
+ * A miniature of the app in one colour theme or seasonal theme: sidebar,
+ * page, a card with a button and a link. It carries that theme's attributes
+ * itself, so `themes.css` draws it in the theme's real colours.
+ */
+function ColourPreview({
+  mode,
+  accent,
+  season,
+}: {
+  mode: ResolvedTheme
+  accent?: Accent
+  season?: SeasonId
+}) {
+  return (
+    <span
+      className="theme-option__preview colour-option__preview"
+      data-theme={mode}
+      // Violet is the stylesheet's own colours, with no attribute.
+      data-accent={accent && accent !== DEFAULT_ACCENT ? accent : undefined}
+      data-season={season}
+      aria-hidden="true"
+    >
+      <span className="colour-option__side">
+        <span className="colour-option__nav" />
+      </span>
+      <span className="colour-option__card">
+        <span className="colour-option__dot" />
+        <span className="colour-option__lines">
+          <span className="theme-option__line" />
+          <span className="theme-option__line theme-option__line--short colour-option__link" />
+        </span>
+      </span>
+    </span>
+  )
+}
+
 export function SettingsPage() {
   const { session, adoptProfile, signOut } = useAuth()
   const {
     preference,
+    resolved,
     setPreference,
+    accent,
+    setAccent,
     season,
+    seasonSource,
     seasonRun,
     upcomingSeason,
+    pickSeason,
     seasonsEnabled,
     setSeasonsEnabled,
   } = useTheme()
@@ -991,23 +1041,70 @@ export function SettingsPage() {
           ) : null}
           {active.id === 'appearance' ? (
             <Panel
-              title="Seasonal themes"
-              description="For a few days around Christmas and other festivals, Scribe changes colour and adds a few small decorations. Never in the reader or the editor."
+              title="Colour"
+              description="Sets the page, the cards and every button, in light and dark alike. The pages you read on keep their own colours."
             >
-              <Switch
-                checked={seasonsEnabled}
-                onChange={setSeasonsEnabled}
-                label="Show seasonal themes"
-                description={
-                  !seasonsEnabled
-                    ? 'Off. Scribe keeps its usual colours all year.'
-                    : season && seasonRun
-                      ? `${season.name} is on now, until ${formatSeasonDay(seasonRun.end)}.`
-                      : upcomingSeason
-                        ? `Next: ${upcomingSeason.season.name}, from ${formatSeasonDay(upcomingSeason.run.start)}.`
-                        : undefined
-                }
-              />
+              {/* Each miniature carries the theme's own attributes, so it is
+                  drawn in that theme's real colours, in the current mode. */}
+              <div className="theme-picker theme-picker--colours">
+                {ACCENTS.map((option) => {
+                  const current = !season && accent === option.id
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={cn('theme-option colour-option', current && 'is-active')}
+                      onClick={() => setAccent(option.id)}
+                      aria-pressed={current}
+                    >
+                      <ColourPreview mode={resolved} accent={option.id} />
+                      <span className="theme-option__label">{option.name}</span>
+                    </button>
+                  )
+                })}
+                {SEASONS.map((option) => {
+                  const current = season?.id === option.id
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={cn('theme-option colour-option', current && 'is-active')}
+                      onClick={() => pickSeason(option.id)}
+                      aria-pressed={current}
+                    >
+                      <ColourPreview mode={resolved} season={option.id} />
+                      <span className="theme-option__label">{option.name}</span>
+                      <span className="colour-option__tag">
+                        <Icon name="sparkle" size="0.8rem" />
+                        Seasonal theme
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              {season && seasonSource === 'calendar' && seasonRun ? (
+                <InlineNotice>
+                  {`${season.name} is on until ${formatSeasonDay(seasonRun.end)}, then your colour comes back. Pick any colour to change back now.`}
+                </InlineNotice>
+              ) : season && seasonSource === 'preview' ? (
+                <InlineNotice>{`${season.name} is showing for this preview.`}</InlineNotice>
+              ) : null}
+              <div className="colour-seasons">
+                <Switch
+                  checked={seasonsEnabled}
+                  onChange={setSeasonsEnabled}
+                  label="Seasonal themes on their dates"
+                  description={
+                    !seasonsEnabled
+                      ? 'Off. Your colour stays all year, unless you pick a seasonal theme above.'
+                      : season && seasonRun
+                        ? `${season.name} is on now, until ${formatSeasonDay(seasonRun.end)}.`
+                        : upcomingSeason
+                          ? `For a few days around each festival, with a few decorations; never in the reader or the editor. Next: ${upcomingSeason.season.name}, from ${formatSeasonDay(upcomingSeason.run.start)}.`
+                          : 'For a few days around each festival, with a few decorations; never in the reader or the editor.'
+                  }
+                />
+              </div>
             </Panel>
           ) : null}
 

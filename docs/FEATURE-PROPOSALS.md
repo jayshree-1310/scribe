@@ -417,9 +417,12 @@ to hold it for December 2027, when there is a full year of data.
 ## 3. Colour and seasonal themes
 
 **Status, 2026-12-07: decided, with the answers suggested under Open
-questions.** Built so far: the season machinery and Christmas. Still to do,
-tracked in `docs/ISSUES.md`: the colour themes (I-71), the other seasons
-(I-72), the seasonal shelf (I-73) and the admin switch (I-74).
+questions.** Built so far: the season machinery, Christmas, New Year and the
+colour themes. On 2026-12-07 the colour themes became whole-page (each one
+recolours the page, the sidebar and the cards, not only the buttons), and the
+seasons joined them in the same picker, marked *Seasonal theme*. Still to do,
+tracked in `docs/ISSUES.md`: the other seasons (I-72), the seasonal shelf
+(I-73) and the admin switch (I-74).
 
 ### What
 
@@ -472,9 +475,9 @@ who never opens Settings sees no change outside a season.
   `data-theme="light|dark"`. It would also stamp `data-accent="forest"` and so
   on. A new `styles/themes.css` holds one block per theme and mode, for
   example `[data-accent='forest']` and
-  `[data-theme='dark'][data-accent='forest']`, and each block only redefines
-  the accent variables. Violet needs no block, because it is what `:root`
-  already says.
+  `[data-theme='dark'][data-accent='forest']`, and each block redefines the
+  whole palette: the page, the surfaces, the text and borders as well as the
+  accents. Violet needs no block, because it is what `:root` already says.
 - **Stored like light and dark are:** in the browser (`scribe:accent`), and
   applied by the inline script in `index.html` before first paint, so the
   wrong colour never flashes. `lib/theme.ts` gains `accent` and `setAccent`,

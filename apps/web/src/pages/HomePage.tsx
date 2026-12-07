@@ -20,6 +20,7 @@ import { StoryCard, StoryCardSkeleton } from '../components/story/StoryCard'
 import { StoryShelf } from '../components/story/StoryShelf'
 import { ContinueCard } from '../components/story/ContinueCard'
 import { ChallengeCard, ClubCard } from '../components/story/Cards'
+import { SeasonSlot } from '../components/seasons/SeasonDecor'
 import './pages.css'
 import '../components/books/books.css'
 
@@ -143,6 +144,7 @@ export function HomePage() {
               : 'Nothing in progress — a good moment to start something.'}
           </p>
         </div>
+        <SeasonSlot name="Greeting" />
         <ButtonLink to="/discover" variant="secondary" startIcon={<Icon name="compass" size="1em" />}>
           Discover books
         </ButtonLink>

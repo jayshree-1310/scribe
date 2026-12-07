@@ -1,0 +1,343 @@
+/* ==========================================================================
+   New Year decorations (loaded with `NewYear.tsx`, only in season)
+
+   Everything moves with `transform` and `opacity`, or on the fireworks'
+   canvas. Fireworks and confetti are not drawn at all with reduced motion;
+   every other animation's last frame is its resting state, so the
+   reduced-motion rule in `index.css` (each animation cut to 1ms, once)
+   leaves the stars, the garland and the words lit.
+   ========================================================================== */
+
+/* The night sky, behind the page ----------------------------------------- */
+
+.ny-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 55% at 50% 0%, var(--season-sky), transparent 72%),
+    radial-gradient(70% 30% at 50% 100%, color-mix(in srgb, var(--season-window) 14%, transparent), transparent 75%);
+}
+
+.ny-stars {
+  position: absolute;
+  inset: 0;
+}
+
+[data-theme='light'] .ny-stars {
+  display: none;
+}
+
+.ny-stars__star {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background-color: var(--season-silver);
+  box-shadow: 0 0 4px var(--season-silver);
+  animation: ny-twinkle var(--duration) ease-in-out var(--delay) infinite;
+}
+
+@keyframes ny-twinkle {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.ny-fireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* On a light page the bursts sit behind dark text; softer, they stay scenery. */
+[data-theme='light'] .ny-fireworks {
+  opacity: 0.5;
+}
+
+.ny-confetti {
+  position: absolute;
+  inset: 0;
+  perspective: 600px;
+}
+
+.ny-confetti__piece {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 1px;
+  background-color: var(--season-gold);
+  opacity: 0.8;
+  animation: ny-confetti var(--duration) linear var(--delay) infinite;
+  will-change: transform;
+}
+
+.ny-confetti__piece:nth-child(3n + 2) {
+  background-color: var(--season-champagne);
+}
+
+.ny-confetti__piece:nth-child(3n + 3) {
+  background-color: var(--season-silver);
+  opacity: 0.65;
+}
+
+@keyframes ny-confetti {
+  from {
+    transform: translate3d(0, -1.5rem, 0) rotate(0deg) rotateY(0deg);
+  }
+  to {
+    transform: translate3d(var(--drift), 100vh, 0) rotate(var(--spin)) rotateY(900deg);
+  }
+}
+
+.ny-city {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: clamp(5.5rem, 17vh, 9rem);
+}
+
+.ny-city__buildings {
+  fill: var(--season-city);
+}
+
+.ny-city__windows {
+  fill: var(--season-window);
+  opacity: 0.75;
+}
+
+/* Gold garland along the top bar ----------------------------------------- */
+
+.ny-garland {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.ny-garland__wire {
+  position: absolute;
+  inset: 0;
+  background-color: var(--season-gold);
+  opacity: 0.6;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 2Q24 9 48 2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")
+    0 0 / 48px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 2Q24 9 48 2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")
+    0 0 / 48px 14px repeat-x;
+}
+
+.ny-garland__ornament {
+  position: relative;
+  flex: none;
+  width: 48px;
+  --ornament: var(--season-gold);
+  animation: ny-glint 1.6s ease-in-out var(--glint-delay, 0s) 3 both;
+}
+
+/* A star hanging from the lowest point of the wire. */
+.ny-garland__ornament::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 19.5px;
+  width: 9px;
+  height: 9px;
+  background-color: var(--ornament);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ornament) 70%, transparent));
+}
+
+.ny-garland__ornament:nth-child(3n + 2) { --ornament: var(--season-silver); --glint-delay: 0.4s; }
+.ny-garland__ornament:nth-child(3n + 3) { --ornament: var(--season-champagne); --glint-delay: 0.8s; }
+
+@keyframes ny-glint {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+
+/* Sparkles, wherever they appear ---------------------------------------- */
+
+.ny-sparkle {
+  fill: var(--season-gold);
+  animation: ny-sparkle 1.8s ease-in-out calc(var(--i, 0) * 0.35s) 3 both;
+}
+
+@keyframes ny-sparkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* The wishes, beside the greeting on Home -------------------------------- */
+
+.ny-greeting {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  aspect-ratio: 300 / 88;
+}
+
+.ny-greeting__sparkles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ny-greeting__words {
+  --ny-ink: var(--season-gold);
+  --ny-shine: #fff4d6;
+  padding: 0 0.15em;
+  background: linear-gradient(100deg, var(--ny-ink) 0 40%, var(--ny-shine) 50%, var(--ny-ink) 60% 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: var(--season-script);
+  font-size: 2.8rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--season-gold) 55%, transparent));
+  animation: ny-shine 3s ease-in-out 0.4s 3 both;
+}
+
+[data-theme='light'] .ny-greeting__words {
+  --ny-ink: var(--plum);
+  --ny-shine: #e8b95b;
+  filter: none;
+}
+
+@keyframes ny-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Glasses raised to the year, at the foot of the sidebar ------------------ */
+
+.ny-toast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding-bottom: var(--space-2);
+}
+
+.ny-toast__glasses {
+  flex: none;
+  height: 100%;
+  overflow: visible;
+}
+
+.ny-toast__words {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-2);
+}
+
+.ny-toast__cheers {
+  color: var(--season-silver);
+  font-family: var(--season-script);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.ny-toast__year {
+  color: var(--season-gold);
+  font-family: var(--font-reading);
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+
+[data-theme='dark'] .ny-toast__year {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--season-gold) 50%, transparent);
+}
+
+.ny-glass__bowl {
+  fill: color-mix(in srgb, var(--season-silver) 16%, transparent);
+  stroke: var(--season-silver);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.ny-glass__wine {
+  fill: var(--season-gold);
+  opacity: 0.85;
+}
+
+.ny-glass__stem {
+  fill: none;
+  stroke: var(--season-silver);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.ny-glass__fizz {
+  fill: var(--season-champagne);
+}
+
+.ny-bubble {
+  fill: var(--season-champagne);
+  animation: ny-rise 2.4s ease-out calc(var(--i, 0) * 0.6s) 3 both;
+}
+
+@keyframes ny-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  30%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Starburst on the logo, glass on empty pages ---------------------------- */
+
+.ny-mark {
+  overflow: visible;
+  /* A thin rim in the page colour, so it stands apart from the gold tile. */
+  filter: drop-shadow(0 0 0.6px var(--surface)) drop-shadow(0 0 0.6px var(--surface));
+}
+
+.ny-mark__star {
+  fill: #f2c15d;
+  stroke: #9a6c14;
+  stroke-width: 0.8;
+}
+
+.ny-mark__dot {
+  fill: #d8dce8;
+  stroke: #7d879f;
+  stroke-width: 0.5;
+}
+
+.ny-flute {
+  overflow: visible;
+}

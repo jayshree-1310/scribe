@@ -4,11 +4,14 @@ import {
   SEASON_PREVIEW_KEY,
   clearSeasonPreview,
   decoratesPath,
+  localDateKey,
   nextSeason,
   readSeasonPreview,
   resolveSeason,
+  runKey,
   seasonOn,
   type Season,
+  type SeasonChoices,
   type SeasonId,
 } from './seasons'
 
@@ -30,6 +33,21 @@ describe('seasonOn', () => {
     expect(run && ymd(run.start)).toEqual([2026, 12, 1])
     expect(run && ymd(run.peak)).toEqual([2026, 12, 25])
     expect(run && ymd(run.end)).toEqual([2026, 12, 26])
+  })
+
+  it("shows New Year from New Year's Eve to 2 January", () => {
+    expect(seasonOn(on(2026, 12, 30))).toBeNull()
+    expect(seasonOn(on(2026, 12, 31))?.season.id).toBe('newyear')
+    expect(seasonOn(on(2027, 1, 1))?.season.id).toBe('newyear')
+    expect(seasonOn(on(2027, 1, 2))?.season.id).toBe('newyear')
+    expect(seasonOn(on(2027, 1, 3))).toBeNull()
+  })
+
+  it('gives the New Year run the year it welcomes', () => {
+    const live = seasonOn(on(2026, 12, 31))
+    expect(live && ymd(live.run.start)).toEqual([2026, 12, 31])
+    expect(live && ymd(live.run.peak)).toEqual([2027, 1, 1])
+    expect(live && runKey(live.season, live.run)).toBe('newyear:2027')
   })
 
   it('counts the whole first and last day, whatever the hour', () => {
@@ -72,8 +90,14 @@ describe('seasonOn', () => {
 })
 
 describe('nextSeason', () => {
-  it("finds next year's run once this year's is over", () => {
+  it('finds New Year once Christmas is over', () => {
     const next = nextSeason(on(2026, 12, 27))
+    expect(next?.season.id).toBe('newyear')
+    expect(next && ymd(next.run.start)).toEqual([2026, 12, 31])
+  })
+
+  it("finds next year's Christmas once New Year is over", () => {
+    const next = nextSeason(on(2027, 1, 3))
     expect(next?.season.id).toBe('christmas')
     expect(next && ymd(next.run.start)).toEqual([2027, 12, 1])
   })
@@ -141,19 +165,45 @@ describe('preview', () => {
 describe('resolveSeason', () => {
   const inSeason = on(2026, 12, 7)
   const outOfSeason = on(2026, 7, 7)
+  const auto: SeasonChoices = { enabled: true, preview: null, pick: null, skip: null }
+  const shown = (now: Date, choices: Partial<SeasonChoices>) => {
+    const result = resolveSeason(now, { ...auto, ...choices })
+    return result && `${result.season.id} (${result.source})`
+  }
 
   it('follows the calendar', () => {
-    expect(resolveSeason(inSeason, true, null)?.id).toBe('christmas')
-    expect(resolveSeason(outOfSeason, true, null)).toBeNull()
+    expect(shown(inSeason, {})).toBe('christmas (calendar)')
+    expect(shown(outOfSeason, {})).toBeNull()
   })
 
-  it('shows nothing when turned off', () => {
-    expect(resolveSeason(inSeason, false, null)).toBeNull()
+  it('shows nothing on its dates when turned off', () => {
+    expect(shown(inSeason, { enabled: false })).toBeNull()
   })
 
-  it('lets a preview win either way', () => {
-    expect(resolveSeason(outOfSeason, false, 'christmas')?.id).toBe('christmas')
-    expect(resolveSeason(inSeason, true, 'none')).toBeNull()
+  it('skips only the run the reader swapped out', () => {
+    expect(shown(inSeason, { skip: 'christmas:2026' })).toBeNull()
+    expect(shown(on(2026, 12, 31), { skip: 'christmas:2026' })).toBe('newyear (calendar)')
+    expect(shown(on(2027, 12, 7), { skip: 'christmas:2026' })).toBe('christmas (calendar)')
+  })
+
+  it('shows a picked season all year, switch or no switch', () => {
+    expect(shown(outOfSeason, { pick: 'newyear' })).toBe('newyear (picked)')
+    expect(shown(outOfSeason, { pick: 'christmas', enabled: false })).toBe('christmas (picked)')
+    expect(shown(inSeason, { pick: 'newyear' })).toBe('newyear (picked)')
+  })
+
+  it('lets a preview win over everything', () => {
+    expect(shown(outOfSeason, { enabled: false, preview: 'christmas' })).toBe('christmas (preview)')
+    expect(shown(inSeason, { preview: 'none' })).toBeNull()
+    expect(shown(inSeason, { preview: 'none', pick: 'newyear' })).toBeNull()
+    expect(shown(inSeason, { preview: 'newyear', pick: 'christmas' })).toBe('newyear (preview)')
+  })
+})
+
+describe('localDateKey', () => {
+  it('writes a local date that sorts as text', () => {
+    expect(localDateKey(on(2026, 12, 7))).toBe('2026-12-07')
+    expect(localDateKey(on(2027, 1, 2)) > localDateKey(on(2026, 12, 31))).toBe(true)
   })
 })
 

@@ -43,6 +43,17 @@ export function SeasonDecorProvider({ children }: { children: ReactNode }) {
     [season, art, decorates],
   )
 
+  // For a season's stylesheet to dress things it has no slot in (a hat on
+  // the chat button), only where decorations are allowed.
+  useEffect(() => {
+    if (!value) return
+    const root = document.documentElement
+    root.dataset.seasonDecor = value.season.id
+    return () => {
+      delete root.dataset.seasonDecor
+    }
+  }, [value])
+
   return <SeasonDecorContext.Provider value={value}>{children}</SeasonDecorContext.Provider>
 }
 
@@ -90,12 +101,13 @@ export function SeasonSlot({ name }: { name: SeasonSlotName }) {
 }
 
 /**
- * The season's mark on the logo (a Santa hat at Christmas). Tapping it opens a
+ * The season's mark on the logo (a Santa hat at Christmas, a starburst at
+ * New Year). Tapping it opens a
  * small popover with the season's greeting and the way to turn seasons off.
  */
 export function SeasonMark() {
   const decor = useContext(SeasonDecorContext)
-  const { seasonRun, setSeasonsEnabled } = useTheme()
+  const { seasonRun, seasonSource, turnOffSeasons } = useTheme()
   const { showToast } = useToast()
   const navigate = useNavigate()
   if (!decor) return null
@@ -123,7 +135,11 @@ export function SeasonMark() {
         <div className="dropdown__header">
           <p className="dropdown__name">{season.greeting}</p>
           <p className="dropdown__handle">
-            {seasonRun ? `Until ${formatSeasonDay(seasonRun.end)}` : 'Preview'}
+            {seasonRun
+              ? `Until ${formatSeasonDay(seasonRun.end)}`
+              : seasonSource === 'picked'
+                ? 'Your seasonal theme'
+                : 'Preview'}
           </p>
         </div>
         <MenuSeparator />
@@ -136,9 +152,9 @@ export function SeasonMark() {
         <MenuItem
           icon={<Icon name="eye-off" size="1rem" />}
           onSelect={() => {
-            setSeasonsEnabled(false)
+            turnOffSeasons()
             showToast({
-              message: 'Seasonal themes are off. Turn them back on in Settings, under Appearance.',
+              message: 'Seasonal themes are off. Pick one again in Settings, under Appearance.',
             })
           }}
         >

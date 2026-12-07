@@ -1,18 +1,23 @@
 /**
  * Seasonal themes: the festival calendar.
  *
- * For a few days around a festival Scribe changes colour and puts a few small
- * decorations in the app's frame. This file says which festivals there are and
- * when they run; the colours are in `styles/themes.css` (under
- * `data-season`), and each season's decorations are one lazily loaded module
- * in `components/seasons/`.
+ * For a few days around a festival Scribe dresses up for it: its own colours
+ * for the whole app, and decorations in the app's frame. This file says which
+ * festivals there are and when they run; the colours are in
+ * `styles/themes.css` (under `data-season`), and each season's decorations
+ * are one lazily loaded module in `components/seasons/`.
+ *
+ * What shows is decided by `resolveSeason`:
+ * - On its dates a season comes on by itself, unless the reader turned that
+ *   off, or picked an ordinary colour while it was on (which skips that run).
+ * - A reader can also pick a seasonal theme in Settings like any colour; it
+ *   then stays until they pick something else.
  *
  * Seasons follow the viewer's own local date, since that is when the festival
- * happens for them. Everyone sees the same calendar, and anyone can turn it
- * off in Settings -> Appearance.
+ * happens for them. Everyone sees the same calendar.
  */
 
-export const SEASON_IDS = ['christmas'] as const
+export const SEASON_IDS = ['christmas', 'newyear'] as const
 export type SeasonId = (typeof SEASON_IDS)[number]
 
 export interface Season {
@@ -20,7 +25,7 @@ export interface Season {
   name: string
   /** Shown when the reader taps the season's mark on the logo. */
   greeting: string
-  /** The installed app's title bar while the season runs. */
+  /** The installed app's title bar while the season shows. */
   themeColor: string
   /**
    * Every run of the season whose main day falls in `year`. Most festivals
@@ -58,9 +63,17 @@ export const SEASONS: readonly Season[] = [
     id: 'christmas',
     name: 'Christmas',
     greeting: 'Merry Christmas from Scribe',
-    themeColor: '#b42318',
+    themeColor: '#b91c2c',
     // December, through Boxing Day.
     runs: fixed(12, 25, 24, 1),
+  },
+  {
+    id: 'newyear',
+    name: 'New Year',
+    greeting: 'Happy New Year from Scribe',
+    themeColor: '#080f20',
+    // New Year's Eve to 2 January. The run for `year` starts the year before.
+    runs: fixed(1, 1, 1, 1),
   },
 ]
 
@@ -121,6 +134,11 @@ export function nextSeason(
   return upcoming[0] ?? null
 }
 
+/** Names one run of one season, so a reader can skip just that run. */
+export function runKey(season: Season, run: SeasonRun): string {
+  return `${season.id}:${run.peak.getFullYear()}`
+}
+
 /** The next local midnight after `now`, when the season may change. */
 export function nextMidnight(now: Date): Date {
   return addDays(startOfDay(now), 1)
@@ -137,6 +155,45 @@ export function readSeasonsEnabled(): boolean {
   } catch {
     return true
   }
+}
+
+/** A seasonal theme the reader picked in Settings, like any colour. */
+export const SEASON_PICK_KEY = 'scribe:season-pick'
+
+export function readSeasonPick(): SeasonId | null {
+  try {
+    return findSeason(localStorage.getItem(SEASON_PICK_KEY))?.id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The one run the reader opted out of by picking another colour while it was
+ * on (a `runKey`). The next season still comes on by itself.
+ */
+export const SEASON_SKIP_KEY = 'scribe:season-skip'
+
+export function readSeasonSkip(): string | null {
+  try {
+    return localStorage.getItem(SEASON_SKIP_KEY)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The season showing when the reader was last here, as `id|last day`
+ * (`christmas|2026-12-26`, or `newyear|` for a picked one with no end). The
+ * inline script in `index.html` reads it so the page paints in the season's
+ * colours before React starts. Only a hint: the provider decides again.
+ */
+export const SEASON_SHOWN_KEY = 'scribe:season-now'
+
+/** `2026-12-26`: a local date that sorts as text. */
+export function localDateKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 /**
@@ -179,15 +236,35 @@ export function clearSeasonPreview(): void {
   }
 }
 
-/** What shows: the preview if there is one, otherwise the calendar unless turned off. */
+export interface SeasonChoices {
+  /** The "seasonal themes on their dates" switch. */
+  enabled: boolean
+  preview: SeasonPreview
+  /** A seasonal theme picked like any colour. */
+  pick: SeasonId | null
+  /** A run the reader swapped out for another colour (`runKey`). */
+  skip: string | null
+}
+
+export type SeasonSource = 'preview' | 'picked' | 'calendar'
+
+/**
+ * What shows, and why: a preview first, then the reader's own pick, then the
+ * calendar (unless switched off, or this run was skipped).
+ */
 export function resolveSeason(
   now: Date,
-  enabled: boolean,
-  preview: SeasonPreview,
-): Season | null {
+  { enabled, preview, pick, skip }: SeasonChoices,
+): { season: Season; source: SeasonSource } | null {
   if (preview === 'none') return null
-  if (preview) return findSeason(preview)
-  return enabled ? (seasonOn(now)?.season ?? null) : null
+  const previewed = findSeason(preview)
+  if (previewed) return { season: previewed, source: 'preview' }
+  const picked = findSeason(pick)
+  if (picked) return { season: picked, source: 'picked' }
+  if (!enabled) return null
+  const live = seasonOn(now)
+  if (!live || runKey(live.season, live.run) === skip) return null
+  return { season: live.season, source: 'calendar' }
 }
 
 /* Where decorations may appear --------------------------------------------- */
