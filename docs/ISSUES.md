@@ -49,6 +49,28 @@ mail on the `log` transport (see I-2).
     side (`services/ai/bible-facts.ts`).
 - **Needs:** access to the Render dashboard.
 
+### I-75 · Changing your password shows the current one, and "forgotten it" is in the wrong place — Low
+
+- **What happens:** in Settings → Sign-in & security → Password, the
+  *Current password* box has the same eye button as the new-password boxes,
+  so the old password can be shown in plain text on screen. There is no
+  reason to read back a password you are only confirming. The
+  *I've forgotten it* link sits beside *Update password* at the bottom of
+  the form, so someone who can't remember the current password fills in
+  everything before they find it.
+- **Should be:** *Current password* is a plain password box with no eye
+  button. *I've forgotten it* sits directly under that box, where you
+  notice it at the moment you can't remember. Below that, *New password*
+  (with the strength meter) and *Confirm new password* as now, and
+  *Update password* on its own at the bottom.
+- **Where:** `apps/web/src/pages/SettingsPage.tsx`, the `security` panel.
+  `PasswordField` (`components/ui/TextField.tsx`) always draws the eye
+  button, so it needs a way to leave it out, or the current-password box
+  uses a plain `TextField` with `type="password"`. Sign-in and sign-up keep
+  their eye buttons.
+- **Note:** the forgotten-password email is not delivered on production
+  until I-2 is done.
+
 ---
 
 ## 2. Production setup (no code)
@@ -158,6 +180,89 @@ off switch, the choices are kept per browser, and a season's colours win over
 the reader's colour theme while it runs. Section 3 of
 `docs/FEATURE-PROPOSALS.md` is the design.
 
+**Changed later on 2026-12-07 (I-76 to I-78).** Seasons stop coming on by
+themselves. A seasonal theme is offered in Settings only around its dates,
+the reader decides whether to use it, and a notice says when one is ready.
+The one theme that still comes on by itself is the reader's own birthday.
+Section 3 of the proposal describes the old way until I-76 lands.
+
+- **I-76** · **Seasonal themes are the reader's choice, offered only near
+  their dates.**
+  - *Now:* Christmas comes on by itself from 1 December. Settings →
+    Appearance has a "Seasonal themes on their dates" switch, the Santa hat's
+    popover has "Turn off seasonal themes", the Colour picker lists every
+    season all year, and a picked season stays until the reader picks
+    something else, even in July.
+  - *Should be:* nothing comes on by itself (except the birthday theme,
+    I-78). The switch goes, with its "Next: New Year, from 31 December" line,
+    and so does "Turn off seasonal themes" in the popover. A seasonal theme
+    is listed in the Colour picker only while it is available: **Christmas
+    from 20 to 26 December, New Year from 25 December to 2 January.** On 25
+    and 26 December both are listed. A picked season lasts until its last
+    day, then the reader's own colour comes back. Picking an ordinary colour
+    ends it sooner. The `?season=` preview still works on any date.
+  - *Where:* `apps/web/src/lib/seasons.ts`: Christmas becomes
+    `fixed(12, 25, 5, 1)` and New Year `fixed(1, 1, 7, 1)`. `seasonOn`
+    returns only one winner, so the picker needs a new list of every season
+    available today. `resolveSeason` loses `enabled`, `skip` and the
+    `calendar` source, and honours a pick only while that season is
+    available. `SEASONS_STORAGE_KEY` and `SEASON_SKIP_KEY` are retired;
+    clear them once so old values do nothing. Also `ThemeProvider.tsx`, the
+    Appearance panel in `SettingsPage.tsx`, the popover in
+    `components/seasons/SeasonDecor.tsx`, the inline script in `index.html`
+    (its `scribe:season-now` hint must carry the last day for a pick too),
+    `seasons.test.ts`, and section 3 of `FEATURE-PROPOSALS.md` (open
+    question 2 is now answered "off unless the reader picks one").
+  - *Timing:* it has to land before 20 December 2026 to be live for this
+    Christmas. Until then the code shows Christmas from 1 December.
+- **I-77** · **A notice when a theme becomes available.**
+  - *Should be:* the first time the reader opens Scribe on or after a
+    theme's first day, a notice says so, for example "The Christmas theme is
+    here, until 26 December", with **Try it** (which applies it) and **Not
+    now**. It shows once per run per browser, whichever button is pressed,
+    and not at all if that theme is already on. It never shows in the reader
+    or the editor (`decoratesPath`); it waits for the next page in the app's
+    frame. The birthday theme (I-78) is already on when its notice shows, so
+    it gets its own wording: "Happy birthday week! Scribe dressed up for
+    you", with **Change** (which opens Settings → Appearance).
+  - *Where:* toasts (`lib/toast.ts`, `components/ui/ToastProvider.tsx`)
+    have no button and only success and error tones, so either they gain an
+    optional action or the notice is a small banner like
+    `components/layout/VerifyEmailBanner.tsx`. Remember what has been shown
+    under a new key, such as `scribe:season-told`, holding `runKey`s.
+  - *Not the notification bell:* the calendar runs in the browser on the
+    reader's local date and works signed out. A bell entry would need a new
+    `NotificationType` and a daily server job for each timezone, all for
+    something that is only decoration.
+- **I-78** · **A birthday theme.**
+  - *Should be:* a reader can add their birthday in Settings → Account, as
+    day and month only (the theme does not need the year). It is optional,
+    can be cleared, and is never shown to anyone else: not on the profile
+    and not in any public API. From **7 days before the birthday through the
+    day itself** (for 10 March, that is 3 to 10 March) the birthday theme
+    comes on by itself, on every device the reader is signed in on. It is
+    the only theme that does. The reader can change it like any colour:
+    picking something else ends it for that year, and it comes back the next
+    year. Clearing the birthday stops it for good. A seasonal theme picked
+    before the week began gives way to it; one picked during the week wins.
+    Someone born on 29 February gets 28 February in other years. Signed-out
+    visitors never see it.
+  - *Look:* its own colours and decorations, designed the way the seasons
+    are: for example balloons along the top bar, confetti once on the day, a
+    party hat on the logo and a cake on empty pages. The greeting changes on
+    the day, from "Your birthday is coming up" to "Happy birthday, {name}".
+    Its palettes must pass `styles/themes.test.ts` (WCAG AA).
+  - *Where:* the birthday belongs to the account, not the browser. Two
+    nullable columns (`birthMonth`, `birthDay`) on `auth.UserPreference` in
+    `apps/api/src/prisma/contract.prisma`, with a migration, written by
+    whatever Settings → Account saves through (`PATCH /me` in
+    `routes/account.ts`, or `services/preferences.ts`), and sent to the web
+    app with the signed-in user. On the web: `birthday` joins `SEASON_IDS`,
+    but its run is worked out from the reader's date instead of the shared
+    calendar. It also needs `[data-season='birthday']` in
+    `styles/themes.css` and `components/seasons/Birthday.tsx`. The "skip
+    this run" key that I-76 retires for seasons stays, for the birthday
+    only.
 - **I-72** · Christmas and New Year are the only seasons. Halloween, Diwali,
   Lunar New Year and Eid are still to come.
 - **I-73** · No seasonal shelf on Discover ("Cosy winter reads" and so on),
