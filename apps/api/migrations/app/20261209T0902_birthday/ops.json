@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.auth.userPreference.birthDay",
+    "label": "Add column \"birthDay\" to \"userPreference\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "auth",
+        "objectType": "column",
+        "name": "birthDay",
+        "table": "userPreference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"birthDay\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "auth",
+          "userPreference",
+          "birthDay"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"birthDay\"",
+        "sql": "ALTER TABLE \"auth\".\"userPreference\" ADD COLUMN \"birthDay\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"birthDay\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "auth",
+          "userPreference",
+          "birthDay"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.auth.userPreference.birthMonth",
+    "label": "Add column \"birthMonth\" to \"userPreference\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "auth",
+        "objectType": "column",
+        "name": "birthMonth",
+        "table": "userPreference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"birthMonth\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "auth",
+          "userPreference",
+          "birthMonth"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"birthMonth\"",
+        "sql": "ALTER TABLE \"auth\".\"userPreference\" ADD COLUMN \"birthMonth\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"birthMonth\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "auth",
+          "userPreference",
+          "birthMonth"
+        ]
+      }
+    ]
+  }
+]

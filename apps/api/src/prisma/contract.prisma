@@ -415,6 +415,13 @@ namespace auth {
     /// answer is not losing progress -- so the write is a `GREATEST`.
     onboardingStep Int @default(0)
 
+    /// The reader's birthday, as a month (1-12) and a day (1-31), with no
+    /// year: all it does is put on the birthday theme for the week before.
+    /// Both set or both null (`services/preferences.ts` writes them together).
+    /// Private: only `GET /api/account/me` returns it, to its owner.
+    birthMonth Int?
+    birthDay   Int?
+
     createdAt DateTime @default(now())
     updatedAt DateTime @default(now())
 

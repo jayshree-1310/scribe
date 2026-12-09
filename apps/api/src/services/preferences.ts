@@ -199,13 +199,85 @@ export async function getPreferences(userId: string): Promise<Preferences> {
  * fetched on every page load and has no use for the rest.
  */
 export async function hasCompletedOnboarding(userId: string): Promise<boolean> {
-  const row = await db.orm.auth.UserPreference.select("onboardingCompletedAt")
+  return (await getAccountPreferences(userId)).onboardingComplete;
+}
+
+/** A birthday with no year: month 1-12, day 1-31. */
+export interface Birthday {
+  month: number;
+  day: number;
+}
+
+/**
+ * The two preferences the account profile carries: the onboarding flag it
+ * routes on, and the reader's birthday, which turns on the birthday theme.
+ * One row read serves both.
+ */
+export async function getAccountPreferences(
+  userId: string,
+): Promise<{ onboardingComplete: boolean; birthday: Birthday | null }> {
+  const row = await db.orm.auth.UserPreference.select(
+    "onboardingCompletedAt",
+    "birthMonth",
+    "birthDay",
+  )
     .where((preference) => preference.userId.eq(userId))
     .first();
 
+  const month = row?.birthMonth ?? null;
+  const day = row?.birthDay ?? null;
+
+  return {
+    onboardingComplete:
+      row?.onboardingCompletedAt !== null && row?.onboardingCompletedAt !== undefined,
+    birthday: month !== null && day !== null ? { month, day } : null,
+  };
+}
+
+/** Days in each month, counting 29 February: a leap-day birthday is allowed. */
+const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+export function isValidBirthday({ month, day }: Birthday): boolean {
   return (
-    row?.onboardingCompletedAt !== null && row?.onboardingCompletedAt !== undefined
+    Number.isInteger(month) &&
+    Number.isInteger(day) &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= MONTH_DAYS[month - 1]!
   );
+}
+
+/**
+ * Sets the reader's birthday, or clears it with `null`. The row may not exist
+ * yet (a reader who skipped onboarding), so it is an upsert, like
+ * `updatePreferences`; only the two birthday columns change on conflict.
+ */
+export async function setBirthday(
+  userId: string,
+  birthday: Birthday | null,
+): Promise<void> {
+  if (birthday && !isValidBirthday(birthday)) {
+    throw HttpError.badRequest("Some of the details need fixing.", {
+      birthday: "That date does not exist.",
+    });
+  }
+
+  // A raw value cannot be null, so 0 (never a month or a day) stands for it.
+  const month = birthday?.month ?? 0;
+  const day = birthday?.day ?? 0;
+
+  const plan = db.raw.sql`
+    INSERT INTO "auth"."userPreference"
+      ("userId", "birthMonth", "birthDay", "createdAt", "updatedAt")
+    VALUES (${userId}, NULLIF(${month}::int4, 0), NULLIF(${day}::int4, 0), now(), now())
+    ON CONFLICT ("userId") DO UPDATE SET
+      "birthMonth" = EXCLUDED."birthMonth",
+      "birthDay"   = EXCLUDED."birthDay",
+      "updatedAt"  = now()
+  `.affectedCount().build();
+
+  await db.runtime().query(plan);
 }
 
 /**

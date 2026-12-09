@@ -2,22 +2,26 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { transitionTheme } from '../../lib/motion'
+import { useAuth } from '../../lib/auth'
 import {
-  SEASONS_STORAGE_KEY,
+  BIRTHDAY_SEASON,
+  BIRTHDAY_SKIP_KEY,
+  RETIRED_SEASON_KEYS,
   SEASON_PICK_KEY,
   SEASON_SHOWN_KEY,
-  SEASON_SKIP_KEY,
+  birthdayRunOn,
   clearSeasonPreview,
+  formatSeasonPick,
   localDateKey,
   nextMidnight,
   nextSeason,
+  offeredRun,
+  readBirthdaySkip,
   readSeasonPick,
   readSeasonPreview,
-  readSeasonSkip,
-  readSeasonsEnabled,
   resolveSeason,
   runKey,
-  seasonOn,
+  seasonsOffered,
   type SeasonId,
 } from '../../lib/seasons'
 import {
@@ -91,9 +95,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   /* Seasonal themes ----------------------------------------------------- */
 
-  const [seasonsEnabled, setSeasonsEnabledState] = useState(readSeasonsEnabled)
+  // The birthday belongs to the account, so it follows the reader to every
+  // device they sign in on; signed out, there is none.
+  const { session } = useAuth()
+  const birthdayMonth = session?.user.birthday?.month ?? null
+  const birthdayDay = session?.user.birthday?.day ?? null
+  const birthday = useMemo(
+    () => (birthdayMonth && birthdayDay ? { month: birthdayMonth, day: birthdayDay } : null),
+    [birthdayMonth, birthdayDay],
+  )
+
   const [seasonPick, setSeasonPick] = useState(readSeasonPick)
-  const [skip, setSkip] = useState(readSeasonSkip)
+  const [birthdaySkip, setBirthdaySkip] = useState(readBirthdaySkip)
   // Read once: a `?season=` link sets it, and it lasts for the tab (or until
   // the reader changes anything in Settings).
   const [preview, setPreview] = useState(() => readSeasonPreview(window.location.search))
@@ -106,12 +119,27 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [now])
 
-  const showing = resolveSeason(now, { enabled: seasonsEnabled, preview, pick: seasonPick, skip })
+  // Seasons used to come on by themselves, with a switch to stop them. That
+  // switch, and the run a reader skipped, mean nothing now.
+  useEffect(() => {
+    for (const key of RETIRED_SEASON_KEYS) store(key, null)
+  }, [])
+
+  const showing = useMemo(
+    () => resolveSeason(now, { preview, pick: seasonPick, birthday, birthdaySkip }),
+    [now, preview, seasonPick, birthday, birthdaySkip],
+  )
   const season = showing?.season ?? null
   const seasonSource = showing?.source ?? null
-  // Memoised so the context value keeps its identity between renders.
-  const live = useMemo(() => seasonOn(now), [now])
-  const seasonRun = seasonSource === 'calendar' && live ? live.run : null
+  const seasonRun = showing?.run ?? null
+  const birthdayRun = useMemo(() => (birthday ? birthdayRunOn(now, birthday) : null), [now, birthday])
+  const offeredSeasons = useMemo(
+    () => [
+      ...(birthdayRun ? [{ season: BIRTHDAY_SEASON, run: birthdayRun }] : []),
+      ...seasonsOffered(now),
+    ],
+    [now, birthdayRun],
+  )
   const upcomingSeason = useMemo(() => nextSeason(now), [now])
 
   // Before paint, so the first frame React draws already has the season's
@@ -123,19 +151,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     else delete root.dataset.season
   }, [season])
 
-  // The hint for next time. A preview is only for this tab, so it leaves the
-  // hint as it was.
+  // The hint for next time, with the last day it holds for. A preview is only
+  // for this tab, so it leaves the hint as it was.
   useEffect(() => {
     if (seasonSource === 'preview') return
-    try {
-      if (!season) localStorage.removeItem(SEASON_SHOWN_KEY)
-      else {
-        const until = seasonRun ? localDateKey(seasonRun.end) : ''
-        localStorage.setItem(SEASON_SHOWN_KEY, `${season.id}|${until}`)
-      }
-    } catch {
-      // Storage can be unavailable; the page just paints a frame later.
-    }
+    store(SEASON_SHOWN_KEY, season && seasonRun ? `${season.id}|${localDateKey(seasonRun.end)}` : null)
   }, [season, seasonSource, seasonRun])
 
   // The installed app's title bar follows the colours.
@@ -150,71 +170,52 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       store(ACCENT_STORAGE_KEY, next)
       store(SEASON_PICK_KEY, null)
       clearSeasonPreview()
-      // A season the calendar put on is swapped out for the rest of its run;
-      // the next one still comes on by itself.
-      const skipping = seasonSource === 'calendar' && live ? runKey(live.season, live.run) : skip
-      if (skipping !== skip) store(SEASON_SKIP_KEY, skipping)
+      // Picking a colour in the birthday week ends this year's birthday theme;
+      // next year's still comes on by itself.
+      const skipping = birthdayRun ? runKey(BIRTHDAY_SEASON, birthdayRun) : birthdaySkip
+      if (skipping !== birthdaySkip) store(BIRTHDAY_SKIP_KEY, skipping)
       // The layout effects above stamp the attributes inside the flush, so
       // the cross-fade captures the new colours as its end state.
       fade(() => {
         setPreview(null)
         setSeasonPick(null)
-        setSkip(skipping)
+        setBirthdaySkip(skipping)
         setAccentState(next)
       })
     },
-    [seasonSource, live, skip],
+    [birthdayRun, birthdaySkip],
   )
 
   const pickSeason = useCallback(
     (id: SeasonId) => {
-      // Already on by the calendar: picking it again changes nothing, and
-      // leaves it to end with its run.
-      if (season?.id === id && seasonSource === 'calendar') return
-      store(SEASON_PICK_KEY, id)
       clearSeasonPreview()
+      if (id === BIRTHDAY_SEASON.id) {
+        // Back to the birthday theme: drop a picked festival and the skip.
+        if (!birthdayRun) return
+        store(SEASON_PICK_KEY, null)
+        store(BIRTHDAY_SKIP_KEY, null)
+        fade(() => {
+          setPreview(null)
+          setSeasonPick(null)
+          setBirthdaySkip(null)
+        })
+        return
+      }
+      const run = offeredRun(now, id)
+      if (!run) return
+      const pick = {
+        id,
+        run: runKey({ id }, run),
+        since: localDateKey(now),
+      }
+      store(SEASON_PICK_KEY, formatSeasonPick(pick))
       fade(() => {
         setPreview(null)
-        setSeasonPick(id)
+        setSeasonPick(pick)
       })
     },
-    [season, seasonSource],
+    [now, birthdayRun],
   )
-
-  const setSeasonsEnabled = useCallback(
-    (next: boolean) => {
-      store(SEASONS_STORAGE_KEY, next ? 'on' : 'off')
-      // Turning it on means "show me this one too".
-      if (next) store(SEASON_SKIP_KEY, null)
-      // Using the switch ends any preview, so it always does what it says.
-      clearSeasonPreview()
-      const apply = () => {
-        setPreview(null)
-        if (next) setSkip(null)
-        setSeasonsEnabledState(next)
-      }
-      const after = resolveSeason(now, {
-        enabled: next,
-        preview: null,
-        pick: seasonPick,
-        skip: next ? null : skip,
-      })
-      if (after?.season.id === season?.id) apply()
-      else fade(apply)
-    },
-    [now, season, seasonPick, skip],
-  )
-
-  const turnOffSeasons = useCallback(() => {
-    store(SEASONS_STORAGE_KEY, 'off')
-    store(SEASON_PICK_KEY, null)
-    clearSeasonPreview()
-    fade(() => {
-      setPreview(null)
-      setSeasonPick(null)
-      setSeasonsEnabledState(false)
-    })
-  }, [])
 
   const value = useMemo(
     () => ({
@@ -227,12 +228,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       season,
       seasonSource,
       seasonRun,
+      offeredSeasons,
       upcomingSeason,
-      seasonPick,
       pickSeason,
-      seasonsEnabled,
-      setSeasonsEnabled,
-      turnOffSeasons,
     }),
     [
       preference,
@@ -244,12 +242,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       season,
       seasonSource,
       seasonRun,
+      offeredSeasons,
       upcomingSeason,
-      seasonPick,
       pickSeason,
-      seasonsEnabled,
-      setSeasonsEnabled,
-      turnOffSeasons,
     ],
   )
 

@@ -1475,7 +1475,7 @@
   opacity: 0.9;
 }
 
-/* A hint of each season's decorations: snow, or gold sparks. */
+/* A hint of each season's decorations: snow, gold sparks, or confetti. */
 .colour-option__preview[data-season]::after {
   content: '';
   position: absolute;
@@ -1503,6 +1503,16 @@
     radial-gradient(circle at 88% 84%, var(--season-silver) 0 1px, transparent 1.5px);
 }
 
+.colour-option__preview[data-season='birthday']::after {
+  background:
+    radial-gradient(circle at 40% 14%, var(--season-pink) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 68% 9%, var(--season-teal) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 90% 22%, var(--season-yellow) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 14% 86%, var(--season-violet) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 58% 90%, var(--season-yellow) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 88% 84%, var(--season-pink) 0 1.5px, transparent 2px);
+}
+
 .colour-option__tag {
   display: inline-flex;
   align-items: center;
@@ -1516,11 +1526,31 @@
   color: var(--text-secondary);
 }
 
-/* The switch for seasons on their dates, under the picker. */
+/* Under the picker when no seasonal theme is on offer: when the next one is. */
 .colour-seasons {
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
+  margin-top: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Birthday: month and day side by side, and Remove beside them. */
+.settings__birthday {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.settings__birthday > .select {
+  flex: 0 1 11rem;
+}
+
+.settings__birthday > .select:nth-child(2) {
+  flex-basis: 7rem;
+}
+
+.settings__birthday-error {
+  margin-top: var(--space-2);
 }
 
 /* Avatar field ------------------------------------------------------------ */

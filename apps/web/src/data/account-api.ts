@@ -8,6 +8,7 @@
  */
 
 import { request } from '../lib/api-client'
+import type { Birthday } from '../lib/seasons'
 
 /** What `/api/account/me` returns — see `apps/api/src/services/account.ts`. */
 export interface AccountProfile {
@@ -42,6 +43,12 @@ export interface AccountProfile {
    * rather than "change your password".
    */
   hasPassword: boolean
+  /**
+   * Day and month only, or null. Turns on the birthday theme for the week up
+   * to it (`lib/seasons.ts`). Private: no other endpoint returns it. Missing
+   * from a session stored before it existed, until the profile refreshes.
+   */
+  birthday?: Birthday | null
 }
 
 /** Only the fields the caller is changing; anything omitted is left alone. */
@@ -52,6 +59,8 @@ export interface AccountUpdate {
   bio?: string
   /** Self-declared, and what onboarding's "do you write too?" step saves. */
   isAuthor?: boolean
+  /** `null` clears it. */
+  birthday?: Birthday | null
 }
 
 export function getMyAccount(): Promise<AccountProfile> {

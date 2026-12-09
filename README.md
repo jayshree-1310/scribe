@@ -92,6 +92,7 @@ What it runs on:
 | Offline reading — saved stories open with no connection; app installable  | Client (IndexedDB, service worker), API |
 | Colour themes — Violet, Forest, Ocean or Amber, whole page, light/dark    | Client only (`lib/theme.ts`)         |
 | Seasonal themes — Christmas and New Year: colours and decorations         | Client only (`lib/seasons.ts`)       |
+| Birthday theme — the week up to the reader's birthday                     | **Real API** + client                |
 | Uploads — images (`kind=cover`) and chapter audio/video (`kind=media`)    | **Real API**                         |
 | Home feed, public profiles & follows, clubs, channels                     | **Real API**                         |
 | Comments, ratings, reading progress & streak                              | **Real API**                         |
@@ -171,12 +172,18 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - **Colour themes** — Violet, Forest, Ocean or Amber, each recolouring the
   whole page (Forest gives a green page, Ocean a blue one), in light and dark
   alike, picked in Settings → Appearance
-- **Seasonal themes** — in the same picker, marked *Seasonal theme*.
-  Christmas is crimson on burgundy, with falling snow, lights along the top
-  bar, a snowman and presents, and Santa hats; New Year is gold on midnight
-  navy, with fireworks, gold confetti and a glowing "Happy New Year!". Each
-  comes on by itself around its dates, never in the reader or the editor, and
-  one tap on the logo's decoration turns it off
+- **Seasonal themes** — offered in the same picker only around their dates
+  (Christmas from 20 to 26 December, New Year from 25 December to 2 January),
+  and on only if you pick one; it lasts until its last day. Christmas is
+  crimson on burgundy, with falling snow, lights along the top bar, a snowman
+  and presents, and Santa hats; New Year is gold on midnight navy, with
+  fireworks, gold confetti and a glowing "Happy New Year!". Never in the
+  reader or the editor
+- **Birthday theme** — add your birthday (day and month, private) in
+  Settings → Account, and for the week up to it Scribe dresses up for you:
+  balloons, a cake, a party hat on the logo, "Happy birthday, {name}" and
+  confetti on the day. The only theme that comes on by itself; pick any
+  colour to end it for the year
 - Related-title suggestions, and a personalised rail ranked server-side from
   your genres, shelves, history, ratings and follows — which answers trending,
   and says so, before you have given it anything to rank on

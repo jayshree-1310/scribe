@@ -52,17 +52,21 @@
           if (accent === 'forest' || accent === 'ocean' || accent === 'amber') {
             document.documentElement.dataset.accent = accent
           }
-          // The seasonal theme showing last time ("christmas|2026-12-26", or
-          // "christmas|" for one the reader picked), from SEASON_IDS in
-          // src/lib/seasons.ts. Past its last day it is not applied; a
-          // `?season=` link is left to the provider.
+          // The seasonal theme showing last time with its last day
+          // ("christmas|2026-12-26"), from SEASON_IDS in src/lib/seasons.ts.
+          // Past its last day it is not applied; a `?season=` link is left
+          // to the provider.
           var shown = (localStorage.getItem('scribe:season-now') || '').split('|')
           var id = shown[0]
-          if ((id === 'christmas' || id === 'newyear') && !/[?&]season=/.test(location.search)) {
+          if (
+            (id === 'christmas' || id === 'newyear' || id === 'birthday') &&
+            shown[1] &&
+            !/[?&]season=/.test(location.search)
+          ) {
             var now = new Date()
             var pad = function (n) { return (n < 10 ? '0' : '') + n }
             var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
-            if (!shown[1] || today <= shown[1]) document.documentElement.dataset.season = id
+            if (today <= shown[1]) document.documentElement.dataset.season = id
           }
         } catch (error) {
           /* storage blocked — the provider will set it on mount */

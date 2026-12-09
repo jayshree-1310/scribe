@@ -15,7 +15,12 @@ import { sniffImage } from "../lib/image.js";
 import { revokeAllSessions } from "../lib/sessions.js";
 import { storage } from "../lib/storage.js";
 import { drainDeferredWrites } from "./deferred.js";
-import { deletePreferencesFor, hasCompletedOnboarding } from "./preferences.js";
+import {
+  deletePreferencesFor,
+  getAccountPreferences,
+  setBirthday,
+  type Birthday,
+} from "./preferences.js";
 import { discardUpload, discardUploadsOf, recordUpload } from "./uploads.js";
 import { removeChannel, removeClub, removeStory } from "./removal.js";
 
@@ -68,6 +73,13 @@ export interface AccountProfile {
    * the *hash itself* obviously never leaves the server, only this boolean.
    */
   hasPassword: boolean;
+  /**
+   * The reader's birthday, day and month only, or null. It puts on the
+   * birthday theme for the week before. Never anybody else's to know: it is
+   * here, on the owner's own account, and on no public profile or other API
+   * (`services/users.ts` names its own fields).
+   */
+  birthday: Birthday | null;
 }
 
 export interface ProfileUpdate {
@@ -84,6 +96,8 @@ export interface ProfileUpdate {
    * endpoint authorises on ownership of the row it is about.
    */
   isAuthor?: boolean | undefined;
+  /** Sets the birthday; `null` clears it. Lives in `auth.UserPreference`. */
+  birthday?: Birthday | null | undefined;
 }
 
 /** Largest avatar we accept, before any re-encoding. */
@@ -135,7 +149,7 @@ function toProfile(
     createdAt: unknown;
     passwordHash: string | null;
   },
-  onboardingComplete: boolean,
+  { onboardingComplete, birthday }: { onboardingComplete: boolean; birthday: Birthday | null },
 ): AccountProfile {
   return {
     id: row.id,
@@ -153,18 +167,19 @@ function toProfile(
     joinedAt: toIso(row.createdAt),
     onboardingComplete,
     hasPassword: row.passwordHash !== null,
+    birthday,
   };
 }
 
 async function loadProfile(userId: string): Promise<AccountProfile> {
-  // Two statements in parallel rather than a join: the onboarding flag lives
-  // in a different table whose row may not exist, and the profile is read on
+  // Two statements in parallel rather than a join: the onboarding flag and
+  // the birthday live in a different table whose row may not exist, and the profile is read on
   // every page load, so the cost worth minimising is the round trips.
-  const [row, onboardingComplete] = await Promise.all([
+  const [row, preferences] = await Promise.all([
     db.orm.auth.User.select(...PROFILE_COLUMNS)
       .where((u) => u.id.eq(userId))
       .first(),
-    hasCompletedOnboarding(userId),
+    getAccountPreferences(userId),
   ]);
 
   /**
@@ -174,7 +189,7 @@ async function loadProfile(userId: string): Promise<AccountProfile> {
    */
   if (!row) throw HttpError.unauthorized("Your account no longer exists.");
 
-  return toProfile(row, onboardingComplete);
+  return toProfile(row, preferences);
 }
 
 export function getProfile(userId: string): Promise<AccountProfile> {
@@ -272,7 +287,16 @@ export async function updateProfile(
     changes["isAuthor"] = update.isAuthor;
   }
 
-  if (Object.keys(changes).length === 0) return current;
+  const birthdayChanged =
+    update.birthday !== undefined &&
+    (update.birthday?.month !== current.birthday?.month ||
+      update.birthday?.day !== current.birthday?.day);
+
+  if (birthdayChanged) await setBirthday(userId, update.birthday ?? null);
+
+  if (Object.keys(changes).length === 0) {
+    return birthdayChanged ? loadProfile(userId) : current;
+  }
 
   // `updatedAt` has no `@updatedAt` behaviour in the contract, so every write
   // path sets it. The column's codec encodes a `Temporal.Instant`; a string

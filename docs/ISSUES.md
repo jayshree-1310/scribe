@@ -184,37 +184,9 @@ the reader's colour theme while it runs. Section 3 of
 themselves. A seasonal theme is offered in Settings only around its dates,
 the reader decides whether to use it, and a notice says when one is ready.
 The one theme that still comes on by itself is the reader's own birthday.
-Section 3 of the proposal describes the old way until I-76 lands.
+I-76 and I-78 were done on 2026-12-09 (see [Done](#done)); the notice is
+still to do.
 
-- **I-76** · **Seasonal themes are the reader's choice, offered only near
-  their dates.**
-  - *Now:* Christmas comes on by itself from 1 December. Settings →
-    Appearance has a "Seasonal themes on their dates" switch, the Santa hat's
-    popover has "Turn off seasonal themes", the Colour picker lists every
-    season all year, and a picked season stays until the reader picks
-    something else, even in July.
-  - *Should be:* nothing comes on by itself (except the birthday theme,
-    I-78). The switch goes, with its "Next: New Year, from 31 December" line,
-    and so does "Turn off seasonal themes" in the popover. A seasonal theme
-    is listed in the Colour picker only while it is available: **Christmas
-    from 20 to 26 December, New Year from 25 December to 2 January.** On 25
-    and 26 December both are listed. A picked season lasts until its last
-    day, then the reader's own colour comes back. Picking an ordinary colour
-    ends it sooner. The `?season=` preview still works on any date.
-  - *Where:* `apps/web/src/lib/seasons.ts`: Christmas becomes
-    `fixed(12, 25, 5, 1)` and New Year `fixed(1, 1, 7, 1)`. `seasonOn`
-    returns only one winner, so the picker needs a new list of every season
-    available today. `resolveSeason` loses `enabled`, `skip` and the
-    `calendar` source, and honours a pick only while that season is
-    available. `SEASONS_STORAGE_KEY` and `SEASON_SKIP_KEY` are retired;
-    clear them once so old values do nothing. Also `ThemeProvider.tsx`, the
-    Appearance panel in `SettingsPage.tsx`, the popover in
-    `components/seasons/SeasonDecor.tsx`, the inline script in `index.html`
-    (its `scribe:season-now` hint must carry the last day for a pick too),
-    `seasons.test.ts`, and section 3 of `FEATURE-PROPOSALS.md` (open
-    question 2 is now answered "off unless the reader picks one").
-  - *Timing:* it has to land before 20 December 2026 to be live for this
-    Christmas. Until then the code shows Christmas from 1 December.
 - **I-77** · **A notice when a theme becomes available.**
   - *Should be:* the first time the reader opens Scribe on or after a
     theme's first day, a notice says so, for example "The Christmas theme is
@@ -222,7 +194,7 @@ Section 3 of the proposal describes the old way until I-76 lands.
     now**. It shows once per run per browser, whichever button is pressed,
     and not at all if that theme is already on. It never shows in the reader
     or the editor (`decoratesPath`); it waits for the next page in the app's
-    frame. The birthday theme (I-78) is already on when its notice shows, so
+    frame. The birthday theme (done, I-78) is already on when its notice shows, so
     it gets its own wording: "Happy birthday week! Scribe dressed up for
     you", with **Change** (which opens Settings → Appearance).
   - *Where:* toasts (`lib/toast.ts`, `components/ui/ToastProvider.tsx`)
@@ -234,35 +206,6 @@ Section 3 of the proposal describes the old way until I-76 lands.
     reader's local date and works signed out. A bell entry would need a new
     `NotificationType` and a daily server job for each timezone, all for
     something that is only decoration.
-- **I-78** · **A birthday theme.**
-  - *Should be:* a reader can add their birthday in Settings → Account, as
-    day and month only (the theme does not need the year). It is optional,
-    can be cleared, and is never shown to anyone else: not on the profile
-    and not in any public API. From **7 days before the birthday through the
-    day itself** (for 10 March, that is 3 to 10 March) the birthday theme
-    comes on by itself, on every device the reader is signed in on. It is
-    the only theme that does. The reader can change it like any colour:
-    picking something else ends it for that year, and it comes back the next
-    year. Clearing the birthday stops it for good. A seasonal theme picked
-    before the week began gives way to it; one picked during the week wins.
-    Someone born on 29 February gets 28 February in other years. Signed-out
-    visitors never see it.
-  - *Look:* its own colours and decorations, designed the way the seasons
-    are: for example balloons along the top bar, confetti once on the day, a
-    party hat on the logo and a cake on empty pages. The greeting changes on
-    the day, from "Your birthday is coming up" to "Happy birthday, {name}".
-    Its palettes must pass `styles/themes.test.ts` (WCAG AA).
-  - *Where:* the birthday belongs to the account, not the browser. Two
-    nullable columns (`birthMonth`, `birthDay`) on `auth.UserPreference` in
-    `apps/api/src/prisma/contract.prisma`, with a migration, written by
-    whatever Settings → Account saves through (`PATCH /me` in
-    `routes/account.ts`, or `services/preferences.ts`), and sent to the web
-    app with the signed-in user. On the web: `birthday` joins `SEASON_IDS`,
-    but its run is worked out from the reader's date instead of the shared
-    calendar. It also needs `[data-season='birthday']` in
-    `styles/themes.css` and `components/seasons/Birthday.tsx`. The "skip
-    this run" key that I-76 retires for seasons stays, for the birthday
-    only.
 - **I-72** · Christmas and New Year are the only seasons. Halloween, Diwali,
   Lunar New Year and Eid are still to come.
 - **I-73** · No seasonal shelf on Discover ("Cosy winter reads" and so on),
@@ -313,6 +256,112 @@ Section 3 of the proposal describes the old way until I-76 lands.
   media session).
 - **I-23** · Only the device's own voices. Hosted text-to-speech is the
   upgrade; `content.Multimedia` already has an `AUDIO` type for it.
+
+### Turning pages like a book
+
+Asked for on 2026-12-07: a book-flip effect when turning pages, both between
+chapters and inside a chapter. Today a chapter is one long scrolling page, so
+moving between chapters is the only page turn there is. All of it can be done
+in the web app; nothing on the server changes. Build in order: I-80 uses
+I-79's flip, and I-81 is optional.
+
+- **I-79** · **Changing chapter turns the page.** *About 1 day.*
+  - *Now:* Next chapter, Previous, the chapter picker, ← and →, and listen
+    mode moving on at the end of a chapter all replace the page in one frame
+    and jump to the top.
+  - *Should be:* the old page swings over around the spine and the new
+    chapter is underneath, with a soft shadow on the turning page. It turns
+    forward to a later chapter and back to an earlier one. With reduced
+    motion it is a plain cross-fade, as a theme change is. The same flip is
+    used in both scroll mode and I-80's paged mode.
+  - *How:* the View Transitions API, which `transitionTheme` in
+    `lib/motion.ts` already uses for theme changes. Animate
+    `::view-transition-old` with `rotateY` around the spine, above
+    `::view-transition-new`. Chrome and Edge 111+, Safari 18+ and Firefox
+    144+ support it, and so do the planned Electron app and both Capacitor
+    WebViews. Where it is missing, the page changes as it does today.
+  - *Watch out:* the new chapter is fetched after the navigation
+    (`useAsync` resets to `loading`), so the flip would show a skeleton
+    underneath. The browser also freezes the page while a transition waits,
+    and a cold API takes about 43 seconds to wake. So prefetch
+    `nextNumber` and `previousNumber` while the reader reads, and flip only
+    when the next chapter is already in hand. Without one (the picker, a
+    citation, a highlight in another chapter), change the page as today.
+  - *Where:* `goToChapter` and the listen-mode effect in
+    `pages/ReaderPage.tsx`, keyframes in `pages/reader.css`.
+- **I-80** · **Paged reading mode.** *About 4–6 days.*
+  - *Should be:* Reading settings, in the reader and in Settings → Reading,
+    gain **Scroll | Pages**, with Scroll the default. In Pages the chapter is
+    laid out as book pages: one page on a phone, and a two-page spread with
+    a spine on a wide screen, with "12 of 30" at the foot. A page turns over
+    when the reader clicks or taps the outer third of it, swipes, or presses
+    ←, →, Page Up, Page Down or Space. Past the last page comes the next
+    chapter, with I-79's flip, and going back from the first page opens the
+    previous chapter on its last page. The chapter title opens the first
+    page, after the recap card and the beta note. The likes, the chapter
+    pager and Report go on the last page. Chapter comments open in the side
+    panel (`components/reader/ReaderPanel.tsx`), since in Pages there is no
+    "below the text".
+  - *How:* CSS multi-column layout on the prose. Each column is one page
+    wide and as tall as the space between the top bar and the page number,
+    and the columns are slid sideways by the page index. A
+    `ResizeObserver` re-measures the page count when the font size, the
+    width, the side panel or a loading image changes it. The flip is a View
+    Transition again. On a spread the right page folds to the spine and the
+    new left page unfolds from it; on a single page, the page lifts away
+    around its left edge. Highlights need no change: they are painted with
+    the CSS Custom Highlight API (`CSS.highlights`), which follows the text
+    into columns.
+  - *What has to change with it.* Each of these assumes the window scrolls:
+    - **Reading progress** (`hooks/useReadingProgress.ts`) restores and saves
+      from `window.scrollY` and `document.body.scrollHeight`. In Pages it
+      saves the same character offset, that of the first character on the
+      page, so the place survives a change of mode or font size. After a
+      re-measure, the page holding that character stays on screen.
+    - **The progress bar** (the scroll listener in `ReaderPage.tsx`) counts
+      pages instead.
+    - **Margin markers.** Highlight notes and paragraph comments are placed
+      by `top` alone. In columns they need a horizontal position too, and
+      only the current page's markers are drawn. A paragraph split across
+      two pages has its marker where it starts.
+    - **Everything that scrolls to a place** must turn to its page instead:
+      an Ask This Book citation (`scrollIntoView`), a highlight opened from
+      the list (`openNote`), a linked paragraph comment, and listen mode
+      following the paragraph being read (`followNarration`, the `away`
+      check, and `readingViewport` with `firstVisibleBlock` for "start from
+      what's on screen"). One `reveal(element)` helper that works in both
+      modes keeps these in one place.
+    - **← and → move between chapters today.** In Pages they turn pages, so
+      update the tip under the pager and the "Chapter Navigation" tour step
+      (`components/tour/tour-config.ts`).
+    - **Selection comes first.** Don't turn the page while text is selected,
+      or when the tap lands on a link, a highlight, a marker or a button. A
+      long press to select text is not a swipe.
+    - **Media:** pictures and video fit a page (`max-height` set to the page
+      height, `break-inside: avoid`).
+    - **Focus mode:** the pages don't reflow when the top bar slides away.
+    - **Accessibility:** when keyboard focus moves to a link on another page,
+      that page turns into view. A polite live region announces
+      "Page 12 of 30". The document order is unchanged, so screen readers
+      still read the chapter straight through.
+  - *Stored:* a new `layout: 'scroll' | 'pages'` in `ReaderPreferences`
+    (`lib/reader-prefs.ts`). It needs no version bump: the provider merges
+    stored values over the defaults, so an existing browser gets `scroll`.
+  - *Tests:* unit tests for the page-from-offset and offset-from-page maths,
+    and a headless Chrome check of turning pages, the restore and the
+    markers.
+- **I-81** · **The page follows your finger.** *Optional, about 2 days,
+  after I-80.*
+  - *Should be:* on a touch screen, dragging a page lifts it and bends it
+    under the finger. Let go past halfway and the turn completes; let go
+    short of that and the page falls back.
+  - *How:* there are two ways. One is to scrub I-80's View Transition with
+    the finger: its animations can be paused and moved, but the page has
+    already changed underneath, so letting go short has to turn it back.
+    The other is a hand-made leaf: a copy of the page that follows the
+    pointer with `rotateY` and a moving shadow. A drag must start inside the
+    page, because a swipe from the screen edge is the browser's own Back on
+    iPhone.
 
 ---
 
@@ -488,6 +537,8 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-78 | A birthday theme. Settings → Account has a Birthday card (month and day, optional, with Remove), saved with the profile through `PATCH /api/account/me` into two new nullable columns on `auth.UserPreference` (`birthMonth`, `birthDay`; migration `20261209T0902_birthday`). It comes back only on the owner's `GET /api/account/me`, never on a public profile; 29 February is accepted. From seven days before the birthday through the day itself the theme comes on by itself on every device the reader is signed in on: magenta on blush in light, a berry night in dark (both WCAG AA in `themes.test.ts`), faint balloons drifting up behind the page, little balloons along the top bar, a cake with lit candles and a bunch of balloons in the sidebar, a party hat on the logo, a cake on empty pages, and on Home "Your birthday is coming up", then "Happy birthday, {name}" with confetti that falls once on the day. Picking another colour ends it for that year (`scribe:birthday-skip`), and it can be picked back from the Colour picker during the week; a festival picked during the week wins, one picked before gives way. 29 February falls on 28 February in other years. Signed-out visitors never see it. The art is `components/seasons/Birthday.tsx`; `AuthProvider` now wraps `ThemeProvider` so the theme can read the birthday. | 2026-12-09 |
+| I-76 | Seasonal themes are the reader's choice. Nothing comes on by itself any more, except the birthday theme (I-78). The Colour picker lists a festival only while it is offered: Christmas from 20 to 26 December, New Year from 25 December to 2 January (both on the 25th and 26th), each tagged "Until 26 December" and so on. A picked festival lasts until its last day, then the reader's own colour comes back; picking a colour ends it sooner. When none is offered, a line under the picker names the next one. The "Seasonal themes on their dates" switch is gone, and in the logo's popover "Turn off seasonal themes" became "Back to {your colour}". The pick is stored as `christmas:2026\|2026-12-21` (the run and the day picked) in `scribe:season-pick`, so it cannot carry into next year; the old `scribe:seasons` and `scribe:season-skip` keys are cleared once. `scribe:season-now` always carries the last day, so the inline script in `index.html` never paints a season past it. `?season=` previews still work on any date. In `lib/seasons.ts`: `seasonsOffered`, `offeredRun`, and a `resolveSeason` without `enabled`, `skip` or the `calendar` source. | 2026-12-09 |
 | I-72 (part) | New Year, the second season, and Christmas redone. Christmas is now crimson on deep burgundy in dark (warm reds on blush in light), with snow falling behind the page over snowy hills and pines, lights along the top bar, a snowman with presents at the foot of the sidebar, a snowed-in cottage and "Merry Christmas" beside the greeting on Home, and Santa hats on the logo, the reading streak and the chat button. New Year (31 December to 2 January) is champagne gold on midnight navy, with fireworks, falling gold confetti, a city skyline, a gold star garland, a glowing "Happy New Year!" on Home and "Cheers to 2027" in the sidebar. The sidebar and the current page's pill take each season's colours (`--sidebar-bg`, `--nav-active-*`). Snow, fireworks and confetti stop in a hidden tab and are left out with reduced motion. The art is `components/seasons/Christmas.tsx` and `NewYear.tsx`; the slots are in `AppShell`, `Sidebar` and `HomePage`. The inline script in `index.html` paints a season the reader picked (or one the calendar put on) before React, from `scribe:season-now`. | 2026-12-07 |
 | I-71 | Colour themes, for the whole page. Settings → Appearance → Colour has Violet (the default, today's colours), Forest, Ocean and Amber, and each one recolours the page, the sidebar, the cards and every button, in light and dark alike: Forest gives a green page, Ocean a blue one, Amber a warm brown one. The seasons sit in the same picker, marked *Seasonal theme*, and can be picked any time of year; picking a plain colour while the calendar has a season on sets that season aside until its run ends. Under the picker, the "Seasonal themes on their dates" switch. Kept per browser (`scribe:accent`, `scribe:season-pick`) and put on `<html data-accent>` / `data-season` by the inline script in `index.html`, so the page paints in the right colours. The values live in `styles/themes.css` and `ACCENTS` in `lib/theme.ts`; `styles/themes.test.ts` checks every palette at WCAG AA, sidebar included. | 2026-12-07 |
 | I-69 | Christmas, the first seasonal theme. From 1 to 26 December Scribe turns red, pine green and gold, with snow that falls for a few seconds when a page opens, lights along the top bar, a Santa hat on the logo and a tree on empty pages. Never in the reader, the editor, dialogs, moderation or admin. The hat opens a popover with "Turn off seasonal themes"; Settings → Appearance has the same switch. The calendar is `apps/web/src/lib/seasons.ts`, the colours `styles/themes.css` (every palette checked at WCAG AA by `styles/themes.test.ts`), and each season's decorations load only while it is on. Preview any season with `?season=christmas`, `?season=none` or `?season=auto`. Also fixed: the active section's icon in Settings and the unsaved-changes bar both used a colour that did not exist (`--surface-1`), so the icon was invisible and the bar see-through. | 2026-12-07 |

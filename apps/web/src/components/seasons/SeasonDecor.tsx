@@ -1,8 +1,16 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { decoratesPath, formatSeasonDay, type SeasonId } from '../../lib/seasons'
-import { useTheme } from '../../lib/theme'
+import { useAuth } from '../../lib/auth'
+import {
+  BIRTHDAY_SEASON,
+  birthdayGreeting,
+  birthdayName,
+  decoratesPath,
+  formatSeasonDay,
+  type SeasonId,
+} from '../../lib/seasons'
+import { findAccent, useTheme } from '../../lib/theme'
 import { useToast } from '../../lib/toast'
 import { DropdownMenu, MenuItem, MenuSeparator } from '../ui/DropdownMenu'
 import { Icon } from '../ui/Icon'
@@ -102,18 +110,24 @@ export function SeasonSlot({ name }: { name: SeasonSlotName }) {
 
 /**
  * The season's mark on the logo (a Santa hat at Christmas, a starburst at
- * New Year). Tapping it opens a
- * small popover with the season's greeting and the way to turn seasons off.
+ * New Year, a party hat on a birthday). Tapping it opens a small popover with
+ * the season's greeting and the way back to the reader's own colour.
  */
 export function SeasonMark() {
   const decor = useContext(SeasonDecorContext)
-  const { seasonRun, seasonSource, turnOffSeasons } = useTheme()
+  const { seasonRun, accent, setAccent } = useTheme()
+  const { session } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
   if (!decor) return null
 
   const { season, art } = decor
   const Mark = art.Mark
+  const isBirthday = season.id === BIRTHDAY_SEASON.id
+  const greeting = isBirthday
+    ? birthdayGreeting(new Date(), seasonRun, birthdayName(session?.user ?? null))
+    : season.greeting
+  const colour = findAccent(accent)?.name ?? 'your colour'
 
   return (
     <span className="season-mark" data-season-art={season.id}>
@@ -133,13 +147,9 @@ export function SeasonMark() {
         )}
       >
         <div className="dropdown__header">
-          <p className="dropdown__name">{season.greeting}</p>
+          <p className="dropdown__name">{greeting}</p>
           <p className="dropdown__handle">
-            {seasonRun
-              ? `Until ${formatSeasonDay(seasonRun.end)}`
-              : seasonSource === 'picked'
-                ? 'Your seasonal theme'
-                : 'Preview'}
+            {seasonRun ? `Until ${formatSeasonDay(seasonRun.end)}` : 'Preview'}
           </p>
         </div>
         <MenuSeparator />
@@ -152,15 +162,18 @@ export function SeasonMark() {
         <MenuItem
           icon={<Icon name="eye-off" size="1rem" />}
           onSelect={() => {
-            turnOffSeasons()
+            setAccent(accent)
             showToast({
-              message: 'Seasonal themes are off. Pick one again in Settings, under Appearance.',
+              message: isBirthday
+                ? 'Your colour is back. The birthday theme returns next year.'
+                : `${colour} is back.`,
             })
           }}
         >
-          Turn off seasonal themes
+          {`Back to ${colour}`}
         </MenuItem>
       </DropdownMenu>
     </span>
   )
 }
+

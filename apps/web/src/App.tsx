@@ -258,8 +258,9 @@ const router = createBrowserRouter(
 
 function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
+    // Auth outside the theme: the birthday theme reads the signed-in reader.
+    <AuthProvider>
+      <ThemeProvider>
         <NotificationsProvider>
           <ReaderPrefsProvider>
             <ToastProvider>
@@ -268,8 +269,8 @@ function App() {
             </ToastProvider>
           </ReaderPrefsProvider>
         </NotificationsProvider>
-      </AuthProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </AuthProvider>
   )
 }
 

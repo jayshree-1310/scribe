@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { SEASONS, SEASON_IDS } from '../lib/seasons'
+import { SEASON_IDS, findSeason } from '../lib/seasons'
 import { ACCENTS, DEFAULT_ACCENT } from '../lib/theme'
 import baseCss from '../index.css?raw'
 import themesCss from './themes.css?raw'
@@ -233,7 +233,7 @@ describe.each(SEASON_IDS)('the %s palette', (id) => {
   }
 
   it("colours the installed app's title bar from its own palette", () => {
-    const season = SEASONS.find((entry) => entry.id === id)
+    const season = findSeason(id)
     const colours = [
       ...Object.values(seasonBlock('light', id) ?? {}),
       ...Object.values(seasonBlock('dark', id) ?? {}),

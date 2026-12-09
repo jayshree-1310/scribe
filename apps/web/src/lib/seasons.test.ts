@@ -2,109 +2,102 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   SEASONS,
   SEASON_PREVIEW_KEY,
+  birthdayGreeting,
+  birthdayIn,
+  birthdayName,
+  birthdayRunOn,
   clearSeasonPreview,
   decoratesPath,
+  formatSeasonPick,
   localDateKey,
   nextSeason,
+  offeredRun,
+  parseSeasonPick,
   readSeasonPreview,
   resolveSeason,
   runKey,
-  seasonOn,
-  type Season,
+  seasonsOffered,
+  type CalendarSeason,
   type SeasonChoices,
   type SeasonId,
+  type SeasonPick,
 } from './seasons'
 
 /** A local date at noon, so no test depends on the time of day. */
 const on = (year: number, month: number, date: number) => new Date(year, month - 1, date, 12)
 const ymd = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+const offered = (now: Date) => seasonsOffered(now).map(({ season }) => season.id)
 
-describe('seasonOn', () => {
-  it('shows Christmas from 1 December through Boxing Day', () => {
-    expect(seasonOn(on(2026, 11, 30))).toBeNull()
-    expect(seasonOn(on(2026, 12, 1))?.season.id).toBe('christmas')
-    expect(seasonOn(on(2026, 12, 25))?.season.id).toBe('christmas')
-    expect(seasonOn(on(2026, 12, 26))?.season.id).toBe('christmas')
-    expect(seasonOn(on(2026, 12, 27))).toBeNull()
+describe('seasonsOffered', () => {
+  it('offers Christmas from 20 December through Boxing Day', () => {
+    expect(offered(on(2026, 12, 19))).toEqual([])
+    expect(offered(on(2026, 12, 20))).toEqual(['christmas'])
+    expect(offered(on(2026, 12, 24))).toEqual(['christmas'])
+    expect(offered(on(2026, 12, 27))).not.toContain('christmas')
+  })
+
+  it('offers New Year from Christmas Day to 2 January', () => {
+    expect(offered(on(2026, 12, 24))).not.toContain('newyear')
+    expect(offered(on(2026, 12, 25))).toContain('newyear')
+    expect(offered(on(2027, 1, 2))).toEqual(['newyear'])
+    expect(offered(on(2027, 1, 3))).toEqual([])
+  })
+
+  it('offers both on 25 and 26 December, the one ending sooner first', () => {
+    expect(offered(on(2026, 12, 25))).toEqual(['christmas', 'newyear'])
+    expect(offered(on(2026, 12, 26))).toEqual(['christmas', 'newyear'])
+  })
+
+  it('offers nothing for most of the year, and nothing in early December', () => {
+    expect(offered(on(2026, 7, 7))).toEqual([])
+    expect(offered(on(2026, 12, 7))).toEqual([])
   })
 
   it('names the run it found', () => {
-    const run = seasonOn(on(2026, 12, 7))?.run
-    expect(run && ymd(run.start)).toEqual([2026, 12, 1])
+    const run = offeredRun(on(2026, 12, 21), 'christmas')
+    expect(run && ymd(run.start)).toEqual([2026, 12, 20])
     expect(run && ymd(run.peak)).toEqual([2026, 12, 25])
     expect(run && ymd(run.end)).toEqual([2026, 12, 26])
   })
 
-  it("shows New Year from New Year's Eve to 2 January", () => {
-    expect(seasonOn(on(2026, 12, 30))).toBeNull()
-    expect(seasonOn(on(2026, 12, 31))?.season.id).toBe('newyear')
-    expect(seasonOn(on(2027, 1, 1))?.season.id).toBe('newyear')
-    expect(seasonOn(on(2027, 1, 2))?.season.id).toBe('newyear')
-    expect(seasonOn(on(2027, 1, 3))).toBeNull()
-  })
-
   it('gives the New Year run the year it welcomes', () => {
-    const live = seasonOn(on(2026, 12, 31))
-    expect(live && ymd(live.run.start)).toEqual([2026, 12, 31])
-    expect(live && ymd(live.run.peak)).toEqual([2027, 1, 1])
-    expect(live && runKey(live.season, live.run)).toBe('newyear:2027')
+    const run = offeredRun(on(2026, 12, 31), 'newyear')
+    expect(run && ymd(run.start)).toEqual([2026, 12, 25])
+    expect(run && ymd(run.peak)).toEqual([2027, 1, 1])
+    expect(run && runKey({ id: 'newyear' }, run)).toBe('newyear:2027')
   })
 
   it('counts the whole first and last day, whatever the hour', () => {
-    expect(seasonOn(new Date(2026, 11, 1, 0, 0, 1))?.season.id).toBe('christmas')
-    expect(seasonOn(new Date(2026, 11, 26, 23, 59, 59))?.season.id).toBe('christmas')
+    expect(offered(new Date(2026, 11, 20, 0, 0, 1))).toContain('christmas')
+    expect(offered(new Date(2026, 11, 26, 23, 59, 59))).toContain('christmas')
   })
 
-  describe('when two seasons overlap', () => {
-    // Two made-up festivals: A peaks on the 10th, B on the 14th, and each
-    // shows for five days either side.
-    const festival = (id: string, peakDate: number): Season => ({
-      id: id as SeasonId,
-      name: id,
-      greeting: id,
+  it('takes made-up festivals too', () => {
+    const festival: CalendarSeason = {
+      id: 'a' as SeasonId,
+      name: 'a',
+      greeting: 'a',
       themeColor: '#000000',
       runs: (year) => [
-        {
-          start: new Date(year, 2, peakDate - 5),
-          peak: new Date(year, 2, peakDate),
-          end: new Date(year, 2, peakDate + 5),
-        },
+        { start: new Date(year, 2, 5), peak: new Date(year, 2, 10), end: new Date(year, 2, 15) },
       ],
-    })
-    const both = [festival('a', 10), festival('b', 14)]
-
-    it('shows the one whose main day is nearer', () => {
-      expect(seasonOn(on(2027, 3, 11), both)?.season.id).toBe('a')
-      expect(seasonOn(on(2027, 3, 13), both)?.season.id).toBe('b')
-    })
-
-    it('shows the one still to come on a tie', () => {
-      expect(seasonOn(on(2027, 3, 12), both)?.season.id).toBe('b')
-    })
-
-    it('shows the only one running at either end', () => {
-      expect(seasonOn(on(2027, 3, 6), both)?.season.id).toBe('a')
-      expect(seasonOn(on(2027, 3, 19), both)?.season.id).toBe('b')
-    })
+    }
+    expect(seasonsOffered(on(2027, 3, 4), [festival])).toEqual([])
+    expect(seasonsOffered(on(2027, 3, 15), [festival]).map(({ season }) => season.id)).toEqual(['a'])
   })
 })
 
 describe('nextSeason', () => {
-  it('finds New Year once Christmas is over', () => {
-    const next = nextSeason(on(2026, 12, 27))
-    expect(next?.season.id).toBe('newyear')
-    expect(next && ymd(next.run.start)).toEqual([2026, 12, 31])
+  it('finds Christmas from early December', () => {
+    const next = nextSeason(on(2026, 12, 9))
+    expect(next?.season.id).toBe('christmas')
+    expect(next && ymd(next.run.start)).toEqual([2026, 12, 20])
   })
 
   it("finds next year's Christmas once New Year is over", () => {
     const next = nextSeason(on(2027, 1, 3))
     expect(next?.season.id).toBe('christmas')
-    expect(next && ymd(next.run.start)).toEqual([2027, 12, 1])
-  })
-
-  it('skips the season that is already on', () => {
-    const next = nextSeason(on(2026, 12, 7))
-    expect(next && next.run.start > on(2026, 12, 7)).toBe(true)
+    expect(next && ymd(next.run.start)).toEqual([2027, 12, 20])
   })
 })
 
@@ -126,6 +119,65 @@ describe('the calendar', () => {
         }
       }
     }
+  })
+})
+
+describe('the birthday week', () => {
+  const march10 = { month: 3, day: 10 }
+
+  it('runs from seven days before the birthday through the day itself', () => {
+    expect(birthdayRunOn(on(2027, 3, 2), march10)).toBeNull()
+    const run = birthdayRunOn(on(2027, 3, 3), march10)
+    expect(run && ymd(run.start)).toEqual([2027, 3, 3])
+    expect(run && ymd(run.end)).toEqual([2027, 3, 10])
+    expect(birthdayRunOn(on(2027, 3, 10), march10)).not.toBeNull()
+    expect(birthdayRunOn(on(2027, 3, 11), march10)).toBeNull()
+  })
+
+  it('starts in December for a birthday early in January', () => {
+    const run = birthdayRunOn(on(2026, 12, 30), { month: 1, day: 3 })
+    expect(run && ymd(run.start)).toEqual([2026, 12, 27])
+    expect(run && ymd(run.peak)).toEqual([2027, 1, 3])
+    expect(run && runKey({ id: 'birthday' }, run)).toBe('birthday:2027')
+  })
+
+  it('keeps 29 February on 28 February in other years', () => {
+    const leap = { month: 2, day: 29 }
+    expect(ymd(birthdayIn(2028, leap))).toEqual([2028, 2, 29])
+    expect(ymd(birthdayIn(2027, leap))).toEqual([2027, 2, 28])
+    expect(birthdayRunOn(on(2027, 3, 1), leap)).toBeNull()
+    expect(birthdayRunOn(on(2027, 2, 28), leap)).not.toBeNull()
+    expect(ymd(birthdayIn(2100, leap))).toEqual([2100, 2, 28])
+  })
+
+  it('says it is coming up, then happy birthday on the day', () => {
+    const run = birthdayRunOn(on(2027, 3, 5), march10)
+    expect(birthdayGreeting(on(2027, 3, 5), run, 'Asha')).toBe('Your birthday is coming up')
+    expect(birthdayGreeting(on(2027, 3, 10), run, 'Asha')).toBe('Happy birthday, Asha')
+    expect(birthdayGreeting(on(2027, 3, 10), run, null)).toBe('Happy birthday')
+    expect(birthdayGreeting(on(2027, 3, 10), null, 'Asha')).toBe('Your birthday is coming up')
+  })
+
+  it('greets by the first word of the display name, or the username', () => {
+    expect(birthdayName({ displayName: 'Asha Rao', username: 'asha' })).toBe('Asha')
+    expect(birthdayName({ displayName: null, username: 'asha' })).toBe('asha')
+    expect(birthdayName({ displayName: '  ', username: 'asha' })).toBe('asha')
+    expect(birthdayName(null)).toBeNull()
+  })
+})
+
+describe('a picked season, as stored', () => {
+  it('reads back what it wrote', () => {
+    const pick: SeasonPick = { id: 'christmas', run: 'christmas:2026', since: '2026-12-21' }
+    expect(formatSeasonPick(pick)).toBe('christmas:2026|2026-12-21')
+    expect(parseSeasonPick(formatSeasonPick(pick))).toEqual(pick)
+  })
+
+  it('ignores the old format, a birthday and anything else', () => {
+    expect(parseSeasonPick('christmas')).toBeNull()
+    expect(parseSeasonPick('birthday:2027|2027-03-04')).toBeNull()
+    expect(parseSeasonPick('midsummer:2026|2026-06-20')).toBeNull()
+    expect(parseSeasonPick(null)).toBeNull()
   })
 })
 
@@ -163,40 +215,70 @@ describe('preview', () => {
 })
 
 describe('resolveSeason', () => {
-  const inSeason = on(2026, 12, 7)
-  const outOfSeason = on(2026, 7, 7)
-  const auto: SeasonChoices = { enabled: true, preview: null, pick: null, skip: null }
+  const none: SeasonChoices = { preview: null, pick: null, birthday: null, birthdaySkip: null }
   const shown = (now: Date, choices: Partial<SeasonChoices>) => {
-    const result = resolveSeason(now, { ...auto, ...choices })
+    const result = resolveSeason(now, { ...none, ...choices })
     return result && `${result.season.id} (${result.source})`
   }
+  const pick = (id: SeasonId, run: string, since: string): SeasonPick => ({ id, run, since })
+  const christmas = pick('christmas', 'christmas:2026', '2026-12-21')
 
-  it('follows the calendar', () => {
-    expect(shown(inSeason, {})).toBe('christmas (calendar)')
-    expect(shown(outOfSeason, {})).toBeNull()
+  it('shows nothing by itself, even on a festival', () => {
+    expect(shown(on(2026, 12, 25), {})).toBeNull()
+    expect(shown(on(2026, 7, 7), {})).toBeNull()
   })
 
-  it('shows nothing on its dates when turned off', () => {
-    expect(shown(inSeason, { enabled: false })).toBeNull()
+  it('shows a picked festival until its last day, then nothing', () => {
+    expect(shown(on(2026, 12, 21), { pick: christmas })).toBe('christmas (picked)')
+    expect(shown(on(2026, 12, 26), { pick: christmas })).toBe('christmas (picked)')
+    expect(shown(on(2026, 12, 27), { pick: christmas })).toBeNull()
+    expect(resolveSeason(on(2026, 12, 21), { ...none, pick: christmas })?.run?.end).toEqual(
+      new Date(2026, 11, 26),
+    )
   })
 
-  it('skips only the run the reader swapped out', () => {
-    expect(shown(inSeason, { skip: 'christmas:2026' })).toBeNull()
-    expect(shown(on(2026, 12, 31), { skip: 'christmas:2026' })).toBe('newyear (calendar)')
-    expect(shown(on(2027, 12, 7), { skip: 'christmas:2026' })).toBe('christmas (calendar)')
+  it("does not carry a pick into next year's run", () => {
+    expect(shown(on(2027, 12, 21), { pick: christmas })).toBeNull()
   })
 
-  it('shows a picked season all year, switch or no switch', () => {
-    expect(shown(outOfSeason, { pick: 'newyear' })).toBe('newyear (picked)')
-    expect(shown(outOfSeason, { pick: 'christmas', enabled: false })).toBe('christmas (picked)')
-    expect(shown(inSeason, { pick: 'newyear' })).toBe('newyear (picked)')
+  it('shows the birthday week by itself', () => {
+    const birthday = { month: 3, day: 10 }
+    expect(shown(on(2027, 3, 3), { birthday })).toBe('birthday (birthday)')
+    expect(shown(on(2027, 3, 11), { birthday })).toBeNull()
+  })
+
+  it("skips only the year's birthday the reader swapped out", () => {
+    const birthday = { month: 3, day: 10 }
+    expect(shown(on(2027, 3, 5), { birthday, birthdaySkip: 'birthday:2027' })).toBeNull()
+    expect(shown(on(2028, 3, 5), { birthday, birthdaySkip: 'birthday:2027' })).toBe(
+      'birthday (birthday)',
+    )
+  })
+
+  it('lets a festival picked during the birthday week win, and one picked before give way', () => {
+    // Birthday 26 December: its week starts on the 19th.
+    const birthday = { month: 12, day: 26 }
+    const before = pick('christmas', 'christmas:2026', '2026-12-18')
+    const during = pick('christmas', 'christmas:2026', '2026-12-21')
+    expect(shown(on(2026, 12, 22), { birthday, pick: before })).toBe('birthday (birthday)')
+    expect(shown(on(2026, 12, 22), { birthday, pick: during })).toBe('christmas (picked)')
+  })
+
+  it('shows a picked festival when the birthday is skipped', () => {
+    const birthday = { month: 12, day: 26 }
+    const before = pick('christmas', 'christmas:2026', '2026-12-18')
+    expect(
+      shown(on(2026, 12, 22), { birthday, pick: before, birthdaySkip: 'birthday:2026' }),
+    ).toBe('christmas (picked)')
   })
 
   it('lets a preview win over everything', () => {
-    expect(shown(outOfSeason, { enabled: false, preview: 'christmas' })).toBe('christmas (preview)')
-    expect(shown(inSeason, { preview: 'none' })).toBeNull()
-    expect(shown(inSeason, { preview: 'none', pick: 'newyear' })).toBeNull()
-    expect(shown(inSeason, { preview: 'newyear', pick: 'christmas' })).toBe('newyear (preview)')
+    expect(shown(on(2026, 7, 7), { preview: 'christmas' })).toBe('christmas (preview)')
+    expect(shown(on(2026, 7, 7), { preview: 'birthday' })).toBe('birthday (preview)')
+    expect(shown(on(2026, 12, 21), { preview: 'none', pick: christmas })).toBeNull()
+    expect(shown(on(2026, 12, 21), { preview: 'newyear', pick: christmas })).toBe(
+      'newyear (preview)',
+    )
   })
 })
 

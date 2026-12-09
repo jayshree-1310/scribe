@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'5a65f5a06c19d66a04c17187684257140c317fc55f69783f01d780793ee49dab'>;
+  StorageHashBase<'c1dca4a4e7e4150abe10f871f5dbef66dfefa837ced434271d9fcae0e39878cc'>;
 export type ExecutionHash =
   ExecutionHashBase<'ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a'>;
 export type ProfileHash =
@@ -497,6 +497,8 @@ export type FieldOutputTypes = {
       readonly contentLength: 'SHORT' | 'MEDIUM' | 'LONG' | 'ANY';
       readonly onboardingCompletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly onboardingStep: CodecTypes['pg/int4@1']['output'];
+      readonly birthMonth: CodecTypes['pg/int4@1']['output'] | null;
+      readonly birthDay: CodecTypes['pg/int4@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -1117,6 +1119,8 @@ export type FieldInputTypes = {
       readonly contentLength: 'SHORT' | 'MEDIUM' | 'LONG' | 'ANY';
       readonly onboardingCompletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly onboardingStep: CodecTypes['pg/int4@1']['input'];
+      readonly birthMonth: CodecTypes['pg/int4@1']['input'] | null;
+      readonly birthDay: CodecTypes['pg/int4@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -1733,6 +1737,8 @@ export type StorageColumnTypes = {
       readonly username: CodecTypes['pg/text@1']['output'];
     };
     readonly userPreference: {
+      readonly birthDay: CodecTypes['pg/int4@1']['output'] | null;
+      readonly birthMonth: CodecTypes['pg/int4@1']['output'] | null;
       readonly contentLength: 'SHORT' | 'MEDIUM' | 'LONG' | 'ANY';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly onboardingCompletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -2353,6 +2359,8 @@ export type StorageColumnInputTypes = {
       readonly username: CodecTypes['pg/text@1']['input'];
     };
     readonly userPreference: {
+      readonly birthDay: CodecTypes['pg/int4@1']['input'] | null;
+      readonly birthMonth: CodecTypes['pg/int4@1']['input'] | null;
       readonly contentLength: 'SHORT' | 'MEDIUM' | 'LONG' | 'ANY';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly onboardingCompletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
@@ -4506,6 +4514,16 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
                   };
+                };
+                readonly birthMonth: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly birthDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                 };
                 readonly createdAt: {
                   readonly nativeType: 'timestamptz';
@@ -9595,6 +9613,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly birthMonth: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly birthDay: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -9628,6 +9654,8 @@ type ContractBase = Omit<
                 readonly contentLength: { readonly column: 'contentLength' };
                 readonly onboardingCompletedAt: { readonly column: 'onboardingCompletedAt' };
                 readonly onboardingStep: { readonly column: 'onboardingStep' };
+                readonly birthMonth: { readonly column: 'birthMonth' };
+                readonly birthDay: { readonly column: 'birthDay' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };

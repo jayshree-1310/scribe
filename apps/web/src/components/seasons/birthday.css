@@ -1,0 +1,322 @@
+/* ==========================================================================
+   Birthday decorations (loaded with `Birthday.tsx`, only in the birthday week)
+
+   Everything moves with `transform` and `opacity`. The drifting balloons and
+   the confetti are not drawn at all with reduced motion; every other
+   animation's last frame is its resting state, so the reduced-motion rule in
+   `index.css` (each animation cut to 1ms, once) leaves the candles lit and
+   the balloons hanging still.
+   ========================================================================== */
+
+/* Balloon colours, carried as `currentColor` */
+
+.bday--pink { color: var(--season-pink); }
+.bday--teal { color: var(--season-teal); }
+.bday--yellow { color: var(--season-yellow); }
+.bday--violet { color: var(--season-violet); }
+
+.bday-balloon__body {
+  fill: currentColor;
+}
+
+.bday-balloon__knot {
+  fill: currentColor;
+  filter: brightness(0.85);
+}
+
+.bday-balloon__shine {
+  fill: #ffffff;
+  opacity: 0.45;
+}
+
+.bday-balloon__string {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+/* Behind the page: a soft party glow, and balloons drifting up ----------- */
+
+.bday-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 40% at 12% 100%, var(--season-glow), transparent 70%),
+    radial-gradient(50% 35% at 92% 0%, var(--season-glow), transparent 70%);
+}
+
+.bday-balloons {
+  position: absolute;
+  inset: 0;
+}
+
+.bday-balloon {
+  position: absolute;
+  top: 100%;
+  left: var(--x);
+  width: var(--size);
+  aspect-ratio: 40 / 92;
+  /* Faint, like the snow at Christmas: scenery behind the text, never over it. */
+  opacity: 0.2;
+  animation: bday-rise var(--duration) linear var(--delay) infinite;
+  will-change: transform;
+}
+
+[data-theme='dark'] .bday-balloon {
+  opacity: 0.26;
+}
+
+.bday-balloon > svg {
+  display: block;
+  animation: bday-sway 6s ease-in-out infinite alternate;
+}
+
+@keyframes bday-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, calc(-100vh - 100%), 0);
+  }
+}
+
+@keyframes bday-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -0.5)) rotate(-4deg);
+  }
+  to {
+    transform: translateX(calc(var(--sway) * 0.5)) rotate(4deg);
+  }
+}
+
+/* Confetti, once, on the day */
+
+.bday-confetti {
+  position: absolute;
+  inset: 0;
+  perspective: 600px;
+}
+
+.bday-confetti__piece {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 1px;
+  background-color: currentColor;
+  opacity: 0;
+  animation: bday-confetti var(--duration) cubic-bezier(0.3, 0.1, 0.6, 1) var(--delay) 1 both;
+  will-change: transform, opacity;
+}
+
+@keyframes bday-confetti {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -1.5rem, 0) rotate(0deg) rotateY(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 100vh, 0) rotate(var(--spin)) rotateY(720deg);
+  }
+}
+
+/* Little balloons along the top bar --------------------------------------- */
+
+.bday-string {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.bday-string__wire {
+  position: absolute;
+  inset: 0;
+  background-color: var(--border-strong);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 2Q24 8 48 2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")
+    0 0 / 48px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 2Q24 8 48 2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")
+    0 0 / 48px 14px repeat-x;
+}
+
+.bday-string__balloon {
+  position: relative;
+  flex: none;
+  width: 48px;
+  transform-origin: 24px 4px;
+  animation: bday-bob 1.4s ease-in-out var(--bob-delay, 0s) 3 both;
+}
+
+/* A small balloon hanging from the lowest point of the wire. */
+.bday-string__balloon::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 20px;
+  width: 8px;
+  height: 10px;
+  border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+  background-color: currentColor;
+}
+
+.bday-string__balloon:nth-child(4n + 2) { --bob-delay: 0.2s; }
+.bday-string__balloon:nth-child(4n + 3) { --bob-delay: 0.4s; }
+.bday-string__balloon:nth-child(4n + 4) { --bob-delay: 0.6s; }
+
+@keyframes bday-bob {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(8deg);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+}
+
+/* A cake and balloons at the foot of the sidebar -------------------------- */
+
+.bday-party {
+  overflow: visible;
+}
+
+.bday-party__string {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.bday-party__float {
+  transform-origin: 46px 90px;
+  animation: bday-float 3.2s ease-in-out 3 alternate both;
+}
+
+@keyframes bday-float {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.bday-cake__plate {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.bday-cake__sponge {
+  fill: var(--season-sponge);
+}
+
+.bday-cake__icing {
+  fill: var(--season-pink);
+}
+
+.bday-cake__sprinkle,
+.bday-cake__candle {
+  fill: currentColor;
+}
+
+.bday-flame {
+  fill: var(--season-yellow);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--season-yellow) 70%, transparent));
+  animation: bday-flicker 1.1s ease-in-out calc(var(--i, 0) * 0.2s) 6 alternate both;
+}
+
+@keyframes bday-flicker {
+  from {
+    transform: scale(0.9, 0.85) rotate(-4deg);
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.bday-gift__box {
+  fill: var(--season-teal);
+}
+
+.bday-gift__ribbon,
+.bday-gift__bow {
+  fill: var(--season-yellow);
+}
+
+/* The wishes, beside the greeting on Home --------------------------------- */
+
+.bday-greeting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-width: 0;
+}
+
+.bday-greeting__balloons {
+  flex: none;
+  height: 100%;
+  overflow: visible;
+  animation: bday-float 3.2s ease-in-out 3 alternate both;
+  transform-origin: 50% 100%;
+}
+
+.bday-greeting__words {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brand);
+  font-family: var(--season-script);
+  font-size: clamp(1.6rem, 2.3vw, 2.5rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-theme='dark'] .bday-greeting__words {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--season-pink) 45%, transparent);
+}
+
+/* Party hat on the logo, cake on empty pages ------------------------------ */
+
+.bday-hat {
+  overflow: visible;
+  /* A thin rim in the page colour, so it stands apart from the logo tile. */
+  filter: drop-shadow(0 0 0.6px var(--surface)) drop-shadow(0 0 0.6px var(--surface));
+}
+
+.bday-hat__cone {
+  fill: #e0589c;
+  stroke: #8f0f52;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.bday-hat__stripe {
+  fill: #f2b632;
+}
+
+.bday-hat__brim {
+  fill: none;
+  stroke: #2bb3a8;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.bday-hat__pompom {
+  fill: #ffffff;
+  stroke: #c9a2b6;
+  stroke-width: 0.6;
+}
+
+.bday-mini {
+  overflow: visible;
+}

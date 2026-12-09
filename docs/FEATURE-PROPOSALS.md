@@ -422,7 +422,14 @@ colour themes. On 2026-12-07 the colour themes became whole-page (each one
 recolours the page, the sidebar and the cards, not only the buttons), and the
 seasons joined them in the same picker, marked *Seasonal theme*. Still to do,
 tracked in `docs/ISSUES.md`: the other seasons (I-72), the seasonal shelf
-(I-73) and the admin switch (I-74).
+(I-73), the admin switch (I-74) and a notice when a theme is ready (I-77).
+
+**Changed on 2026-12-09 (I-76, I-78).** Seasons no longer come on by
+themselves: each is offered in the Colour picker around its dates and shows
+only if the reader picks it, until its last day. The one theme that comes on
+by itself is the reader's own birthday week, from a private birthday on the
+account. Where this section still says "on by default" or "off switch", the
+2026-12-09 rules win; open question 2 is answered below.
 
 ### What
 
@@ -555,7 +562,8 @@ who never opens Settings sees no change outside a season.
    language or region, which is a guess and sometimes a wrong one.
 2. **Seasons on by default?** The proposal says on, with the off switch one
    tap away. Off by default would be safer, but almost nobody would ever see
-   them.
+   them. **Answered 2026-12-09: off unless the reader picks one** (I-76),
+   with the birthday theme as the one exception (I-78).
 3. **Should the colour theme follow the account** across devices? Light and
    dark are per browser today, and the proposal keeps colour themes the same
    way. Syncing would mean a column on the user and a settings endpoint.

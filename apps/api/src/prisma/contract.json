@@ -3136,6 +3136,20 @@
           },
           "UserPreference": {
             "fields": {
+              "birthDay": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "birthMonth": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "contentLength": {
                 "nullable": false,
                 "type": {
@@ -3204,6 +3218,12 @@
             },
             "storage": {
               "fields": {
+                "birthDay": {
+                  "column": "birthDay"
+                },
+                "birthMonth": {
+                  "column": "birthMonth"
+                },
                 "contentLength": {
                   "column": "contentLength"
                 },
@@ -10074,6 +10094,16 @@
                 }
               ],
               "columns": {
+                "birthDay": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "birthMonth": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "contentLength": {
                   "codecId": "pg/text@1",
                   "default": {
@@ -14252,7 +14282,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5a65f5a06c19d66a04c17187684257140c317fc55f69783f01d780793ee49dab"
+    "storageHash": "c1dca4a4e7e4150abe10f871f5dbef66dfefa837ced434271d9fcae0e39878cc"
   },
   "execution": {
     "executionHash": "ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a",

@@ -167,6 +167,83 @@ describe.skipIf(!available)("PATCH /api/account/me", () => {
   });
 });
 
+describe.skipIf(!available)("the birthday", () => {
+  const patch = (body: unknown, as = neighbour) =>
+    api.request("/api/account/me", { method: "PATCH", as, body });
+
+  it("starts unset", async () => {
+    const response = await api.request("/api/account/me", { as: neighbour });
+
+    expect(response.body.birthday).toBeNull();
+  });
+
+  it("is saved as a day and a month, and read back on the profile", async () => {
+    const saved = await patch({ birthday: { month: 3, day: 10 } });
+
+    expect(saved.status).toBe(200);
+    expect(saved.body.birthday).toEqual({ month: 3, day: 10 });
+
+    const read = await api.request("/api/account/me", { as: neighbour });
+    expect(read.body.birthday).toEqual({ month: 3, day: 10 });
+  });
+
+  it("leaves the onboarding flag and the other preferences as they were", async () => {
+    const before = await api.request("/api/account/preferences", { as: neighbour });
+    await patch({ birthday: { month: 7, day: 4 } });
+    const after = await api.request("/api/account/preferences", { as: neighbour });
+
+    expect(after.body.onboardingComplete).toBe(before.body.onboardingComplete);
+    expect(after.body.genreIds).toEqual(before.body.genreIds);
+    expect(after.body).not.toHaveProperty("birthday");
+  });
+
+  it("accepts 29 February", async () => {
+    const response = await patch({ birthday: { month: 2, day: 29 } });
+
+    expect(response.status).toBe(200);
+    expect(response.body.birthday).toEqual({ month: 2, day: 29 });
+  });
+
+  it("refuses a day the month does not have", async () => {
+    for (const birthday of [
+      { month: 2, day: 30 },
+      { month: 4, day: 31 },
+      { month: 13, day: 1 },
+      { month: 1, day: 0 },
+      { month: 1, day: 1.5 },
+    ]) {
+      const response = await patch({ birthday });
+      expect(response.status, JSON.stringify(birthday)).toBe(400);
+    }
+  });
+
+  it("can be cleared", async () => {
+    const response = await patch({ birthday: null });
+
+    expect(response.status).toBe(200);
+    expect(response.body.birthday).toBeNull();
+  });
+
+  it("saves beside other fields in one request", async () => {
+    const response = await patch({ bio: "Birthday in June.", birthday: { month: 6, day: 1 } });
+
+    expect(response.status).toBe(200);
+    expect(response.body.bio).toBe("Birthday in June.");
+    expect(response.body.birthday).toEqual({ month: 6, day: 1 });
+  });
+
+  it("is never on the public profile", async () => {
+    await patch({ birthday: { month: 6, day: 1 } });
+    const self = await api.request("/api/account/me", { as: neighbour });
+
+    const response = await api.request(`/api/users/${self.body.username}`, { as: reader });
+
+    expect(response.status).toBe(200);
+    expect(response.body.profile).not.toHaveProperty("birthday");
+    expect(JSON.stringify(response.body)).not.toMatch(/"birth(day|Month|Day)"/);
+  });
+});
+
 describe.skipIf(!available)("avatar upload", () => {
   it("stores an image and returns a URL that resolves to those bytes", async () => {
     const response = await uploadAvatar(PNG);

@@ -41,6 +41,16 @@ const updateSchema = z
     // Onboarding's last question, and the settings toggle beside it. A
     // display flag rather than a permission -- see `ProfileUpdate`.
     isAuthor: z.boolean().optional(),
+    // Day and month only, for the birthday theme; null clears it. Whether the
+    // day exists in that month is checked by `setBirthday`.
+    birthday: z
+      .object({
+        month: z.number().int().min(1).max(12),
+        day: z.number().int().min(1).max(31),
+      })
+      .strict()
+      .nullable()
+      .optional(),
   })
   // An empty body is a no-op the caller almost certainly did not mean, and
   // answering 200 to it hides a broken form.

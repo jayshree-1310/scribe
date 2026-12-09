@@ -36,7 +36,13 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from '../lib/theme'
-import { SEASONS, formatSeasonDay, type SeasonId } from '../lib/seasons'
+import {
+  BIRTHDAY_SEASON,
+  formatSeasonDay,
+  isPeakDay,
+  type Birthday,
+  type SeasonId,
+} from '../lib/seasons'
 import {
   FONT_SIZES,
   FONT_SIZE_LABELS,
@@ -315,6 +321,28 @@ function ColourPreview({
   )
 }
 
+/** A birthday's month or day as a select holds it: '' when not set. */
+function birthdayField(birthday: Birthday | null | undefined, part: 'month' | 'day'): string {
+  return birthday ? String(birthday[part]) : ''
+}
+
+/** Days in a month, counting 29 February: a leap-day birthday is allowed. */
+function daysIn(month: number): number {
+  return [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 31
+}
+
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
+  value: String(index + 1),
+  label: new Date(2000, index, 1).toLocaleDateString(undefined, { month: 'long' }),
+}))
+
+function dayOptions(month: number) {
+  return Array.from({ length: daysIn(month) }, (_, index) => ({
+    value: String(index + 1),
+    label: String(index + 1),
+  }))
+}
+
 export function SettingsPage() {
   const { session, adoptProfile, signOut } = useAuth()
   const {
@@ -326,10 +354,9 @@ export function SettingsPage() {
     season,
     seasonSource,
     seasonRun,
+    offeredSeasons,
     upcomingSeason,
     pickSeason,
-    seasonsEnabled,
-    setSeasonsEnabled,
   } = useTheme()
   const { preferences, update } = useReaderPrefs()
   const { showToast } = useToast()
@@ -362,6 +389,9 @@ export function SettingsPage() {
   const [username, setUsername] = useState(session?.user.username ?? '')
   const [email, setEmail] = useState(session?.user.email ?? '')
   const [bio, setBio] = useState(session?.user.bio ?? '')
+  // Month and day as the selects hold them; '' is "not set".
+  const [birthMonth, setBirthMonth] = useState(birthdayField(session?.user.birthday, 'month'))
+  const [birthDay, setBirthDay] = useState(birthdayField(session?.user.birthday, 'day'))
   const [pendingAvatar, setPendingAvatar] = useState<PendingAvatar>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [savingAccount, setSavingAccount] = useState(false)
@@ -471,7 +501,9 @@ export function SettingsPage() {
       (displayName !== (session.user.displayName ?? '') ||
         username !== session.user.username ||
         email !== session.user.email ||
-        bio !== (session.user.bio ?? '')))
+        bio !== (session.user.bio ?? '') ||
+        birthMonth !== birthdayField(session.user.birthday, 'month') ||
+        birthDay !== birthdayField(session.user.birthday, 'day')))
 
   /** Puts every field back to what the session holds, dropping the edits. */
   function resetAccountForm() {
@@ -479,6 +511,8 @@ export function SettingsPage() {
     setUsername(session?.user.username ?? '')
     setEmail(session?.user.email ?? '')
     setBio(session?.user.bio ?? '')
+    setBirthMonth(birthdayField(session?.user.birthday, 'month'))
+    setBirthDay(birthdayField(session?.user.birthday, 'day'))
     setPendingAvatar(null)
     setErrors({})
   }
@@ -500,6 +534,9 @@ export function SettingsPage() {
     const next: Record<string, string> = {}
     if (!isValidUsername(username)) next.username = '3–24 letters, numbers or underscores.'
     if (!isValidEmail(email)) next.email = 'That email address does not look right.'
+    if ((birthMonth === '') !== (birthDay === '')) {
+      next.birthday = 'Choose both a month and a day, or neither.'
+    }
     setErrors(next)
     if (Object.keys(next).length > 0) {
       showToast({ tone: 'error', message: 'Some of the details need fixing.' })
@@ -515,11 +552,18 @@ export function SettingsPage() {
       }
       setPendingAvatar(null)
 
+      const birthday: Birthday | null =
+        birthMonth && birthDay ? { month: Number(birthMonth), day: Number(birthDay) } : null
+      const birthdayChanged =
+        birthMonth !== birthdayField(session.user.birthday, 'month') ||
+        birthDay !== birthdayField(session.user.birthday, 'day')
+
       const profile = await updateMyAccount({
         displayName: displayName.trim(),
         username: username.trim().toLowerCase(),
         email: email.trim().toLowerCase(),
         bio: bio.trim(),
+        ...(birthdayChanged ? { birthday } : {}),
       })
 
       adoptProfile(profile)
@@ -531,6 +575,8 @@ export function SettingsPage() {
       setUsername(profile.username)
       setEmail(profile.email)
       setBio(profile.bio ?? '')
+      setBirthMonth(birthdayField(profile.birthday, 'month'))
+      setBirthDay(birthdayField(profile.birthday, 'day'))
 
       showToast({ message: 'Profile saved.' })
       return true
@@ -856,6 +902,60 @@ export function SettingsPage() {
                   </div>
                 </Panel>
 
+                <Panel
+                  title="Birthday"
+                  description="Only the day and month. Nobody else ever sees it: for the week up to it, Scribe puts on a birthday theme for you."
+                >
+                  <div className="settings__birthday">
+                    <Select
+                      label="Month"
+                      value={birthMonth}
+                      disabled={savingAccount}
+                      options={[{ value: '', label: 'Not set' }, ...MONTH_OPTIONS]}
+                      onChange={(value) => {
+                        setBirthMonth(value)
+                        // 31 April does not exist; keep the day inside the month.
+                        if (value && birthDay && Number(birthDay) > daysIn(Number(value))) {
+                          setBirthDay(String(daysIn(Number(value))))
+                        }
+                        clearError('birthday')
+                      }}
+                    />
+                    <Select
+                      label="Day"
+                      value={birthDay}
+                      disabled={savingAccount}
+                      options={[
+                        { value: '', label: 'Not set' },
+                        ...dayOptions(birthMonth ? Number(birthMonth) : 1),
+                      ]}
+                      onChange={(value) => {
+                        setBirthDay(value)
+                        clearError('birthday')
+                      }}
+                    />
+                    {birthMonth || birthDay ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={savingAccount}
+                        onClick={() => {
+                          setBirthMonth('')
+                          setBirthDay('')
+                          clearError('birthday')
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    ) : null}
+                  </div>
+                  {errors['birthday'] ? (
+                    <p className="field__error settings__birthday-error" role="alert">
+                      {errors['birthday']}
+                    </p>
+                  ) : null}
+                </Panel>
+
                 {/* Sticky, so a long form never hides the button that saves
                     it, and absent entirely until there is something to save. */}
                 {dirty ? (
@@ -1062,8 +1162,9 @@ export function SettingsPage() {
                     </button>
                   )
                 })}
-                {SEASONS.map((option) => {
+                {offeredSeasons.map(({ season: option, run }) => {
                   const current = season?.id === option.id
+                  const isBirthday = option.id === BIRTHDAY_SEASON.id
                   return (
                     <button
                       key={option.id}
@@ -1075,36 +1176,33 @@ export function SettingsPage() {
                       <ColourPreview mode={resolved} season={option.id} />
                       <span className="theme-option__label">{option.name}</span>
                       <span className="colour-option__tag">
-                        <Icon name="sparkle" size="0.8rem" />
-                        Seasonal theme
+                        <Icon name={isBirthday ? 'calendar' : 'sparkle'} size="0.8rem" />
+                        {isBirthday ? 'Your birthday week' : `Until ${formatSeasonDay(run.end)}`}
                       </span>
                     </button>
                   )
                 })}
               </div>
-              {season && seasonSource === 'calendar' && seasonRun ? (
+              {season && seasonSource === 'birthday' && seasonRun ? (
+                <InlineNotice>
+                  {isPeakDay(new Date(), seasonRun)
+                    ? 'Happy birthday! The birthday theme is on for today. Pick any colour to change back; it comes back next year.'
+                    : `Happy birthday week! The birthday theme is on until ${formatSeasonDay(seasonRun.end)}. Pick any colour to change back; it comes back next year.`}
+                </InlineNotice>
+              ) : season && seasonSource === 'picked' && seasonRun ? (
                 <InlineNotice>
                   {`${season.name} is on until ${formatSeasonDay(seasonRun.end)}, then your colour comes back. Pick any colour to change back now.`}
                 </InlineNotice>
               ) : season && seasonSource === 'preview' ? (
                 <InlineNotice>{`${season.name} is showing for this preview.`}</InlineNotice>
               ) : null}
-              <div className="colour-seasons">
-                <Switch
-                  checked={seasonsEnabled}
-                  onChange={setSeasonsEnabled}
-                  label="Seasonal themes on their dates"
-                  description={
-                    !seasonsEnabled
-                      ? 'Off. Your colour stays all year, unless you pick a seasonal theme above.'
-                      : season && seasonRun
-                        ? `${season.name} is on now, until ${formatSeasonDay(seasonRun.end)}.`
-                        : upcomingSeason
-                          ? `For a few days around each festival, with a few decorations; never in the reader or the editor. Next: ${upcomingSeason.season.name}, from ${formatSeasonDay(upcomingSeason.run.start)}.`
-                          : 'For a few days around each festival, with a few decorations; never in the reader or the editor.'
-                  }
-                />
-              </div>
+              {offeredSeasons.length === 0 ? (
+                <p className="colour-seasons">
+                  {upcomingSeason
+                    ? `Seasonal themes join these for a few days around their festivals. Next: ${upcomingSeason.season.name}, from ${formatSeasonDay(upcomingSeason.run.start)}.`
+                    : 'Seasonal themes join these for a few days around their festivals.'}
+                </p>
+              ) : null}
             </Panel>
           ) : null}
 

@@ -65,26 +65,25 @@ export interface ThemeContextValue {
   /** The reader's colour theme. A seasonal theme shows instead while it's on. */
   accent: Accent
   /**
-   * Shows this colour now: also drops a picked seasonal theme, and swaps out
-   * one that came on by the calendar (for the rest of its run).
+   * Shows this colour now: also drops a picked festival, and turns off this
+   * year's birthday theme if it is on.
    */
   setAccent: (accent: Accent) => void
   /** The seasonal theme showing now, or null. */
   season: Season | null
-  /** Why it shows: a `?season=` preview, the reader's pick, or the calendar. */
+  /** Why it shows: a `?season=` preview, the reader's pick, or their birthday. */
   seasonSource: SeasonSource | null
-  /** The calendar run it belongs to, when the calendar put it on. */
+  /** The run it shows for, so its last day can be named. Null for a preview. */
   seasonRun: SeasonRun | null
-  /** The next season on the calendar after today, for Settings to name. */
+  /**
+   * The seasonal themes Settings lists today: the festivals on offer, and the
+   * birthday theme during the reader's birthday week.
+   */
+  offeredSeasons: { season: Season; run: SeasonRun }[]
+  /** The next festival to be offered, for Settings to name when none is. */
   upcomingSeason: { season: Season; run: SeasonRun } | null
-  /** A seasonal theme the reader picked like a colour; it stays until they change it. */
-  seasonPick: SeasonId | null
+  /** Shows an offered seasonal theme until its last day. */
   pickSeason: (id: SeasonId) => void
-  /** "Seasonal themes on their dates". On unless the reader turned it off. */
-  seasonsEnabled: boolean
-  setSeasonsEnabled: (enabled: boolean) => void
-  /** Back to the reader's own colour, and no seasons on their dates either. */
-  turnOffSeasons: () => void
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null)

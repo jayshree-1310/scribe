@@ -324,3 +324,78 @@
   --season-city: #050a17;
   --season-window: #f2c15d;
 }
+
+/* Birthday: party magenta, with a teal second accent and balloon colours --
+   Only for the signed-in reader's own birthday week (`lib/seasons.ts`).
+   Light is magenta on blush; dark is a berry night with pink buttons, the
+   way a party looks with the lights down. */
+
+[data-theme='light'][data-season='birthday'] {
+  --bg: #fcf1f6;
+  --bg-tint: #f7e2ec;
+  --surface: #fffbfd;
+  --surface-2: #fdf5f9;
+  --surface-3: #f8e7f0;
+  --surface-hover: #fbeef4;
+  --border: #f0d4e2;
+  --border-strong: #dfb2c8;
+  --text: #2a0e1c;
+  --text-secondary: #683a52;
+  --text-muted: #885a71;
+  --brand: #a3125f;
+  --brand-hover: #870e4e;
+  --brand-fg: #ffffff;
+  --brand-soft: #fae0ec;
+  --brand-border: #f1c0d7;
+  --brand-ring: rgba(163, 18, 95, 0.3);
+  --plum: #0e6461;
+  --plum-soft: #ddf2f0;
+  --skeleton-base: #f5e1ea;
+  --skeleton-sheen: #fbf0f5;
+  --star: #b7791f;
+  --sidebar-bg: linear-gradient(180deg, #f6d3e4 0%, #f7e2ec 60%);
+  --nav-active-bg: #a3125f;
+  --nav-active-fg: #ffffff;
+  --season-pink: #e0589c;
+  --season-teal: #2bb3a8;
+  --season-yellow: #f2b632;
+  --season-violet: #8a63d2;
+  --season-frosting: #ffffff;
+  --season-sponge: #f3c7a0;
+  --season-glow: rgba(224, 88, 156, 0.12);
+}
+
+[data-theme='dark'][data-season='birthday'] {
+  --bg: #1c0a15;
+  --bg-tint: #230d1b;
+  --surface: #2c1223;
+  --surface-2: #321528;
+  --surface-3: #3c1a31;
+  --surface-hover: #37172d;
+  --border: #4a2140;
+  --border-strong: #6a3059;
+  --text: #fdf0f7;
+  --text-secondary: #e6c0d4;
+  --text-muted: #c79ab3;
+  --brand: #f483bf;
+  --brand-hover: #f7a0cf;
+  --brand-fg: #1c0a15;
+  --brand-soft: #4a1a3b;
+  --brand-border: #6e2a58;
+  --brand-ring: rgba(244, 131, 191, 0.38);
+  --plum: #7fd8d0;
+  --plum-soft: #16302d;
+  --skeleton-base: #3c1a31;
+  --skeleton-sheen: #4a2140;
+  --star: #f5cf72;
+  --sidebar-bg: linear-gradient(180deg, #4d1239 0%, #3a0f2c 45%, #230d1b 100%);
+  --nav-active-bg: #b81f72;
+  --nav-active-fg: #ffffff;
+  --season-pink: #f483bf;
+  --season-teal: #5fd0c5;
+  --season-yellow: #f5cf72;
+  --season-violet: #b79cf0;
+  --season-frosting: #fdf0f7;
+  --season-sponge: #e8b58a;
+  --season-glow: rgba(244, 131, 191, 0.14);
+}
