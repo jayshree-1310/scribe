@@ -35,8 +35,12 @@ export interface SeasonArt {
 export type SeasonSlotName = 'Backdrop' | 'TopBar' | 'Sidebar' | 'Greeting' | 'Empty'
 
 export const SEASON_ART: Record<SeasonId, () => Promise<SeasonArt>> = {
+  halloween: () => import('./Halloween'),
+  diwali: () => import('./Diwali'),
   christmas: () => import('./Christmas'),
   newyear: () => import('./NewYear'),
+  lunarnewyear: () => import('./LunarNewYear'),
+  eid: () => import('./Eid'),
   birthday: () => import('./Birthday'),
 }
 

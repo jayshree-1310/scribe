@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Diwali decorations (loaded with `Diwali.tsx`, only while it is on)
+
+   Everything moves with `transform` and `opacity`. The sky lanterns are not
+   drawn at all with reduced motion; every other animation's last frame is
+   its resting state, so the reduced-motion rule in `index.css` (each
+   animation cut to 1ms, once) leaves every lamp lit.
+   ========================================================================== */
+
+/* Behind the page: a warm glow, a rangoli in two corners, sky lanterns ---- */
+
+.dw-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 40% at 50% 105%, var(--season-glow), transparent 70%),
+    radial-gradient(40% 30% at 100% 0%, var(--season-glow), transparent 70%);
+}
+
+.dw-corner {
+  position: absolute;
+  width: 15rem;
+  height: 15rem;
+  opacity: 0.16;
+}
+
+[data-theme='dark'] .dw-corner {
+  opacity: 0.13;
+}
+
+.dw-corner--start {
+  bottom: -5rem;
+  left: -5rem;
+}
+
+.dw-corner--end {
+  top: -6rem;
+  right: -6rem;
+}
+
+.dw-rangoli__ring {
+  fill: none;
+  stroke: var(--season-gold);
+  stroke-width: 2;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+
+.dw-rangoli__outer {
+  fill: var(--season-magenta);
+}
+
+.dw-rangoli__middle {
+  fill: var(--season-marigold);
+}
+
+.dw-rangoli__inner {
+  fill: var(--season-teal);
+}
+
+.dw-rangoli__eye {
+  fill: var(--season-marigold);
+}
+
+.dw-rangoli__dot {
+  fill: var(--season-magenta);
+}
+
+.dw-sky {
+  position: absolute;
+  inset: 0;
+}
+
+/* A paper lantern: warm, glowing, narrower at the bottom. */
+.dw-sky__lantern {
+  position: absolute;
+  top: 100%;
+  left: var(--x);
+  width: var(--size);
+  aspect-ratio: 3 / 4;
+  border-radius: 40% 40% 22% 22%;
+  background: linear-gradient(180deg, var(--season-flame-core), var(--season-flame) 55%, var(--season-clay));
+  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--season-flame) 45%, transparent);
+  opacity: 0.28;
+  animation:
+    dw-rise var(--duration) linear var(--delay) infinite,
+    dw-sway 7s ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+
+[data-theme='dark'] .dw-sky__lantern {
+  opacity: 0.4;
+}
+
+/* Rising and swaying are separate animations on one element, so `translate`
+   carries the rise and `transform` the sway. */
+@keyframes dw-rise {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 calc(-100vh - 100%);
+  }
+}
+
+@keyframes dw-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -0.5)) rotate(-3deg);
+  }
+  to {
+    transform: translateX(calc(var(--sway) * 0.5)) rotate(3deg);
+  }
+}
+
+/* Diyas along the top bar ------------------------------------------------- */
+
+.dw-diyas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.dw-diyas__lamp {
+  position: relative;
+  flex: none;
+  width: 40px;
+}
+
+/* The clay bowl, sitting on the bar's bottom edge. */
+.dw-diyas__lamp::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 14px;
+  width: 12px;
+  height: 4px;
+  border-radius: 0 0 6px 6px / 0 0 4px 4px;
+  background-color: var(--season-clay);
+}
+
+/* The flame above it. */
+.dw-diyas__lamp::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 17.5px;
+  width: 5px;
+  height: 8px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: radial-gradient(circle at 50% 70%, var(--season-flame-core) 0 30%, var(--season-flame) 60%);
+  box-shadow: 0 0 6px 2px color-mix(in srgb, var(--season-flame) 50%, transparent);
+  transform-origin: 50% 100%;
+  animation: dw-flicker 1s ease-in-out var(--flicker-delay, 0s) 6 alternate both;
+}
+
+.dw-diyas__lamp:nth-child(3n + 2)::after { --flicker-delay: 0.3s; }
+.dw-diyas__lamp:nth-child(3n + 3)::after { --flicker-delay: 0.6s; }
+
+@keyframes dw-flicker {
+  from {
+    opacity: 0.6;
+    transform: scale(0.85, 0.8) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* A garland, a rangoli and diyas at the foot of the sidebar --------------- */
+
+.dw-courtyard {
+  overflow: visible;
+}
+
+.dw-toran__string {
+  fill: none;
+  stroke: var(--season-clay-dark);
+  stroke-width: 0.8;
+}
+
+.dw-toran__bloom {
+  fill: var(--season-marigold);
+  stroke: var(--season-clay);
+  stroke-width: 0.6;
+  stroke-dasharray: 1.2 1;
+}
+
+.dw-toran__bloom--alt {
+  fill: var(--season-flame);
+}
+
+.dw-toran__leaf {
+  fill: #3f8a3a;
+}
+
+.dw-diya__glow {
+  fill: var(--season-flame);
+  opacity: 0.18;
+}
+
+.dw-diya__bowl {
+  fill: var(--season-clay);
+}
+
+.dw-diya__rim,
+.dw-diya__spout {
+  fill: var(--season-clay-dark);
+  stroke: var(--season-clay-dark);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.dw-diya__rim {
+  fill: none;
+}
+
+.dw-flame {
+  fill: var(--season-flame);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--season-flame) 70%, transparent));
+  animation: dw-flicker 1.1s ease-in-out calc(var(--i, 0) * 0.25s) 6 alternate both;
+}
+
+.dw-flame__core {
+  fill: var(--season-flame-core);
+}
+
+/* The wishes, beside the greeting on Home --------------------------------- */
+
+.dw-greeting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-width: 0;
+}
+
+.dw-greeting__diya {
+  flex: none;
+  height: 70%;
+  overflow: visible;
+}
+
+.dw-greeting__words {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brand);
+  font-family: var(--season-script);
+  font-size: clamp(1.6rem, 2.3vw, 2.5rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-theme='dark'] .dw-greeting__words {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--season-flame) 45%, transparent);
+}
+
+/* A diya on the logo, a rangoli on empty pages ---------------------------- */
+
+.dw-mark {
+  overflow: visible;
+  /* A thin rim in the page colour, so it stands apart from the logo tile. */
+  filter: drop-shadow(0 0 0.6px var(--surface)) drop-shadow(0 0 0.6px var(--surface));
+}
+
+.dw-mark__bowl {
+  fill: #c2602e;
+}
+
+.dw-mark__rim {
+  fill: none;
+  stroke: #7a3416;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.dw-mark__spout {
+  fill: #7a3416;
+}
+
+.dw-mark__flame {
+  fill: #ffb627;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: dw-flicker 1s ease-in-out 6 alternate both;
+}
+
+.dw-mark__core {
+  fill: #fff3c4;
+}
+
+.dw-mini {
+  overflow: visible;
+}

@@ -84,6 +84,13 @@ export interface ThemeContextValue {
   upcomingSeason: { season: Season; run: SeasonRun } | null
   /** Shows an offered seasonal theme until its last day. */
   pickSeason: (id: SeasonId) => void
+  /**
+   * A seasonal theme the reader has not been told about yet: a festival on
+   * offer that is not on, or the birthday theme that just came on by itself.
+   */
+  seasonNotice: { season: Season; run: SeasonRun } | null
+  /** Answers the notice, so it does not show again for that run. */
+  dismissSeasonNotice: () => void
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null)

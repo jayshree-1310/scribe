@@ -418,11 +418,13 @@ to hold it for December 2027, when there is a full year of data.
 
 **Status, 2026-12-07: decided, with the answers suggested under Open
 questions.** Built so far: the season machinery, Christmas, New Year and the
-colour themes. On 2026-12-07 the colour themes became whole-page (each one
+colour themes; on 2026-12-10 also Halloween, Diwali, Lunar New Year and Eid
+(I-72; Eid al-Fitr only, Eid al-Adha is I-82) and the notice when a theme is
+ready (I-77). On 2026-12-07 the colour themes became whole-page (each one
 recolours the page, the sidebar and the cards, not only the buttons), and the
 seasons joined them in the same picker, marked *Seasonal theme*. Still to do,
-tracked in `docs/ISSUES.md`: the other seasons (I-72), the seasonal shelf
-(I-73), the admin switch (I-74) and a notice when a theme is ready (I-77).
+tracked in `docs/ISSUES.md`: the seasonal shelf (I-73), the admin switch
+(I-74) and Eid al-Adha (I-82).
 
 **Changed on 2026-12-09 (I-76, I-78).** Seasons no longer come on by
 themselves: each is offered in the Colour picker around its dates and shows

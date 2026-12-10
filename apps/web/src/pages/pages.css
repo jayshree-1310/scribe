@@ -1475,7 +1475,7 @@
   opacity: 0.9;
 }
 
-/* A hint of each season's decorations: snow, gold sparks, or confetti. */
+/* A hint of each season's decorations: snow, sparks, confetti, lamps or stars. */
 .colour-option__preview[data-season]::after {
   content: '';
   position: absolute;
@@ -1511,6 +1511,45 @@
     radial-gradient(circle at 14% 86%, var(--season-violet) 0 1.5px, transparent 2px),
     radial-gradient(circle at 58% 90%, var(--season-yellow) 0 1px, transparent 1.5px),
     radial-gradient(circle at 88% 84%, var(--season-pink) 0 1.5px, transparent 2px);
+}
+
+.colour-option__preview[data-season='halloween']::after {
+  background:
+    radial-gradient(circle at 82% 16%, var(--season-moon) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 40% 12%, var(--season-purple) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 14% 86%, var(--season-pumpkin) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 60% 90%, var(--season-pumpkin) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 90% 86%, var(--season-purple) 0 1.5px, transparent 2px);
+}
+
+.colour-option__preview[data-season='diwali']::after {
+  background:
+    radial-gradient(circle at 38% 14%, var(--season-flame) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 66% 9%, var(--season-magenta) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 90% 20%, var(--season-flame) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 14% 86%, var(--season-flame) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 58% 90%, var(--season-teal) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 88% 84%, var(--season-flame) 0 1.5px, transparent 2px);
+}
+
+.colour-option__preview[data-season='lunarnewyear']::after {
+  background:
+    radial-gradient(circle at 42% 14%, var(--season-red) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 70% 12%, var(--season-red) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 90% 20%, var(--season-gold) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 14% 86%, var(--season-blossom) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 60% 88%, var(--season-gold) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 84%, var(--season-blossom) 0 1.5px, transparent 2px);
+}
+
+.colour-option__preview[data-season='eid']::after {
+  background:
+    radial-gradient(circle at 84% 16%, var(--season-moon) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 42% 12%, var(--season-gold) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 64% 22%, var(--season-gold) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 14% 86%, var(--season-gold) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 58% 90%, var(--season-gold) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 90% 84%, var(--season-gold) 0 1px, transparent 1.5px);
 }
 
 .colour-option__tag {

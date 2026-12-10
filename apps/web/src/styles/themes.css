@@ -399,3 +399,317 @@
   --season-sponge: #e8b58a;
   --season-glow: rgba(244, 131, 191, 0.14);
 }
+
+/* Halloween: deep purple and pumpkin orange -------------------------------
+   Dark is the spooky one: a purple-black night (#140c1c), plum cards and
+   pumpkin buttons. Light turns it round: purple buttons on pale lilac, with
+   pumpkin as the second accent. */
+
+[data-theme='light'][data-season='halloween'] {
+  --bg: #f6f1f8;
+  --bg-tint: #ece3f1;
+  --surface: #fdfbfe;
+  --surface-2: #f9f5fb;
+  --surface-3: #efe6f3;
+  --surface-hover: #f4edf7;
+  --border: #e2d6ea;
+  --border-strong: #c7b3d6;
+  --text: #1d1224;
+  --text-secondary: #4d3c59;
+  --text-muted: #6c5a78;
+  --brand: #5b2a86;
+  --brand-hover: #4a206f;
+  --brand-fg: #ffffff;
+  --brand-soft: #ebdff5;
+  --brand-border: #d5c0e8;
+  --brand-ring: rgba(91, 42, 134, 0.3);
+  --plum: #a3410a;
+  --plum-soft: #fbe8da;
+  --skeleton-base: #ece3f1;
+  --skeleton-sheen: #f6f1f8;
+  --star: #b7791f;
+  --sidebar-bg: linear-gradient(180deg, #e6d8ef 0%, #ece3f1 60%);
+  --nav-active-bg: #5b2a86;
+  --nav-active-fg: #ffffff;
+  --season-pumpkin: #f07f1a;
+  --season-pumpkin-dark: #c25a0c;
+  --season-stem: #4f6b2e;
+  --season-moon: #fbe7b0;
+  --season-bat: #3b2350;
+  --season-purple: #7a46a8;
+  --season-ghost: #ffffff;
+  --season-ghost-line: #b9a7c9;
+  --season-web: #b9a7c9;
+  --season-candle: #ffcf5a;
+  --season-hill: #e3d5ec;
+  --season-glow: rgba(240, 127, 26, 0.12);
+}
+
+[data-theme='dark'][data-season='halloween'] {
+  --bg: #140c1c;
+  --bg-tint: #1a1024;
+  --surface: #22152e;
+  --surface-2: #271834;
+  --surface-3: #301e3f;
+  --surface-hover: #2c1b39;
+  --border: #3a2650;
+  --border-strong: #553a72;
+  --text: #f6f0fa;
+  --text-secondary: #c9b8d8;
+  --text-muted: #a291b3;
+  --brand: #ff9a3c;
+  --brand-hover: #ffb066;
+  --brand-fg: #1a0d04;
+  --brand-soft: #3d2426;
+  --brand-border: #5c3524;
+  --brand-ring: rgba(255, 154, 60, 0.38);
+  --plum: #c9a3f0;
+  --plum-soft: #2e1f45;
+  --skeleton-base: #301e3f;
+  --skeleton-sheen: #3a2650;
+  --star: #ffcf5a;
+  --sidebar-bg: linear-gradient(180deg, #2e1645 0%, #22123a 45%, #1a1024 100%);
+  --nav-active-bg: #ff9a3c;
+  --nav-active-fg: #1a0d04;
+  --season-pumpkin: #f58a2a;
+  --season-pumpkin-dark: #b85b12;
+  --season-stem: #6f8f45;
+  --season-moon: #fff1c9;
+  --season-bat: #4a3266;
+  --season-purple: #8f62c4;
+  --season-ghost: #f3eef8;
+  --season-ghost-line: #8f7ca6;
+  --season-web: #6d5a85;
+  --season-candle: #ffd36b;
+  --season-hill: #0c0712;
+  --season-glow: rgba(255, 154, 60, 0.12);
+}
+
+/* Diwali: saffron and gold, with rangoli magenta ---------------------------
+   Dark is the festival night: indigo sky (#0f0b1e), deep violet cards and
+   gold-saffron buttons like lamplight. Light is saffron on warm cream. */
+
+[data-theme='light'][data-season='diwali'] {
+  --bg: #fcf4e8;
+  --bg-tint: #f7e7d0;
+  --surface: #fffcf7;
+  --surface-2: #fdf7ee;
+  --surface-3: #f8ecda;
+  --surface-hover: #fbf1e3;
+  --border: #efdcc0;
+  --border-strong: #dcbd93;
+  --text: #26160a;
+  --text-secondary: #5c4128;
+  --text-muted: #7a5d42;
+  --brand: #a84a00;
+  --brand-hover: #8a3d00;
+  --brand-fg: #ffffff;
+  --brand-soft: #fde7cc;
+  --brand-border: #f3cd9f;
+  --brand-ring: rgba(168, 74, 0, 0.3);
+  --plum: #9b1b5a;
+  --plum-soft: #fbe4ef;
+  --skeleton-base: #f6e6cf;
+  --skeleton-sheen: #fcf4e8;
+  --star: #b7791f;
+  --sidebar-bg: linear-gradient(180deg, #f9dcb2 0%, #f7e7d0 60%);
+  --nav-active-bg: #a84a00;
+  --nav-active-fg: #ffffff;
+  --season-flame: #ffb627;
+  --season-flame-core: #fff3c4;
+  --season-clay: #b5532a;
+  --season-clay-dark: #8a3a1a;
+  --season-marigold: #f59e0b;
+  --season-magenta: #c2185b;
+  --season-teal: #138a83;
+  --season-gold: #c8922a;
+  --season-glow: rgba(245, 158, 11, 0.16);
+}
+
+[data-theme='dark'][data-season='diwali'] {
+  --bg: #0f0b1e;
+  --bg-tint: #140f27;
+  --surface: #1c1631;
+  --surface-2: #211a38;
+  --surface-3: #292043;
+  --surface-hover: #251d3d;
+  --border: #33294f;
+  --border-strong: #4d3f72;
+  --text: #fbf4e8;
+  --text-secondary: #d6c6ad;
+  --text-muted: #ab9c88;
+  --brand: #ffb547;
+  --brand-hover: #ffc76f;
+  --brand-fg: #1f1203;
+  --brand-soft: #3a2c25;
+  --brand-border: #5c4325;
+  --brand-ring: rgba(255, 181, 71, 0.38);
+  --plum: #f58ab8;
+  --plum-soft: #3b1d33;
+  --skeleton-base: #292043;
+  --skeleton-sheen: #33294f;
+  --star: #ffcf5a;
+  --sidebar-bg: linear-gradient(180deg, #2a1b45 0%, #1c1433 45%, #140f27 100%);
+  --nav-active-bg: #ffb547;
+  --nav-active-fg: #1f1203;
+  --season-flame: #ffc23d;
+  --season-flame-core: #fff6d6;
+  --season-clay: #c26a3d;
+  --season-clay-dark: #8e4423;
+  --season-marigold: #ffb547;
+  --season-magenta: #f06aa8;
+  --season-teal: #3fc1b5;
+  --season-gold: #e8b95b;
+  --season-glow: rgba(255, 181, 71, 0.14);
+}
+
+/* Lunar New Year: lacquer red and gold ------------------------------------
+   Dark is the red one: lacquer-red night (#1e0807), red cards and gold
+   buttons. Light is red on warm gold paper. Unlike Christmas, the second
+   accent is gold, not green, and the page is paper rather than blush. */
+
+[data-theme='light'][data-season='lunarnewyear'] {
+  --bg: #fbf4e6;
+  --bg-tint: #f5e6cc;
+  --surface: #fffcf6;
+  --surface-2: #fdf7ec;
+  --surface-3: #f7ebd6;
+  --surface-hover: #faf1e1;
+  --border: #eedcbc;
+  --border-strong: #dbbf8f;
+  --text: #2a1208;
+  --text-secondary: #63402a;
+  --text-muted: #7f5c44;
+  --brand: #b01c17;
+  --brand-hover: #921611;
+  --brand-fg: #ffffff;
+  --brand-soft: #fbe1dc;
+  --brand-border: #f2c0b8;
+  --brand-ring: rgba(176, 28, 23, 0.3);
+  --plum: #805600;
+  --plum-soft: #fbefd2;
+  --skeleton-base: #f5e6cc;
+  --skeleton-sheen: #fbf4e6;
+  --star: #b7791f;
+  --sidebar-bg: linear-gradient(180deg, #f6d9c6 0%, #f5e6cc 60%);
+  --nav-active-bg: #b01c17;
+  --nav-active-fg: #ffffff;
+  --season-red: #d7261e;
+  --season-red-dark: #9e1610;
+  --season-gold: #e9b949;
+  --season-gold-dark: #b8862a;
+  --season-blossom: #f7a8b8;
+  --season-branch: #5a3a2a;
+  --season-cloud: #e9c77a;
+  --season-glow: rgba(215, 38, 30, 0.1);
+}
+
+[data-theme='dark'][data-season='lunarnewyear'] {
+  --bg: #1e0807;
+  --bg-tint: #260b09;
+  --surface: #30100d;
+  --surface-2: #371310;
+  --surface-3: #431814;
+  --surface-hover: #3d1512;
+  --border: #521f19;
+  --border-strong: #743026;
+  --text: #fff3e6;
+  --text-secondary: #eac9b0;
+  --text-muted: #c9a58c;
+  --brand: #f5c451;
+  --brand-hover: #f8d47c;
+  --brand-fg: #2a0c06;
+  --brand-soft: #46241a;
+  --brand-border: #6a4420;
+  --brand-ring: rgba(245, 196, 81, 0.38);
+  --plum: #ff9a8c;
+  --plum-soft: #4a1b17;
+  --skeleton-base: #431814;
+  --skeleton-sheen: #521f19;
+  --star: #f5c451;
+  --sidebar-bg: linear-gradient(180deg, #7a1410 0%, #5a100d 45%, #260b09 100%);
+  --nav-active-bg: #f5c451;
+  --nav-active-fg: #2a0c06;
+  --season-red: #d7261e;
+  --season-red-dark: #8e130e;
+  --season-gold: #f0c14b;
+  --season-gold-dark: #b8862a;
+  --season-blossom: #f4a3b5;
+  --season-branch: #2e140c;
+  --season-cloud: #c99a3f;
+  --season-glow: rgba(245, 196, 81, 0.12);
+}
+
+/* Eid: deep green and gold ------------------------------------------------
+   Dark is the night of the new moon: emerald night (#061712), green cards
+   and gold buttons. Light is emerald on ivory with a gold second accent. */
+
+[data-theme='light'][data-season='eid'] {
+  --bg: #f8f5ec;
+  --bg-tint: #efe9d8;
+  --surface: #fefdf8;
+  --surface-2: #fbf9f1;
+  --surface-3: #f2eddf;
+  --surface-hover: #f6f2e7;
+  --border: #e4dcc6;
+  --border-strong: #cdbf9b;
+  --text: #14201a;
+  --text-secondary: #3f4b40;
+  --text-muted: #5f695c;
+  --brand: #0b6b4f;
+  --brand-hover: #08573f;
+  --brand-fg: #ffffff;
+  --brand-soft: #dcefe5;
+  --brand-border: #b9dccb;
+  --brand-ring: rgba(11, 107, 79, 0.3);
+  --plum: #85600c;
+  --plum-soft: #f7ecd0;
+  --skeleton-base: #efe9d8;
+  --skeleton-sheen: #f8f5ec;
+  --star: #b7791f;
+  --sidebar-bg: linear-gradient(180deg, #d9eadf 0%, #efe9d8 60%);
+  --nav-active-bg: #0b6b4f;
+  --nav-active-fg: #ffffff;
+  --season-moon: #d9a43a;
+  --season-gold: #c8922a;
+  --season-lantern: #0b6b4f;
+  --season-lantern-glass: #f5d77a;
+  --season-chain: #b8a272;
+  --season-pattern: #0b6b4f;
+  --season-glow: rgba(233, 185, 73, 0.16);
+}
+
+[data-theme='dark'][data-season='eid'] {
+  --bg: #061712;
+  --bg-tint: #081d17;
+  --surface: #0e2720;
+  --surface-2: #112d25;
+  --surface-3: #16372d;
+  --surface-hover: #14322a;
+  --border: #1d4337;
+  --border-strong: #2c5e4e;
+  --text: #eefaf4;
+  --text-secondary: #a9cbbd;
+  --text-muted: #84a898;
+  --brand: #f0c75e;
+  --brand-hover: #f4d687;
+  --brand-fg: #07160f;
+  --brand-soft: #2a3123;
+  --brand-border: #4b4a26;
+  --brand-ring: rgba(240, 199, 94, 0.38);
+  --plum: #7fe0b8;
+  --plum-soft: #12352a;
+  --skeleton-base: #16372d;
+  --skeleton-sheen: #1d4337;
+  --star: #f0c75e;
+  --sidebar-bg: linear-gradient(180deg, #0d3328 0%, #0a261e 45%, #081d17 100%);
+  --nav-active-bg: #f0c75e;
+  --nav-active-fg: #07160f;
+  --season-moon: #f5d77a;
+  --season-gold: #f0c75e;
+  --season-lantern: #1f7a5c;
+  --season-lantern-glass: #ffe9a8;
+  --season-chain: #8c7a4a;
+  --season-pattern: #2c5e4e;
+  --season-glow: rgba(240, 199, 94, 0.12);
+}

@@ -59,7 +59,13 @@
           var shown = (localStorage.getItem('scribe:season-now') || '').split('|')
           var id = shown[0]
           if (
-            (id === 'christmas' || id === 'newyear' || id === 'birthday') &&
+            (id === 'halloween' ||
+              id === 'diwali' ||
+              id === 'christmas' ||
+              id === 'newyear' ||
+              id === 'lunarnewyear' ||
+              id === 'eid' ||
+              id === 'birthday') &&
             shown[1] &&
             !/[?&]season=/.test(location.search)
           ) {

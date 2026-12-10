@@ -91,7 +91,7 @@ What it runs on:
 | Reading lists — curated, public or private, followable; notes per story  | **Real API**                         |
 | Offline reading — saved stories open with no connection; app installable  | Client (IndexedDB, service worker), API |
 | Colour themes — Violet, Forest, Ocean or Amber, whole page, light/dark    | Client only (`lib/theme.ts`)         |
-| Seasonal themes — Christmas and New Year: colours and decorations         | Client only (`lib/seasons.ts`)       |
+| Seasonal themes — six festivals, colours and decorations, and a notice    | Client only (`lib/seasons.ts`)       |
 | Birthday theme — the week up to the reader's birthday                     | **Real API** + client                |
 | Uploads — images (`kind=cover`) and chapter audio/video (`kind=media`)    | **Real API**                         |
 | Home feed, public profiles & follows, clubs, channels                     | **Real API**                         |
@@ -172,13 +172,18 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - **Colour themes** — Violet, Forest, Ocean or Amber, each recolouring the
   whole page (Forest gives a green page, Ocean a blue one), in light and dark
   alike, picked in Settings → Appearance
-- **Seasonal themes** — offered in the same picker only around their dates
-  (Christmas from 20 to 26 December, New Year from 25 December to 2 January),
-  and on only if you pick one; it lasts until its last day. Christmas is
-  crimson on burgundy, with falling snow, lights along the top bar, a snowman
-  and presents, and Santa hats; New Year is gold on midnight navy, with
-  fireworks, gold confetti and a glowing "Happy New Year!". Never in the
-  reader or the editor
+- **Seasonal themes** — Lunar New Year, Eid, Halloween, Diwali, Christmas and
+  New Year, each offered in the same picker only for a few days around its
+  date, and on only if you pick one; it lasts until its last day. A banner
+  says when one is ready ("The Diwali theme is here, until 10 November"),
+  with **Try it** and **Not now**, once per festival. Christmas is crimson on
+  burgundy, with falling snow, lights along the top bar, a snowman and
+  presents, and Santa hats; New Year is gold on midnight navy, with
+  fireworks, gold confetti and a glowing "Happy New Year!"; Halloween has
+  bats, a drifting ghost and jack-o'-lanterns; Diwali has diyas, rangoli and
+  rising sky lanterns; Lunar New Year has red lanterns and falling plum
+  blossom; Eid has a crescent moon, stars and lanterns. Never in the reader
+  or the editor
 - **Birthday theme** — add your birthday (day and month, private) in
   Settings → Account, and for the week up to it Scribe dresses up for you:
   balloons, a cake, a party hat on the logo, "Happy birthday, {name}" and

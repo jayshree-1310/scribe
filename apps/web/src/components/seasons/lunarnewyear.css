@@ -1,0 +1,299 @@
+/* ==========================================================================
+   Lunar New Year decorations (loaded with `LunarNewYear.tsx`, only while it
+   is on)
+
+   Everything moves with `transform` and `opacity`. The petals are not drawn
+   at all with reduced motion; every other animation's last frame is its
+   resting state, so the reduced-motion rule in `index.css` (each animation
+   cut to 1ms, once) leaves the lanterns hanging still.
+   ========================================================================== */
+
+/* Behind the page: gold clouds, two lanterns, falling petals -------------- */
+
+.lny-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(55% 35% at 50% 105%, var(--season-glow), transparent 70%);
+}
+
+.lny-clouds {
+  position: absolute;
+  width: 16rem;
+  height: 12rem;
+  opacity: 0.18;
+}
+
+.lny-clouds--start {
+  bottom: -2rem;
+  left: -3rem;
+}
+
+.lny-clouds--end {
+  bottom: 18%;
+  right: -4rem;
+  transform: scaleX(-1);
+}
+
+.lny-cloud {
+  fill: var(--season-cloud);
+}
+
+.lny-cloud__curl {
+  fill: none;
+  stroke: var(--season-gold-dark);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lny-pair {
+  position: absolute;
+  top: 0;
+  right: 3%;
+  width: 6rem;
+  height: auto;
+  overflow: visible;
+  opacity: 0.4;
+}
+
+[data-theme='dark'] .lny-pair {
+  opacity: 0.5;
+}
+
+.lny-petals {
+  position: absolute;
+  inset: 0;
+}
+
+.lny-petal {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 70% 0 70% 0;
+  background-color: var(--season-blossom);
+  opacity: 0.4;
+  animation: lny-fall var(--duration) linear var(--delay) infinite;
+  will-change: transform;
+}
+
+@keyframes lny-fall {
+  from {
+    transform: translate3d(0, -2rem, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--drift), 100vh, 0) rotate(var(--spin));
+  }
+}
+
+/* Lanterns along the top bar ---------------------------------------------- */
+
+.lny-row {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.lny-row__cord {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background-color: var(--season-gold-dark);
+  opacity: 0.6;
+}
+
+.lny-row__lantern {
+  position: relative;
+  flex: none;
+  width: 56px;
+  transform-origin: 28px 0;
+  animation: lny-sway 2.6s ease-in-out var(--sway-delay, 0s) 3 both;
+}
+
+.lny-row__lantern:nth-child(3n + 3) { --sway-delay: 0.4s; }
+.lny-row__lantern:nth-child(3n + 4) { --sway-delay: 0.8s; }
+
+/* The cord, and a gold cap. */
+.lny-row__lantern::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 27.5px;
+  width: 1px;
+  height: 3px;
+  background-color: var(--season-gold-dark);
+}
+
+/* The lantern itself: round, red, banded in gold. */
+.lny-row__lantern::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 23px;
+  width: 10px;
+  height: 9px;
+  border-radius: 50%;
+  border-block: 1.5px solid var(--season-gold);
+  background-color: var(--season-red);
+  box-shadow: 0 0 5px 1px color-mix(in srgb, var(--season-red) 45%, transparent);
+}
+
+@keyframes lny-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(6deg);
+  }
+  70% {
+    transform: rotate(-6deg);
+  }
+}
+
+/* Every drawn lantern ----------------------------------------------------- */
+
+.lny-lantern {
+  transform-origin: 0 0;
+  animation: lny-sway 3s ease-in-out calc(var(--i, 0) * 0.5s) 3 both;
+}
+
+.lny-lantern__cord {
+  fill: none;
+  stroke: var(--season-gold-dark);
+  stroke-width: 1;
+}
+
+.lny-lantern__cap {
+  fill: var(--season-gold);
+}
+
+.lny-lantern__body {
+  fill: var(--season-red);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--season-red) 45%, transparent));
+}
+
+.lny-lantern__rib {
+  fill: none;
+  stroke: var(--season-red-dark);
+  stroke-width: 1;
+}
+
+.lny-lantern__tassel {
+  fill: var(--season-gold);
+  stroke: var(--season-gold);
+  stroke-width: 1;
+}
+
+/* A branch, lanterns, an envelope and coins at the foot of the sidebar ---- */
+
+.lny-court {
+  overflow: visible;
+}
+
+.lny-branch {
+  fill: none;
+  stroke: var(--season-branch);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+[data-theme='dark'] .lny-branch {
+  stroke: #8a5a44;
+}
+
+.lny-blossom {
+  fill: var(--season-blossom);
+}
+
+.lny-blossom__heart {
+  fill: var(--season-gold);
+}
+
+.lny-envelope {
+  fill: var(--season-red);
+}
+
+.lny-envelope__flap {
+  fill: var(--season-red-dark);
+}
+
+.lny-envelope__seal {
+  fill: var(--season-gold);
+}
+
+.lny-coins circle {
+  fill: var(--season-gold);
+  stroke: var(--season-gold-dark);
+  stroke-width: 1;
+}
+
+.lny-coins__hole {
+  fill: var(--season-gold-dark);
+}
+
+/* The wishes, beside the greeting on Home --------------------------------- */
+
+.lny-greeting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-width: 0;
+}
+
+.lny-greeting__lantern {
+  flex: none;
+  height: 100%;
+  overflow: visible;
+}
+
+.lny-greeting__words {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brand);
+  font-family: var(--season-script);
+  font-size: clamp(1.5rem, 2.1vw, 2.3rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-theme='dark'] .lny-greeting__words {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--season-gold) 40%, transparent);
+}
+
+/* A lantern on the logo, an envelope on empty pages ----------------------- */
+
+.lny-mark {
+  overflow: visible;
+  transform-origin: 50% 0;
+  animation: lny-sway 2.6s ease-in-out 2 both;
+  /* A thin rim in the page colour, so it stands apart from the logo tile. */
+  filter: drop-shadow(0 0 0.6px var(--surface)) drop-shadow(0 0 0.6px var(--surface));
+}
+
+.lny-mark__cord {
+  fill: none;
+  stroke: #b8862a;
+  stroke-width: 1;
+}
+
+.lny-mark__cap,
+.lny-mark__tassel {
+  fill: #e9b949;
+}
+
+.lny-mark__body {
+  fill: #d7261e;
+}
+
+.lny-mark__rib {
+  fill: none;
+  stroke: #8e130e;
+  stroke-width: 0.8;
+}
+
+.lny-mini {
+  overflow: visible;
+}

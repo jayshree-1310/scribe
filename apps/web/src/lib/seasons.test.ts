@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  BIRTHDAY_SEASON,
   SEASONS,
   SEASON_PREVIEW_KEY,
+  addSeasonTold,
   birthdayGreeting,
   birthdayIn,
   birthdayName,
@@ -13,9 +15,11 @@ import {
   nextSeason,
   offeredRun,
   parseSeasonPick,
+  parseSeasonTold,
   readSeasonPreview,
   resolveSeason,
   runKey,
+  seasonToTell,
   seasonsOffered,
   type CalendarSeason,
   type SeasonChoices,
@@ -94,10 +98,75 @@ describe('nextSeason', () => {
     expect(next && ymd(next.run.start)).toEqual([2026, 12, 20])
   })
 
-  it("finds next year's Christmas once New Year is over", () => {
+  it('finds Lunar New Year once New Year is over', () => {
     const next = nextSeason(on(2027, 1, 3))
+    expect(next?.season.id).toBe('lunarnewyear')
+    expect(next && ymd(next.run.start)).toEqual([2027, 2, 3])
+  })
+
+  it("finds next year's Christmas once Diwali is over", () => {
+    const next = nextSeason(on(2027, 11, 2))
     expect(next?.season.id).toBe('christmas')
     expect(next && ymd(next.run.start)).toEqual([2027, 12, 20])
+  })
+})
+
+describe('the other festivals', () => {
+  it('offers Halloween from 25 October through 1 November', () => {
+    expect(offered(on(2026, 10, 24))).toEqual([])
+    expect(offered(on(2026, 10, 25))).toEqual(['halloween'])
+    expect(offered(on(2026, 11, 1))).toEqual(['halloween'])
+    expect(offered(on(2026, 11, 2))).not.toContain('halloween')
+  })
+
+  it('offers Diwali from four days before Lakshmi Puja through Bhai Dooj', () => {
+    // 2026: 8 November.
+    expect(offered(on(2026, 11, 3))).toEqual([])
+    expect(offered(on(2026, 11, 4))).toEqual(['diwali'])
+    expect(offered(on(2026, 11, 10))).toEqual(['diwali'])
+    expect(offered(on(2026, 11, 11))).toEqual([])
+  })
+
+  it('offers Halloween and Diwali together when they meet', () => {
+    // 2027: Diwali on 29 October, offered 25 to 31 October.
+    expect(offered(on(2027, 10, 26))).toEqual(['diwali', 'halloween'])
+    expect(offered(on(2027, 11, 1))).toEqual(['halloween'])
+  })
+
+  it('offers Lunar New Year from three days before through the first week', () => {
+    // 2027: 6 February.
+    expect(offered(on(2027, 2, 2))).toEqual([])
+    expect(offered(on(2027, 2, 3))).toEqual(['lunarnewyear'])
+    expect(offered(on(2027, 2, 12))).toEqual(['lunarnewyear'])
+    expect(offered(on(2027, 2, 13))).toEqual([])
+  })
+
+  it('offers Eid around Eid al-Fitr, named by its Hijri year', () => {
+    // 2027: 9 March, 1 Shawwal 1448.
+    expect(offered(on(2027, 3, 6))).toEqual([])
+    expect(offered(on(2027, 3, 7))).toEqual(['eid'])
+    expect(offered(on(2027, 3, 11))).toEqual(['eid'])
+    expect(offered(on(2027, 3, 12))).toEqual([])
+    const run = offeredRun(on(2027, 3, 9), 'eid')
+    expect(run && runKey({ id: 'eid' }, run)).toBe('eid:1448')
+  })
+
+  it('gives each of the two Eids in 2033 its own name', () => {
+    const eid = SEASONS.find((season) => season.id === 'eid')!
+    expect(eid.runs(2033).map((run) => runKey(eid, run))).toEqual(['eid:1454', 'eid:1455'])
+  })
+
+  it('keeps every Diwali and Lunar New Year inside its usual weeks', () => {
+    for (const year of [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]) {
+      for (const id of ['diwali', 'lunarnewyear']) {
+        const season = SEASONS.find((entry) => entry.id === id)!
+        const [run] = season.runs(year)
+        const [month, date] = [run.peak.getMonth() + 1, run.peak.getDate()]
+        const doy = month * 100 + date
+        if (id === 'diwali') expect(doy >= 1015 && doy <= 1115, `${id} ${year}`).toBe(true)
+        else expect(doy >= 121 && doy <= 220, `${id} ${year}`).toBe(true)
+      }
+    }
   })
 })
 
@@ -108,6 +177,15 @@ describe('the calendar', () => {
     const nextYear = new Date().getFullYear() + 1
     for (const season of SEASONS) {
       expect(season.runs(nextYear), season.id).not.toHaveLength(0)
+    }
+  })
+
+  it('names every run of a season differently', () => {
+    for (const season of SEASONS) {
+      const keys = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035].flatMap((year) =>
+        season.runs(year).map((run) => runKey(season, run)),
+      )
+      expect(new Set(keys).size, season.id).toBe(keys.length)
     }
   })
 
@@ -171,6 +249,10 @@ describe('a picked season, as stored', () => {
     const pick: SeasonPick = { id: 'christmas', run: 'christmas:2026', since: '2026-12-21' }
     expect(formatSeasonPick(pick)).toBe('christmas:2026|2026-12-21')
     expect(parseSeasonPick(formatSeasonPick(pick))).toEqual(pick)
+  })
+
+  it('reads a season named by another calendar year', () => {
+    expect(parseSeasonPick('eid:1448|2027-03-08')).toEqual({ id: 'eid', run: 'eid:1448', since: '2027-03-08' })
   })
 
   it('ignores the old format, a birthday and anything else', () => {
@@ -279,6 +361,56 @@ describe('resolveSeason', () => {
     expect(shown(on(2026, 12, 21), { preview: 'newyear', pick: christmas })).toBe(
       'newyear (preview)',
     )
+  })
+})
+
+describe('the notice when a theme is ready', () => {
+  const christmasRun = offeredRun(on(2026, 12, 21), 'christmas')!
+  const christmas = { season: SEASONS.find((season) => season.id === 'christmas')!, run: christmasRun }
+  const newYear = {
+    season: SEASONS.find((season) => season.id === 'newyear')!,
+    run: offeredRun(on(2026, 12, 25), 'newyear')!,
+  }
+  const birthdayRun = birthdayRunOn(on(2027, 3, 5), { month: 3, day: 10 })!
+  const birthday = { season: BIRTHDAY_SEASON, run: birthdayRun }
+  const tell = (...args: Parameters<typeof seasonToTell>) => seasonToTell(...args)?.season.id ?? null
+
+  it('tells of a festival on offer, once per run', () => {
+    expect(tell([christmas], null, [])).toBe('christmas')
+    expect(tell([christmas], null, ['christmas:2026'])).toBeNull()
+    expect(tell([christmas], null, ['christmas:2025'])).toBe('christmas')
+  })
+
+  it('says nothing of a festival already on', () => {
+    expect(tell([christmas], { season: christmas.season, source: 'picked' }, [])).toBeNull()
+  })
+
+  it('tells of the next festival once the first is answered', () => {
+    expect(tell([christmas, newYear], null, [])).toBe('christmas')
+    expect(tell([christmas, newYear], null, ['christmas:2026'])).toBe('newyear')
+    expect(tell([christmas, newYear], { season: christmas.season, source: 'picked' }, [])).toBe(
+      'newyear',
+    )
+  })
+
+  it('tells of the birthday theme only while it is on', () => {
+    expect(tell([birthday], { season: BIRTHDAY_SEASON, source: 'birthday' }, [])).toBe('birthday')
+    expect(tell([birthday], null, [])).toBeNull()
+    expect(tell([birthday], { season: BIRTHDAY_SEASON, source: 'birthday' }, ['birthday:2027'])).toBeNull()
+  })
+
+  it('says nothing during a preview', () => {
+    expect(tell([christmas], { season: newYear.season, source: 'preview' }, [])).toBeNull()
+  })
+
+  it('keeps what it has told, newest last, and only so many', () => {
+    expect(parseSeasonTold('christmas:2026 eid:1448 junk')).toEqual(['christmas:2026', 'eid:1448'])
+    expect(parseSeasonTold(null)).toEqual([])
+    expect(addSeasonTold(['a:2026', 'b:2026'], 'a:2026')).toEqual(['b:2026', 'a:2026'])
+    const many = Array.from({ length: 20 }, (_, index) => `x:${2000 + index}`)
+    const kept = many.reduce<string[]>((told, key) => addSeasonTold(told, key), [])
+    expect(kept).toHaveLength(16)
+    expect(kept.at(-1)).toBe('x:2019')
   })
 })
 

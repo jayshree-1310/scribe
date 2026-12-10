@@ -128,3 +128,58 @@
 [data-season-paused] .season-mark * {
   animation-play-state: paused !important;
 }
+
+/* The notice when a theme is ready (`SeasonNotice.tsx`), under the top bar.
+   Built like the email banner, in the brand's soft tint. */
+.season-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--brand-border);
+  background-color: var(--brand-soft);
+  color: var(--text);
+}
+
+.season-notice__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--brand);
+}
+
+.season-notice__text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.season-notice__text strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.season-notice__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+@media (max-width: 47.99rem) {
+  .season-notice {
+    flex-wrap: wrap;
+    padding-inline: var(--space-4);
+  }
+
+  .season-notice__text {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .season-notice__actions {
+    order: 2;
+    margin-left: auto;
+  }
+}

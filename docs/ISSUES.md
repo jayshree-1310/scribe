@@ -184,30 +184,15 @@ the reader's colour theme while it runs. Section 3 of
 themselves. A seasonal theme is offered in Settings only around its dates,
 the reader decides whether to use it, and a notice says when one is ready.
 The one theme that still comes on by itself is the reader's own birthday.
-I-76 and I-78 were done on 2026-12-09 (see [Done](#done)); the notice is
-still to do.
+I-76 and I-78 were done on 2026-12-09, and the notice (I-77) and the other
+festivals (I-72) on 2026-12-10 (see [Done](#done)).
 
-- **I-77** · **A notice when a theme becomes available.**
-  - *Should be:* the first time the reader opens Scribe on or after a
-    theme's first day, a notice says so, for example "The Christmas theme is
-    here, until 26 December", with **Try it** (which applies it) and **Not
-    now**. It shows once per run per browser, whichever button is pressed,
-    and not at all if that theme is already on. It never shows in the reader
-    or the editor (`decoratesPath`); it waits for the next page in the app's
-    frame. The birthday theme (done, I-78) is already on when its notice shows, so
-    it gets its own wording: "Happy birthday week! Scribe dressed up for
-    you", with **Change** (which opens Settings → Appearance).
-  - *Where:* toasts (`lib/toast.ts`, `components/ui/ToastProvider.tsx`)
-    have no button and only success and error tones, so either they gain an
-    optional action or the notice is a small banner like
-    `components/layout/VerifyEmailBanner.tsx`. Remember what has been shown
-    under a new key, such as `scribe:season-told`, holding `runKey`s.
-  - *Not the notification bell:* the calendar runs in the browser on the
-    reader's local date and works signed out. A bell entry would need a new
-    `NotificationType` and a daily server job for each timezone, all for
-    something that is only decoration.
-- **I-72** · Christmas and New Year are the only seasons. Halloween, Diwali,
-  Lunar New Year and Eid are still to come.
+- **I-82** · **Eid al-Adha.** The Eid theme follows Eid al-Fitr only. Eid
+  al-Adha (about ten weeks later) would be a second run of the same season,
+  but a season's runs are named by year (`runKey`: `eid:1448`, the Hijri
+  year), and both Eids fall in the same Hijri year. Either a second season
+  (`eidadha`) sharing `Eid.tsx` and the palette, or run names that can tell
+  two runs in one year apart.
 - **I-73** · No seasonal shelf on Discover ("Cosy winter reads" and so on),
   and so no shelf link in the season's popover.
 - **I-74** · No admin switch to turn a season on or off without a deploy
@@ -537,6 +522,8 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-77 | A notice when a seasonal theme is ready. The first time the reader opens Scribe while a festival is offered, a banner under the top bar says "The Diwali theme is here, until 10 November", with **Try it** (puts it on) and **Not now**. During the birthday week, when the theme is already on, it says "Happy birthday week! Scribe dressed up for you", with **Change** (Settings → Appearance) and **Keep it**. Once per run per browser, whichever button is pressed: answered runs are kept as `runKey`s in `scribe:season-told`, and a festival the reader picks in Settings counts as answered. It waits until answered, on every page in the app's frame, never in the reader, the editor, moderation or admin (`decoratesPath`), and never during a `?season=` preview. When two festivals overlap (25 and 26 December), the one ending sooner is told first, then the other. Built like the email banner (`components/seasons/SeasonNotice.tsx`, mounted in `AppShell`); which run to tell is `seasonToTell` in `lib/seasons.ts`. | 2026-12-10 |
+| I-72 | Halloween, Diwali, Lunar New Year and Eid, the rest of the calendar. Halloween (25 October to 1 November): purple and pumpkin, a moon over a hill of headstones, bats crossing now and then, pennants and a ghost that drifts along the top bar every few minutes, jack-o'-lanterns and a ghost in the sidebar, a pumpkin on the logo, a cobweb with its spider on empty pages. Diwali (four days before Lakshmi Puja to Bhai Dooj): saffron and gold, sky lanterns rising behind the page, rangoli in the corners, diyas glowing along the top bar, a marigold garland, rangoli and lit diyas in the sidebar, a diya on the logo. Lunar New Year (three days before to six after): lacquer red and gold, gold clouds, plum blossom petals falling, lanterns swaying along the top bar, a blossoming branch with lanterns, a red envelope and gold coins in the sidebar, a lantern on the logo. Eid (Eid al-Fitr, two days either side): emerald and gold, twinkling stars and a crescent moon, stars and crescents along the top bar, a crescent with three lanterns in the sidebar, "Eid Mubarak" on Home. Each has its own light and dark palette, checked at WCAG AA by `themes.test.ts`. Diwali, Lunar New Year and Eid move each year, so their dates are tables in `lib/seasons.ts` running to 2035; the test that fails a year before a table runs out now has something to check. Eid runs are named by Hijri year (`eid:1448`), because in 2033 Eid al-Fitr falls twice (2 January and 23 December); `SeasonRun.year` carries it. Eid al-Adha is not included (I-82). | 2026-12-10 |
 | I-78 | A birthday theme. Settings → Account has a Birthday card (month and day, optional, with Remove), saved with the profile through `PATCH /api/account/me` into two new nullable columns on `auth.UserPreference` (`birthMonth`, `birthDay`; migration `20261209T0902_birthday`). It comes back only on the owner's `GET /api/account/me`, never on a public profile; 29 February is accepted. From seven days before the birthday through the day itself the theme comes on by itself on every device the reader is signed in on: magenta on blush in light, a berry night in dark (both WCAG AA in `themes.test.ts`), faint balloons drifting up behind the page, little balloons along the top bar, a cake with lit candles and a bunch of balloons in the sidebar, a party hat on the logo, a cake on empty pages, and on Home "Your birthday is coming up", then "Happy birthday, {name}" with confetti that falls once on the day. Picking another colour ends it for that year (`scribe:birthday-skip`), and it can be picked back from the Colour picker during the week; a festival picked during the week wins, one picked before gives way. 29 February falls on 28 February in other years. Signed-out visitors never see it. The art is `components/seasons/Birthday.tsx`; `AuthProvider` now wraps `ThemeProvider` so the theme can read the birthday. | 2026-12-09 |
 | I-76 | Seasonal themes are the reader's choice. Nothing comes on by itself any more, except the birthday theme (I-78). The Colour picker lists a festival only while it is offered: Christmas from 20 to 26 December, New Year from 25 December to 2 January (both on the 25th and 26th), each tagged "Until 26 December" and so on. A picked festival lasts until its last day, then the reader's own colour comes back; picking a colour ends it sooner. When none is offered, a line under the picker names the next one. The "Seasonal themes on their dates" switch is gone, and in the logo's popover "Turn off seasonal themes" became "Back to {your colour}". The pick is stored as `christmas:2026\|2026-12-21` (the run and the day picked) in `scribe:season-pick`, so it cannot carry into next year; the old `scribe:seasons` and `scribe:season-skip` keys are cleared once. `scribe:season-now` always carries the last day, so the inline script in `index.html` never paints a season past it. `?season=` previews still work on any date. In `lib/seasons.ts`: `seasonsOffered`, `offeredRun`, and a `resolveSeason` without `enabled`, `skip` or the `calendar` source. | 2026-12-09 |
 | I-72 (part) | New Year, the second season, and Christmas redone. Christmas is now crimson on deep burgundy in dark (warm reds on blush in light), with snow falling behind the page over snowy hills and pines, lights along the top bar, a snowman with presents at the foot of the sidebar, a snowed-in cottage and "Merry Christmas" beside the greeting on Home, and Santa hats on the logo, the reading streak and the chat button. New Year (31 December to 2 January) is champagne gold on midnight navy, with fireworks, falling gold confetti, a city skyline, a gold star garland, a glowing "Happy New Year!" on Home and "Cheers to 2027" in the sidebar. The sidebar and the current page's pill take each season's colours (`--sidebar-bg`, `--nav-active-*`). Snow, fireworks and confetti stop in a hidden tab and are left out with reduced motion. The art is `components/seasons/Christmas.tsx` and `NewYear.tsx`; the slots are in `AppShell`, `Sidebar` and `HomePage`. The inline script in `index.html` paints a season the reader picked (or one the calendar put on) before React, from `scribe:season-now`. | 2026-12-07 |

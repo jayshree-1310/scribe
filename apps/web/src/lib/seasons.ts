@@ -19,7 +19,15 @@
  * happens for them. Everyone sees the same calendar.
  */
 
-export const SEASON_IDS = ['christmas', 'newyear', 'birthday'] as const
+export const SEASON_IDS = [
+  'halloween',
+  'diwali',
+  'christmas',
+  'newyear',
+  'lunarnewyear',
+  'eid',
+  'birthday',
+] as const
 export type SeasonId = (typeof SEASON_IDS)[number]
 
 export interface Season {
@@ -45,6 +53,12 @@ export interface SeasonRun {
   start: Date
   peak: Date
   end: Date
+  /**
+   * The year that names the run in `runKey`, when the peak's year cannot:
+   * Eid follows the Hijri year, and in 2033 it falls twice (2 January and
+   * 23 December), so it is named `eid:1454` and `eid:1455`.
+   */
+  year?: number
 }
 
 /** Local midnight on a calendar day. `month` is 1-12. */
@@ -64,8 +78,108 @@ function fixed(month: number, date: number, before: number, after: number) {
   }
 }
 
-/** The festivals. */
+/**
+ * A festival whose date moves, from a table of main days (`2027-10-29`),
+ * offered from `before` days ahead to `after` days after. Each entry may name
+ * its run's year (see `SeasonRun.year`).
+ */
+function listed(dates: readonly (string | readonly [string, number])[], before: number, after: number) {
+  return (year: number): SeasonRun[] =>
+    dates.flatMap((entry) => {
+      const [date, named] = typeof entry === 'string' ? [entry, undefined] : entry
+      const [y, m, d] = date.split('-').map(Number)
+      if (y !== year) return []
+      const peak = day(y, m, d)
+      const run: SeasonRun = { start: addDays(peak, -before), peak, end: addDays(peak, after) }
+      return named ? [{ ...run, year: named }] : [run]
+    })
+}
+
+/*
+ * The festivals whose date moves, from published calendars. They can differ
+ * by a day from place to place (Diwali by the panchang followed, Eid by the
+ * sighting of the moon), which the few days around each one cover. The test
+ * "has dates for every season next year" fails a year before a table runs
+ * out, so it gets extended rather than silently stopping.
+ */
+
+/** Diwali: the day of Lakshmi Puja. */
+const DIWALI = [
+  '2026-11-08',
+  '2027-10-29',
+  '2028-10-17',
+  '2029-11-05',
+  '2030-10-26',
+  '2031-11-14',
+  '2032-11-02',
+  '2033-10-22',
+  '2034-11-10',
+  '2035-10-30',
+] as const
+
+/** Lunar New Year: the first day of the first lunar month. */
+const LUNAR_NEW_YEAR = [
+  '2026-02-17',
+  '2027-02-06',
+  '2028-01-26',
+  '2029-02-13',
+  '2030-02-03',
+  '2031-01-23',
+  '2032-02-11',
+  '2033-01-31',
+  '2034-02-19',
+  '2035-02-08',
+] as const
+
+/** Eid al-Fitr (1 Shawwal), expected dates, with the Hijri year of each. */
+const EID_AL_FITR = [
+  ['2026-03-20', 1447],
+  ['2027-03-09', 1448],
+  ['2028-02-27', 1449],
+  ['2029-02-14', 1450],
+  ['2030-02-04', 1451],
+  ['2031-01-24', 1452],
+  ['2032-01-14', 1453],
+  ['2033-01-02', 1454],
+  ['2033-12-23', 1455],
+  ['2034-12-12', 1456],
+  ['2035-12-01', 1457],
+] as const
+
+/** The festivals, in the order they come in a year. */
 export const SEASONS: readonly CalendarSeason[] = [
+  {
+    id: 'lunarnewyear',
+    name: 'Lunar New Year',
+    greeting: 'Happy Lunar New Year from Scribe',
+    themeColor: '#b01c17',
+    // Three days before through the first week of the new year.
+    runs: listed(LUNAR_NEW_YEAR, 3, 6),
+  },
+  {
+    id: 'eid',
+    name: 'Eid',
+    greeting: 'Eid Mubarak from Scribe',
+    themeColor: '#0b6b4f',
+    // From the last days of Ramadan through the three days of Eid.
+    runs: listed(EID_AL_FITR, 2, 2),
+  },
+  {
+    id: 'halloween',
+    name: 'Halloween',
+    greeting: 'Happy Halloween from Scribe',
+    themeColor: '#5b2a86',
+    // 25 October through 1 November.
+    runs: fixed(10, 31, 6, 1),
+  },
+  {
+    id: 'diwali',
+    name: 'Diwali',
+    greeting: 'Happy Diwali from Scribe',
+    themeColor: '#a84a00',
+    // Dhanteras, a couple of days before, through Bhai Dooj.
+    runs: listed(DIWALI, 4, 2),
+  },
   {
     id: 'christmas',
     name: 'Christmas',
@@ -144,9 +258,9 @@ export function nextSeason(
   return upcoming[0] ?? null
 }
 
-/** Names one run of one season: `christmas:2026`, `birthday:2027`. */
+/** Names one run of one season: `christmas:2026`, `birthday:2027`, `eid:1448`. */
 export function runKey(season: Pick<Season, 'id'>, run: SeasonRun): string {
-  return `${season.id}:${run.peak.getFullYear()}`
+  return `${season.id}:${run.year ?? run.peak.getFullYear()}`
 }
 
 /** The next local midnight after `now`, when the season may change. */
@@ -368,6 +482,60 @@ export function resolveSeason(
     return { season: findSeason(pick.id)!, source: 'picked', run: picked }
   }
   if (birthdayOn) return { season: BIRTHDAY_SEASON, source: 'birthday', run: birthdayOn }
+  return null
+}
+
+/* The notice when a theme is ready ------------------------------------------ */
+
+/**
+ * The runs the reader has been told about (`runKey`s, space-separated), so
+ * each theme's notice shows once per run per browser, whichever button they
+ * press. A run the reader picks in Settings counts as told.
+ */
+export const SEASON_TOLD_KEY = 'scribe:season-told'
+
+/** How many told runs are kept; older ones have long ended. */
+const TOLD_KEPT = 16
+
+export function parseSeasonTold(value: string | null): string[] {
+  return (value ?? '').split(' ').filter((key) => /^[a-z]+:\d{4}$/.test(key))
+}
+
+export function readSeasonTold(): string[] {
+  try {
+    return parseSeasonTold(localStorage.getItem(SEASON_TOLD_KEY))
+  } catch {
+    return []
+  }
+}
+
+/** `told` with `key` added at the end, keeping only the most recent few. */
+export function addSeasonTold(told: readonly string[], key: string): string[] {
+  return [...told.filter((entry) => entry !== key), key].slice(-TOLD_KEPT)
+}
+
+/**
+ * The theme to tell the reader about now, if any: the first offered run they
+ * have not been told about. A festival already showing needs no notice. The
+ * birthday theme is different, since it comes on by itself: its notice is
+ * the one that says so, and shows only while it is on. Nothing during a
+ * `?season=` preview.
+ */
+export function seasonToTell(
+  offered: readonly { season: Season; run: SeasonRun }[],
+  shown: Pick<ShownSeason, 'season' | 'source'> | null,
+  told: readonly string[],
+): { season: Season; run: SeasonRun } | null {
+  if (shown?.source === 'preview') return null
+  for (const entry of offered) {
+    if (told.includes(runKey(entry.season, entry.run))) continue
+    if (entry.season.id === BIRTHDAY_SEASON.id) {
+      if (shown?.source === 'birthday') return entry
+      continue
+    }
+    if (shown?.season.id === entry.season.id) continue
+    return entry
+  }
   return null
 }
 

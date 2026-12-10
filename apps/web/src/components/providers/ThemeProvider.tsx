@@ -9,8 +9,11 @@ import {
   RETIRED_SEASON_KEYS,
   SEASON_PICK_KEY,
   SEASON_SHOWN_KEY,
+  SEASON_TOLD_KEY,
+  addSeasonTold,
   birthdayRunOn,
   clearSeasonPreview,
+  findSeason,
   formatSeasonPick,
   localDateKey,
   nextMidnight,
@@ -19,10 +22,14 @@ import {
   readBirthdaySkip,
   readSeasonPick,
   readSeasonPreview,
+  readSeasonTold,
   resolveSeason,
   runKey,
+  seasonToTell,
   seasonsOffered,
+  type Season,
   type SeasonId,
+  type SeasonRun,
 } from '../../lib/seasons'
 import {
   ACCENT_STORAGE_KEY,
@@ -165,6 +172,29 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       ?.setAttribute('content', season?.themeColor ?? findAccent(accent)?.themeColor ?? '')
   }, [season, accent])
 
+  /* The notice when a theme is ready ------------------------------------ */
+
+  const [seasonTold, setSeasonTold] = useState(readSeasonTold)
+
+  const markTold = useCallback((told: { season: Season; run: SeasonRun }) => {
+    const key = runKey(told.season, told.run)
+    setSeasonTold((current) => {
+      if (current.includes(key)) return current
+      const next = addSeasonTold(current, key)
+      store(SEASON_TOLD_KEY, next.join(' '))
+      return next
+    })
+  }, [])
+
+  const seasonNotice = useMemo(
+    () => seasonToTell(offeredSeasons, showing, seasonTold),
+    [offeredSeasons, showing, seasonTold],
+  )
+
+  const dismissSeasonNotice = useCallback(() => {
+    if (seasonNotice) markTold(seasonNotice)
+  }, [seasonNotice, markTold])
+
   const setAccent = useCallback(
     (next: Accent) => {
       store(ACCENT_STORAGE_KEY, next)
@@ -174,6 +204,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       // next year's still comes on by itself.
       const skipping = birthdayRun ? runKey(BIRTHDAY_SEASON, birthdayRun) : birthdaySkip
       if (skipping !== birthdaySkip) store(BIRTHDAY_SKIP_KEY, skipping)
+      // A festival the reader picked and then left needs no notice after.
+      if (season && seasonSource === 'picked' && seasonRun) markTold({ season, run: seasonRun })
       // The layout effects above stamp the attributes inside the flush, so
       // the cross-fade captures the new colours as its end state.
       fade(() => {
@@ -183,7 +215,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setAccentState(next)
       })
     },
-    [birthdayRun, birthdaySkip],
+    [birthdayRun, birthdaySkip, season, seasonSource, seasonRun, markTold],
   )
 
   const pickSeason = useCallback(
@@ -209,12 +241,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         since: localDateKey(now),
       }
       store(SEASON_PICK_KEY, formatSeasonPick(pick))
+      // Picked, in Settings or from the notice: nothing more to tell.
+      const festival = findSeason(id)
+      if (festival) markTold({ season: festival, run })
       fade(() => {
         setPreview(null)
         setSeasonPick(pick)
       })
     },
-    [now, birthdayRun],
+    [now, birthdayRun, markTold],
   )
 
   const value = useMemo(
@@ -231,6 +266,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       offeredSeasons,
       upcomingSeason,
       pickSeason,
+      seasonNotice,
+      dismissSeasonNotice,
     }),
     [
       preference,
@@ -245,6 +282,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       offeredSeasons,
       upcomingSeason,
       pickSeason,
+      seasonNotice,
+      dismissSeasonNotice,
     ],
   )
 

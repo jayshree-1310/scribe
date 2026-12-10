@@ -1,0 +1,418 @@
+/* ==========================================================================
+   Halloween decorations (loaded with `Halloween.tsx`, only while it is on)
+
+   Everything moves with `transform` and `opacity`. The bats and the drifting
+   ghost are not drawn at all with reduced motion; every other animation's
+   last frame is its resting state, so the reduced-motion rule in
+   `index.css` (each animation cut to 1ms, once) leaves the lanterns lit and
+   the pennants hanging still.
+   ========================================================================== */
+
+/* Behind the page: a moon, a hill of headstones, and bats ----------------- */
+
+.hw-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(55% 35% at 50% 100%, var(--season-glow), transparent 70%);
+}
+
+.hw-moon {
+  position: absolute;
+  top: 18%;
+  right: 5%;
+  width: 6rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: var(--season-moon);
+  box-shadow: 0 0 60px 18px color-mix(in srgb, var(--season-moon) 40%, transparent);
+  opacity: 0.45;
+}
+
+[data-theme='dark'] .hw-moon {
+  opacity: 0.32;
+}
+
+.hw-hill {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 7rem;
+  fill: var(--season-hill);
+}
+
+.hw-graves {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: min(26rem, 60%);
+  height: auto;
+  overflow: visible;
+}
+
+.hw-graves__stone {
+  fill: var(--season-hill);
+  stroke: color-mix(in srgb, var(--season-hill) 70%, var(--text) 30%);
+  stroke-width: 1;
+  opacity: 0.9;
+}
+
+.hw-graves__tree {
+  fill: none;
+  stroke: color-mix(in srgb, var(--season-hill) 60%, var(--text) 40%);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.hw-graves__pumpkin ellipse {
+  fill: var(--season-pumpkin);
+  opacity: 0.55;
+}
+
+.hw-graves__face {
+  fill: var(--season-candle);
+}
+
+.hw-bats {
+  position: absolute;
+  inset: 0;
+}
+
+.hw-bat {
+  position: absolute;
+  top: var(--y);
+  left: 0;
+  width: var(--size);
+  aspect-ratio: 2 / 1;
+  opacity: 0;
+  animation: hw-cross var(--duration) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+.hw-bat > svg {
+  display: block;
+  transform-origin: 50% 40%;
+  animation: hw-flap 0.32s ease-in-out infinite alternate;
+}
+
+.hw-bat__body {
+  fill: var(--season-bat);
+}
+
+/* Across the window in the first third of the cycle, then out of sight. */
+@keyframes hw-cross {
+  0% {
+    opacity: 0;
+    transform: translate3d(-3rem, 0, 0);
+  }
+  2% {
+    opacity: 0.55;
+  }
+  15% {
+    transform: translate3d(calc(50vw - 1.5rem), -1.5rem, 0);
+  }
+  30% {
+    opacity: 0.55;
+    transform: translate3d(calc(100vw + 1rem), 0.5rem, 0);
+  }
+  31%,
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(100vw + 1rem), 0.5rem, 0);
+  }
+}
+
+@keyframes hw-flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+/* Pennants along the top bar, and a ghost drifting by --------------------- */
+
+.hw-pennants {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.hw-pennants__wire {
+  position: absolute;
+  inset: 0;
+  background-color: var(--border-strong);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M0 2Q16 6 32 2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")
+    0 0 / 32px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M0 2Q16 6 32 2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")
+    0 0 / 32px 14px repeat-x;
+}
+
+.hw-pennant {
+  position: relative;
+  flex: none;
+  width: 32px;
+  color: var(--season-pumpkin);
+  transform-origin: 16px 3px;
+  animation: hw-swing 1.6s ease-in-out var(--swing-delay, 0s) 3 both;
+}
+
+.hw-pennant:nth-child(3n + 3) {
+  color: var(--season-purple);
+  --swing-delay: 0.25s;
+}
+
+.hw-pennant:nth-child(3n + 4) {
+  color: var(--season-candle);
+  --swing-delay: 0.5s;
+}
+
+/* A small triangle hanging from the lowest point of the wire. */
+.hw-pennant::after {
+  content: '';
+  position: absolute;
+  top: 3.5px;
+  left: 11px;
+  width: 10px;
+  height: 10px;
+  background-color: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+@keyframes hw-swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(9deg);
+  }
+  70% {
+    transform: rotate(-9deg);
+  }
+}
+
+.hw-drifter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 14px;
+  opacity: 0;
+  /* Crosses for half a minute, then not again for two. */
+  animation: hw-drift 150s linear 5s infinite;
+  will-change: transform, opacity;
+}
+
+.hw-drifter > svg {
+  display: block;
+  animation: hw-bob 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes hw-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+  }
+  1% {
+    opacity: 0.9;
+  }
+  21% {
+    opacity: 0.9;
+    transform: translate3d(100vw, 0, 0);
+  }
+  22%,
+  100% {
+    opacity: 0;
+    transform: translate3d(100vw, 0, 0);
+  }
+}
+
+@keyframes hw-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+.hw-ghost {
+  overflow: visible;
+}
+
+.hw-ghost__body {
+  fill: var(--season-ghost);
+  stroke: var(--season-ghost-line);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.hw-ghost__eye {
+  fill: #2a1838;
+}
+
+/* Jack-o'-lanterns and a ghost at the foot of the sidebar ----------------- */
+
+.hw-patch {
+  overflow: visible;
+}
+
+.hw-patch__tree {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hw-patch__ground {
+  fill: var(--season-hill);
+}
+
+.hw-patch__vine {
+  fill: none;
+  stroke: var(--season-stem);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.hw-patch__bat {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hw-flap 0.3s ease-in-out 8 alternate both;
+}
+
+.hw-patch__ghost {
+  animation: hw-float 2.4s ease-in-out 4 alternate both;
+}
+
+@keyframes hw-float {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.hw-pumpkin__body {
+  fill: var(--season-pumpkin);
+  stroke: var(--season-pumpkin-dark);
+  stroke-width: 0.8;
+}
+
+.hw-pumpkin__body--front {
+  filter: brightness(1.06);
+}
+
+.hw-pumpkin__stem {
+  fill: var(--season-stem);
+}
+
+.hw-pumpkin__face {
+  fill: var(--season-candle);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--season-candle) 70%, transparent));
+  animation: hw-flicker 0.9s ease-in-out calc(var(--i, 0) * 0.3s) 7 alternate both;
+}
+
+@keyframes hw-flicker {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The wishes, beside the greeting on Home --------------------------------- */
+
+.hw-greeting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-width: 0;
+}
+
+.hw-greeting__pumpkin {
+  flex: none;
+  height: 80%;
+  overflow: visible;
+}
+
+.hw-greeting__words {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--brand);
+  font-family: var(--season-script);
+  font-size: clamp(1.6rem, 2.3vw, 2.5rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-theme='dark'] .hw-greeting__words {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--season-pumpkin) 45%, transparent);
+}
+
+/* A pumpkin on the logo, a cobweb on empty pages -------------------------- */
+
+.hw-mark {
+  overflow: visible;
+  /* A thin rim in the page colour, so it stands apart from the logo tile. */
+  filter: drop-shadow(0 0 0.6px var(--surface)) drop-shadow(0 0 0.6px var(--surface));
+}
+
+.hw-mark .hw-pumpkin__body {
+  fill: #f07f1a;
+  stroke: #a3410a;
+}
+
+.hw-mark .hw-pumpkin__stem {
+  fill: #4f6b2e;
+}
+
+.hw-pumpkin__crease {
+  fill: none;
+  stroke: #b8520c;
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+
+.hw-web {
+  overflow: visible;
+}
+
+.hw-web__thread {
+  fill: none;
+  stroke: var(--season-web);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+.hw-web__body {
+  fill: var(--season-bat);
+}
+
+.hw-web__legs {
+  fill: none;
+  stroke: var(--season-bat);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.hw-web__spider {
+  animation: hw-dangle 2.2s ease-in-out 3 alternate both;
+}
+
+@keyframes hw-dangle {
+  from {
+    transform: translateY(-5px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

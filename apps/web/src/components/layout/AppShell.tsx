@@ -14,6 +14,7 @@ import { TopBar } from './TopBar'
 import { VerifyEmailBanner } from './VerifyEmailBanner'
 import { OfflineBanner } from '../offline/OfflineBanner'
 import { SeasonDecorProvider, SeasonSlot } from '../seasons/SeasonDecor'
+import { SeasonNotice } from '../seasons/SeasonNotice'
 import { ADMIN_NAV, AUTHOR_NAV, READER_NAV } from './nav-config'
 import './layout.css'
 
@@ -111,6 +112,7 @@ export function AppShell({ children, variant = 'reader', width = 'default' }: Ap
           <TopBar onOpenNav={() => setDrawerOpen(true)} />
           <OfflineBanner />
           <VerifyEmailBanner />
+          <SeasonNotice />
           {/* Deliberately not keyed on the path. This element persists across
               navigations — see `ShellLayout` — so CSS `page-in` runs on first
               load only; `usePageTransition` replays it on each new page
