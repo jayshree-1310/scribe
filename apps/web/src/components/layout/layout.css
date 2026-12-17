@@ -292,12 +292,42 @@ a.logo:hover .logo__mark {
   border-radius: var(--radius-full);
   background-color: var(--surface);
   color: var(--text-muted);
-  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    max-width var(--dur-slow) var(--ease);
 }
 
+/* Widens while in use, as far as the bar has room for (it is `flex: 1`, so
+   the buttons beside it are never pushed off). */
 .topbar__search:focus-within {
+  max-width: 44rem;
   border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
+/* Phone-only controls: the icon that opens the box, the x that folds it. */
+.topbar__search-toggle,
+.topbar__search-close {
+  display: none;
+}
+
+.topbar__search-close {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-right: calc(var(--space-2) * -1);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-muted);
+}
+
+.topbar__search-close:hover {
+  background-color: var(--surface-hover);
+  color: var(--text);
 }
 
 .topbar__search input {
@@ -510,8 +540,44 @@ a.logo:hover .logo__mark {
     padding: var(--space-2) var(--space-4);
   }
 
+  /* Folded to an icon; opens over the whole bar, growing out from the
+     icon's side. `visibility` keeps the folded box out of the tab order and
+     the tour, and flips only after the fold has finished. */
   .topbar__search {
+    position: absolute;
+    inset: var(--space-2) var(--space-4);
+    z-index: 2;
     max-width: none;
+    visibility: hidden;
+    opacity: 0;
+    clip-path: inset(-4px -4px -4px calc(100% - 2.5rem) round var(--radius-full));
+    transition:
+      clip-path var(--dur-slow) var(--ease),
+      opacity var(--dur) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease),
+      visibility 0s linear var(--dur-slow);
+  }
+
+  .topbar__search:focus-within {
+    max-width: none;
+  }
+
+  .topbar__search.is-open {
+    visibility: visible;
+    opacity: 1;
+    clip-path: inset(-4px round var(--radius-full));
+    transition:
+      clip-path var(--dur-slow) var(--ease),
+      opacity var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease),
+      visibility 0s;
+  }
+
+  .topbar__search-toggle,
+  .topbar__search-close {
+    display: inline-flex;
   }
 }
 

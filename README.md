@@ -172,6 +172,12 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - **Colour themes** — Violet, Forest, Ocean or Amber, each recolouring the
   whole page (Forest gives a green page, Ocean a blue one), in light and dark
   alike, picked in Settings → Appearance
+- **Light and dark** — switching wipes the new theme across the page in a
+  circle from the button you pressed
+- **Liquid heart** — liking a chapter fills its heart like a glass, with a
+  splash; comment hearts fill and pop
+- **Search** — widens while you type on desktop; on phones it folds into an
+  icon and opens across the top bar
 - **Seasonal themes** — Lunar New Year, Eid, Halloween, Diwali, Christmas and
   New Year, each offered in the same picker only for a few days around its
   date, and on only if you pick one; it lasts until its last day. A banner

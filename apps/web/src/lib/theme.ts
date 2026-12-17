@@ -13,6 +13,7 @@
 
 import { createContext, useContext } from 'react'
 import type { Season, SeasonId, SeasonRun, SeasonSource } from './seasons'
+import type { WipeOrigin } from './motion'
 
 export const THEME_STORAGE_KEY = 'scribe:theme'
 
@@ -59,9 +60,10 @@ export type ResolvedTheme = 'light' | 'dark'
 export interface ThemeContextValue {
   preference: ThemePreference
   resolved: ResolvedTheme
-  setPreference: (preference: ThemePreference) => void
+  /** With an `origin`, the change wipes out from it rather than fading. */
+  setPreference: (preference: ThemePreference, origin?: WipeOrigin) => void
   /** Flips between light and dark, leaving `system` behind. */
-  toggle: () => void
+  toggle: (origin?: WipeOrigin) => void
   /** The reader's colour theme. A seasonal theme shows instead while it's on. */
   accent: Accent
   /**

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { useAuth } from "../../lib/auth";
 import { useTheme } from "../../lib/theme";
+import { wipeOriginOf } from "../../lib/motion";
 import { Button, ButtonLink } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Logo } from "./Logo";
@@ -35,7 +36,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                   ? "Switch to light theme"
                   : "Switch to dark theme"
               }
-              onClick={toggle}
+              onClick={(event) => toggle(wipeOriginOf(event.currentTarget))}
               startIcon={
                 <Icon
                   name={resolved === "dark" ? "sun" : "moon"}

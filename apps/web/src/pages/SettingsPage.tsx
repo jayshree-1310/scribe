@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
+import { wipeOriginOf } from '../lib/motion'
 import { useToast } from '../lib/toast'
 import { ApiError } from '../lib/api-client'
 import {
@@ -1122,7 +1123,7 @@ export function SettingsPage() {
                     key={value}
                     type="button"
                     className={cn('theme-option', preference === value && 'is-active')}
-                    onClick={() => setPreference(value)}
+                    onClick={(event) => setPreference(value, wipeOriginOf(event.currentTarget))}
                     aria-pressed={preference === value}
                   >
                     <span className={`theme-option__preview theme-option__preview--${value}`} aria-hidden="true">

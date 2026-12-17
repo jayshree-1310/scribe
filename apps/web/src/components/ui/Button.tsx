@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '../../lib/cn'
 import { Spinner } from './Spinner'
@@ -21,7 +21,7 @@ interface CommonProps {
 }
 
 type ButtonProps = CommonProps &
-  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | keyof CommonProps>
+  Omit<ComponentPropsWithRef<'button'>, 'className' | keyof CommonProps>
 
 function classesFor({
   variant = 'secondary',

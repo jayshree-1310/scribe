@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { transitionTheme } from '../../lib/motion'
+import { transitionTheme, type WipeOrigin } from '../../lib/motion'
 import { useAuth } from '../../lib/auth'
 import {
   BIRTHDAY_SEASON,
@@ -76,8 +76,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = resolved
   }, [resolved])
 
-  const setPreference = useCallback((next: ThemePreference) => {
-    changeTheme(next === 'system' ? systemTheme() : next, () => setPreferenceState(next))
+  const setPreference = useCallback((next: ThemePreference, origin?: WipeOrigin) => {
+    changeTheme(next === 'system' ? systemTheme() : next, () => setPreferenceState(next), origin)
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {
@@ -85,9 +85,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const toggle = useCallback(() => {
-    setPreference(resolved === 'dark' ? 'light' : 'dark')
-  }, [resolved, setPreference])
+  const toggle = useCallback(
+    (origin?: WipeOrigin) => {
+      setPreference(resolved === 'dark' ? 'light' : 'dark', origin)
+    },
+    [resolved, setPreference],
+  )
 
   /* Colour theme -------------------------------------------------------- */
 
@@ -314,8 +317,11 @@ function fade(update: () => void) {
  * reads the theme -- the stylesheet and components like the charts -- lands in
  * the same frame the fade captures as its end state. The effect above stamps
  * the same value again afterwards, harmlessly.
+ *
+ * With an `origin` (a control the reader pressed) the change is a circular
+ * wipe out of it instead; the OS flipping on its own has none, and fades.
  */
-function changeTheme(nextResolved: ResolvedTheme, update: () => void) {
+function changeTheme(nextResolved: ResolvedTheme, update: () => void, origin?: WipeOrigin) {
   const root = document.documentElement
   if (root.dataset.theme === nextResolved) {
     update()
@@ -325,5 +331,5 @@ function changeTheme(nextResolved: ResolvedTheme, update: () => void) {
   transitionTheme(() => {
     flushSync(update)
     root.dataset.theme = nextResolved
-  })
+  }, origin)
 }

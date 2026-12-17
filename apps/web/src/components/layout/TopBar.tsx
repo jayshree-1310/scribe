@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../lib/auth'
 import { useTheme } from '../../lib/theme'
+import { wipeOriginOf } from '../../lib/motion'
 import { useTour } from '../../lib/tour'
+import { cn } from '../../lib/cn'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { DropdownMenu, MenuItem, MenuSeparator } from '../ui/DropdownMenu'
@@ -24,6 +27,14 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
   const { startTour } = useTour()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  /**
+   * Phones only: the search box folds into an icon so the bar has room for
+   * the logo and the buttons, and opens across the whole bar when tapped.
+   * From 48rem up the box is always there and this stays false.
+   */
+  const [searchOpen, setSearchOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const searchToggleRef = useRef<HTMLButtonElement>(null)
 
   const user = session?.user
 
@@ -31,6 +42,22 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
     event.preventDefault()
     const term = query.trim()
     navigate(term ? `/discover?q=${encodeURIComponent(term)}` : '/discover')
+    if (searchOpen) {
+      setSearchOpen(false)
+      inputRef.current?.blur()
+    }
+  }
+
+  function openSearch() {
+    // Flushed so the box is visible before `focus()`, inside the same tap:
+    // iOS only raises the keyboard for a focus the gesture itself made.
+    flushSync(() => setSearchOpen(true))
+    inputRef.current?.focus()
+  }
+
+  function closeSearch() {
+    setSearchOpen(false)
+    searchToggleRef.current?.focus()
   }
 
   return (
@@ -56,7 +83,26 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
 
       {title ? <h1 className="topbar__title">{title}</h1> : null}
 
-      <form className="topbar__search" role="search" onSubmit={onSearch} data-tour="search">
+      <form
+        id="topbar-search"
+        className={cn('topbar__search', searchOpen && 'is-open')}
+        role="search"
+        onSubmit={onSearch}
+        data-tour="search"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && searchOpen) {
+            event.preventDefault()
+            closeSearch()
+          }
+        }}
+        onBlur={(event) => {
+          // Tapping away from an empty box folds it back up; one with words
+          // in it stays open, so they are not lost to a stray tap.
+          if (!searchOpen || query.trim()) return
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+          setSearchOpen(false)
+        }}
+      >
         <label className="visually-hidden" htmlFor="global-search">
           Search stories, authors and clubs
         </label>
@@ -66,11 +112,32 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
           type="search"
           placeholder="Search stories, authors, clubs…"
           value={query}
+          ref={inputRef}
           onChange={(event) => setQuery(event.target.value)}
         />
+        <button
+          type="button"
+          className="topbar__search-close"
+          aria-label="Close search"
+          onClick={closeSearch}
+        >
+          <Icon name="close" size="1.05rem" />
+        </button>
       </form>
 
       <div className="topbar__actions">
+        <Button
+          ref={searchToggleRef}
+          className="topbar__search-toggle"
+          variant="ghost"
+          iconOnly
+          aria-label="Search"
+          aria-expanded={searchOpen}
+          aria-controls="topbar-search"
+          data-tour="search"
+          onClick={openSearch}
+          startIcon={<Icon name="search" size="1.15rem" />}
+        />
         <Tooltip
           placement="bottom"
           label={resolved === 'dark' ? 'Switch to light' : 'Switch to dark'}
@@ -79,7 +146,7 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
             variant="ghost"
             iconOnly
             aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            onClick={toggle}
+            onClick={(event) => toggle(wipeOriginOf(event.currentTarget))}
             startIcon={<Icon name={resolved === 'dark' ? 'sun' : 'moon'} size="1.15rem" />}
           />
         </Tooltip>

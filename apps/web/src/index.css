@@ -78,6 +78,7 @@
   --dur: 180ms;
   --dur-slow: 280ms;
   --dur-theme: 360ms;
+  --dur-wipe: 620ms;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -359,6 +360,18 @@ hr {
   animation-timing-function: var(--ease);
 }
 
+/* The light/dark switch: the new page is drawn whole over the old one and a
+   growing circle clip (animated from lib/motion.ts) reveals it. */
+.theme-wiping::view-transition-old(root),
+.theme-wiping::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-wiping::view-transition-new(root) {
+  z-index: 1;
+}
+
 .theme-fading,
 .theme-fading *,
 .theme-fading *::before,
@@ -378,6 +391,7 @@ hr {
     --dur: 1ms;
     --dur-slow: 1ms;
     --dur-theme: 1ms;
+    --dur-wipe: 1ms;
   }
 
   html {

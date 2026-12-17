@@ -57,6 +57,168 @@
   transition: transform var(--dur-fast) var(--ease);
 }
 
+/* The liquid heart (LiquidHeart.tsx) ------------------------------------
+ *
+ * The liquid is a wavy shape clipped to the heart, moved up and down by
+ * `.lheart__level`, in the SVG's 24-unit box (CSS px on SVG elements are
+ * those units). At 15 it sits below the heart; at -3 its troughs clear the
+ * top of the lobes, so a full heart is solid.
+ */
+
+.lheart {
+  flex: none;
+  overflow: visible;
+}
+
+.lheart__level {
+  transform: translateY(15px);
+}
+
+.lheart.is-full .lheart__level {
+  transform: translateY(-3px);
+}
+
+.lheart__wave {
+  fill: currentColor;
+}
+
+/* A second, paler surface moving the other way, so it reads as liquid
+   with depth rather than a sliding stripe. */
+.lheart__wave--back {
+  opacity: 0.4;
+  transform: translate(3px, -1.2px);
+}
+
+/* Draining after an unlike: the button has already gone back to its plain
+   colour, but the liquid leaving is still the liked one. */
+.lheart.is-draining .lheart__wave {
+  fill: var(--brand);
+}
+
+.lheart.is-filling {
+  animation: lheart-pop 1050ms var(--ease-out);
+}
+
+.lheart.is-filling .lheart__level {
+  animation: lheart-fill 860ms cubic-bezier(0.45, 0.05, 0.4, 1);
+}
+
+.lheart.is-draining .lheart__level {
+  animation: lheart-drain 460ms cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.lheart.is-filling .lheart__wave,
+.lheart.is-draining .lheart__wave {
+  animation: lheart-wave 340ms linear 3;
+}
+
+.lheart.is-filling .lheart__wave--back,
+.lheart.is-draining .lheart__wave--back {
+  animation-name: lheart-wave-back;
+}
+
+.lheart__drop {
+  fill: currentColor;
+  opacity: 0;
+  animation: lheart-drop 560ms var(--ease-out) 760ms both;
+}
+
+@keyframes lheart-fill {
+  from {
+    transform: translateY(15px);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes lheart-drain {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(15px);
+  }
+}
+
+@keyframes lheart-wave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes lheart-wave-back {
+  from {
+    transform: translate(-3px, -1.2px);
+  }
+  to {
+    transform: translate(3px, -1.2px);
+  }
+}
+
+/* Squeezes a little as it fills, then bounces once it is full. */
+@keyframes lheart-pop {
+  0% {
+    transform: scale(1);
+  }
+  60% {
+    transform: scale(0.92);
+  }
+  77% {
+    transform: scale(1.22);
+  }
+  89% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Out from the brim, then falling as they fade. */
+@keyframes lheart-drop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) + 4px)) scale(0.4);
+  }
+}
+
+/* A comment's heart is text-sized: too small for a splash to read, so it
+   fills quickly and pops. */
+.like--inline .lheart.is-filling {
+  animation-duration: 520ms;
+}
+
+.like--inline .lheart.is-filling .lheart__level {
+  animation-duration: 380ms;
+}
+
+.like--inline .lheart__drops {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lheart,
+  .lheart * {
+    animation: none !important;
+  }
+
+  .lheart__drops {
+    display: none;
+  }
+}
+
 /* Pill — the chapter footer ---------------------------------------------- */
 
 .like--pill {

@@ -5,6 +5,7 @@ import { useToast } from '../../lib/toast'
 import * as engagement from '../../data/engagement-api'
 import type { LikeSummary } from '../../types/engagement'
 import { Icon } from '../ui/Icon'
+import { LiquidHeart, type HeartMotion } from './LiquidHeart'
 import './engagement.css'
 
 /**
@@ -89,6 +90,19 @@ export function LikeButton({
     [serverKey],
   )
   const [pending, setPending] = useState(false)
+  /**
+   * What the heart last showed happening, and a counter so pressing again
+   * re-mounts it and plays the motion afresh. Only presses move it; a fresh
+   * server read just shows the heart empty or full.
+   */
+  const [motion, setMotion] = useState<{ kind: HeartMotion; run: number }>({
+    kind: null,
+    run: 0,
+  })
+  const playMotion = useCallback(
+    (kind: HeartMotion) => setMotion((current) => ({ kind, run: current.run + 1 })),
+    [],
+  )
 
   const count = override?.count ?? likeCount
   const liked = override?.liked ?? likedByMe
@@ -100,6 +114,7 @@ export function LikeButton({
     const previous = { count, liked }
 
     setOverride({ count: Math.max(0, count + (next ? 1 : -1)), liked: next })
+    playMotion(next ? 'fill' : 'drain')
     setPending(true)
 
     try {
@@ -115,6 +130,9 @@ export function LikeButton({
       setOverride(summary)
     } catch (cause) {
       setOverride(previous)
+      // A like that did not take drains away again; an unlike that did not
+      // take just comes back full, with nothing to celebrate.
+      playMotion(next ? 'drain' : null)
       showToast({
         tone: 'error',
         message:
@@ -125,7 +143,7 @@ export function LikeButton({
     } finally {
       setPending(false)
     }
-  }, [count, liked, noun, pending, setOverride, showToast, subject, subjectId])
+  }, [count, liked, noun, pending, playMotion, setOverride, showToast, subject, subjectId])
 
   if (readOnly) {
     return (
@@ -150,7 +168,12 @@ export function LikeButton({
       aria-label={liked ? `Remove your like from ${noun}` : `Like ${noun}`}
       onClick={onClick}
     >
-      <Icon name={liked ? 'heart-filled' : 'heart'} size="1em" />
+      <LiquidHeart
+        key={motion.run}
+        full={liked}
+        motion={motion.kind}
+        size={variant === 'pill' ? '1.25em' : '1em'}
+      />
       <span className="like__count">{formatCount(count)}</span>
     </button>
   )
