@@ -52,7 +52,7 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { HttpError } from "../../lib/http-error.js";
+import { HttpError, upstreamDetailOf } from "../../lib/http-error.js";
 import { logger } from "../../lib/logger.js";
 import { db } from "../../prisma/db.js";
 import { assertStoryOwned } from "../authoring.js";
@@ -485,15 +485,35 @@ export async function extractChapter(
   // Sequential for the reason generation's alternatives are: on a local model
   // concurrent calls are the same calls queued, with more memory.
   for (const [index, text] of sections.entries()) {
-    const { value, usage } = await aiProvider().completeStructured(
-      chapterFactsSchema,
-      extractionRequest(
-        chapter,
-        { text, section: index + 1, sections: sections.length },
-        names,
-        signal,
-      ),
+    const request = extractionRequest(
+      chapter,
+      { text, section: index + 1, sections: sections.length },
+      names,
+      signal,
     );
+    // TEMPORARY (I-1): remove once the production 502 is understood.
+    let result;
+    try {
+      result = await aiProvider().completeStructured(chapterFactsSchema, request);
+    } catch (error) {
+      logger.error(
+        {
+          i1: true,
+          chapterId: chapter.id,
+          section: index + 1,
+          sections: sections.length,
+          sectionChars: text.length,
+          promptChars:
+            request.system.length +
+            request.messages.reduce((n, m) => n + String(m.content).length, 0),
+          maxTokens: request.maxTokens,
+          upstream: upstreamDetailOf(error),
+        },
+        "I-1 bible extraction call failed",
+      );
+      throw error;
+    }
+    const { value, usage } = result;
 
     offered.push(...value.facts);
     tokensUsed += usage.inputTokens + usage.outputTokens;
