@@ -28,6 +28,7 @@ const TYPE_ICONS: Record<NotificationType, IconName> = {
   CONTENT_HIDDEN: 'eye-off',
   REPORT_RESOLVED: 'shield',
   BETA_FEEDBACK: 'lock',
+  BETA_REPLY: 'lock',
   LIST_ADDITION: 'list',
   LIST_FOLLOW: 'list',
   STORY_ADDED_TO_LIST: 'list',
@@ -78,6 +79,10 @@ function describe(notification: Notification): string {
       // The chapter is the excerpt underneath; the feedback itself is private
       // and is read on the story's beta page.
       return `${who} left beta feedback on ${notification.title}`
+    case 'BETA_REPLY':
+      // To the beta reader; the chapter is the excerpt underneath and the
+      // reply itself is read in the reader's feedback sheet.
+      return `${who} replied to your feedback on ${notification.title}`
     case 'LIST_ADDITION':
       // The story is the excerpt underneath. Coalesced server-side: one per
       // list until it is read, however many were added.

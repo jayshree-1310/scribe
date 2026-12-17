@@ -228,7 +228,7 @@ retired on 2026-12-03, once everything in them had landed or moved to
   countdown and are notified when it goes live
 - Attach images, audio and video to a chapter
 - **Beta readers** — share a private invite link to a story, see feedback
-  grouped by chapter, and remove a reader at any time
+  grouped by chapter, reply to a note, and remove a reader at any time
 - A studio dashboard and an analytics view on real traffic: views, chapter
   reads, distinct readers, a per-day series over 7, 30 or 90 days, and the
   most highlighted passages (counts only, never who)
@@ -1226,6 +1226,8 @@ GET    /api/beta/stories/:storyId/feedback     # the author's, grouped by chapte
 POST   /api/beta/feedback                      # a note, optionally on a passage
 PATCH  /api/beta/feedback/:id
 DELETE /api/beta/feedback/:id
+PUT    /api/beta/feedback/:id/reply            # the author's one reply; the reader is told once
+DELETE /api/beta/feedback/:id/reply
 ```
 
 ### Reading lists — `routes/reading-lists.ts`

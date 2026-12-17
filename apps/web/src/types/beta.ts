@@ -52,6 +52,9 @@ export interface BetaFeedback {
   body: string
   /** The passage it is about, as the chapter read when it was written. */
   quote: string | null
+  /** The author's reply, if they have written one. */
+  reply: string | null
+  repliedAt: string | null
   reader: BetaPerson
   /** Written by the caller, who may edit it. */
   mine: boolean

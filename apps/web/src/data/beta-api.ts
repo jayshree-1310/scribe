@@ -87,3 +87,21 @@ export async function updateFeedback(id: string, body: string): Promise<BetaFeed
 export async function deleteFeedback(id: string): Promise<void> {
   await request<void>(`/beta/feedback/${enc(id)}`, { method: 'DELETE' })
 }
+
+/** The story author's reply to one note. Writing it again replaces it. */
+export async function replyToFeedback(id: string, body: string): Promise<BetaFeedback> {
+  const { feedback } = await request<{ feedback: BetaFeedback }>(
+    `/beta/feedback/${enc(id)}/reply`,
+    { method: 'PUT', body: { body } },
+  )
+  return feedback
+}
+
+/** Takes the reply back; the note it answered stays. */
+export async function deleteReply(id: string): Promise<BetaFeedback> {
+  const { feedback } = await request<{ feedback: BetaFeedback }>(
+    `/beta/feedback/${enc(id)}/reply`,
+    { method: 'DELETE' },
+  )
+  return feedback
+}

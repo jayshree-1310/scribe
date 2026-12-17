@@ -18,12 +18,14 @@ import {
   createFeedback,
   createLink,
   deleteFeedback,
+  deleteReply,
   getOverview,
   joinBeta,
   leaveBeta,
   listFeedback,
   previewInvite,
   removeReader,
+  replyToFeedback,
   revokeLink,
   updateFeedback,
 } from "../services/beta.js";
@@ -183,6 +185,26 @@ router.patch("/feedback/:id", async (req, res, next) => {
     const { id } = parseOrThrow(feedbackParamSchema, req.params);
     const { body } = parseOrThrow(feedbackUpdateSchema, req.body);
     res.json({ feedback: await updateFeedback(requireUserId(res), id, body) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** The story author's reply to one note; see `replyToFeedback`. */
+router.put("/feedback/:id/reply", async (req, res, next) => {
+  try {
+    const { id } = parseOrThrow(feedbackParamSchema, req.params);
+    const { body } = parseOrThrow(feedbackUpdateSchema, req.body);
+    res.json({ feedback: await replyToFeedback(requireUserId(res), id, body) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/feedback/:id/reply", async (req, res, next) => {
+  try {
+    const { id } = parseOrThrow(feedbackParamSchema, req.params);
+    res.json({ feedback: await deleteReply(requireUserId(res), id) });
   } catch (error) {
     next(error);
   }

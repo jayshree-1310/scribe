@@ -8,6 +8,7 @@ import * as storiesApi from '../../data/stories-api'
 import * as betaApi from '../../data/beta-api'
 import {
   betaInviteUrl,
+  BETA_FEEDBACK_LIMIT,
   betaPersonName,
   type BetaFeedback,
   type BetaReaderSummary,
@@ -19,6 +20,7 @@ import { StatusBadge } from '../../components/ui/Chip'
 import { ConfirmDialog } from '../../components/ui/Dialog'
 import { Icon } from '../../components/ui/Icon'
 import { Skeleton } from '../../components/ui/Skeleton'
+import { TextField } from '../../components/ui/TextField'
 import { EmptyState, ErrorState } from '../../components/ui/States'
 import '../pages.css'
 import './author.css'
@@ -41,6 +43,114 @@ import './beta-readers.css'
 
 function messageFor(cause: unknown, fallback: string): string {
   return cause instanceof ApiError ? cause.message : fallback
+}
+
+/**
+ * The author's reply to one note: shown when there is one, offered when there
+ * is not. A thread of one, so it is a box under the note, not a conversation.
+ */
+function ReplyBox({
+  item,
+  onChanged,
+}: {
+  item: BetaFeedback
+  onChanged: () => void
+}) {
+  const { showToast } = useToast()
+  const [draft, setDraft] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    if (draft === null) return
+    setBusy(true)
+    setError(null)
+    try {
+      await betaApi.replyToFeedback(item.id, draft)
+      setDraft(null)
+      showToast({ message: item.reply ? 'Reply updated.' : 'Reply sent.' })
+      onChanged()
+    } catch (cause) {
+      setError(messageFor(cause, 'The reply could not be sent.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    setBusy(true)
+    setError(null)
+    try {
+      await betaApi.deleteReply(item.id)
+      showToast({ message: 'Reply removed.' })
+      onChanged()
+    } catch (cause) {
+      setError(messageFor(cause, 'The reply could not be removed.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (draft !== null) {
+    return (
+      <div className="beta__reply">
+        <TextField
+          multiline
+          rows={3}
+          label="Your reply"
+          hideLabel
+          placeholder={`Reply to ${betaPersonName(item.reader)}`}
+          value={draft}
+          maxLength={BETA_FEEDBACK_LIMIT}
+          error={error ?? undefined}
+          disabled={busy}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <div className="beta__reply-actions">
+          <Button
+            variant="primary"
+            size="sm"
+            loading={busy}
+            disabled={draft.trim() === ''}
+            onClick={() => void save()}
+          >
+            {item.reply ? 'Save reply' : 'Send reply'}
+          </Button>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDraft(null)}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (item.reply) {
+    return (
+      <div className="beta__reply">
+        <span className="beta__note">
+          Your reply{item.repliedAt ? ` · ${formatRelative(item.repliedAt)}` : ''}
+        </span>
+        <p className="beta__body">{item.reply}</p>
+        <div className="beta__reply-actions">
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDraft(item.reply)}>
+            Edit
+          </Button>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => void remove()}>
+            Remove
+          </Button>
+        </div>
+        {error ? <p className="beta__error">{error}</p> : null}
+      </div>
+    )
+  }
+
+  return (
+    <div className="beta__reply-actions">
+      <Button variant="ghost" size="sm" onClick={() => setDraft('')}>
+        Reply
+      </Button>
+    </div>
+  )
 }
 
 type Pending =
@@ -339,6 +449,7 @@ export function BetaReadersPage() {
                         <blockquote className="beta__quote">{item.quote.replace(/[*_]/g, '')}</blockquote>
                       ) : null}
                       <p className="beta__body">{item.body}</p>
+                      <ReplyBox item={item} onChanged={feedback.reload} />
                     </Card>
                   </li>
                 ))}

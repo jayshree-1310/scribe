@@ -87,6 +87,9 @@ enum NotificationType {
   /// A beta reader left feedback on the recipient's story. Addressed to the
   /// author only: the feedback itself is private to the two of them.
   BETA_FEEDBACK
+  /// The author of a story replied to the recipient's beta feedback. Addressed
+  /// to the beta reader who wrote it: the reply is private to the two of them.
+  BETA_REPLY
   /// A story was added to a public reading list the recipient follows.
   /// Coalesced per list: a follower who has not yet read the last one for a
   /// list is not told again, so a curator adding twenty stories in a sitting
@@ -1072,6 +1075,12 @@ namespace beta {
     userId    String
     body      String
     quote     String?
+    /// The author's one reply, if they have written it. A thread of one: a
+    /// reply to a note, not a conversation, so there is no table for it.
+    /// Cleared with the note when either is deleted, and kept as long as the
+    /// note is, even after the reader leaves.
+    reply     String?
+    repliedAt DateTime?
     createdAt DateTime @default(now())
     updatedAt DateTime @default(now())
 

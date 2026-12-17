@@ -187,6 +187,11 @@ const NOTIFICATION_SETTINGS: {
     description: 'When a beta reader you invited leaves feedback on a draft.',
   },
   {
+    type: 'BETA_REPLY',
+    label: 'Replies to your beta feedback',
+    description: 'When an author answers a note you left while beta reading.',
+  },
+  {
     type: 'LIST_FOLLOW',
     label: 'Followers of your lists',
     description: 'When somebody follows a reading list you made.',

@@ -26,6 +26,7 @@ export type NotificationType =
   | 'CONTENT_HIDDEN'
   | 'REPORT_RESOLVED'
   | 'BETA_FEEDBACK'
+  | 'BETA_REPLY'
   | 'LIST_ADDITION'
   | 'LIST_FOLLOW'
   | 'STORY_ADDED_TO_LIST'

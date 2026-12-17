@@ -176,10 +176,6 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 - **I-74** · No admin switch to turn a season on or off without a deploy
   (built the way `ai/switches.ts` is).
 
-### Beta readers
-
-- **I-7** · The author cannot reply to a beta reader's feedback.
-
 ### Paragraph comments
 
 - **I-8** · No notification to the other people commenting on the same
@@ -500,6 +496,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-7 | Authors can reply to a beta reader's note. On the Beta readers page each note has a *Reply* button; one reply per note, which the author can edit or remove. The reader gets one *BETA_REPLY* notification (first reply only, mutable in Settings) and sees *Author's reply* under their note in the feedback sheet. (`PUT`/`DELETE /api/beta/feedback/:id/reply`, migration `beta_reply`.) | 2026-12-17 |
 | I-75 | Changing your password no longer shows the current one. In Settings → Sign-in & security → Password, *Current password* is a plain password box with no eye button, and *I've forgotten it* sits directly under it. *New password* (with the strength meter), *Confirm new password* and a lone *Update password* follow. Sign-in, sign-up and the delete-account box keep their eye buttons. (`SettingsPage.tsx`, `security` panel.) | 2026-12-17 |
 | I-83 | Three touches of motion. **Dark mode wipe:** the light/dark switch (top bar, public header, Settings → Appearance) now grows the new theme out of the pressed button as a circle until it covers the page, using View Transitions with a `clip-path` animation on `::view-transition-new(root)` (`transitionTheme(update, origin)` in `lib/motion.ts`, `--dur-wipe`). Colour and season picks, and the OS flipping on its own, keep the cross-fade; browsers without View Transitions keep the colour ease; reduced motion stays instant. **Search expand:** on phones the top-bar search folds into an icon and opens across the whole bar (focused, with an x; Escape, the x, or tapping away from an empty box folds it; submitting folds it too). From 48rem up the box widens from 30rem to as much as 44rem while focused. The tour's `search` step points at the icon on phones. **Liquid heart:** pressing like fills the heart from the bottom with a moving two-tone wave, then it squeezes, bounces and splashes five droplets; unliking drains it, and a like the server refuses drains back. Full effect on the chapter footer's pill (heart now 1.25em), a quicker fill and pop with no splash on comment hearts. Uses the theme's accent through `currentColor` (`components/engagement/LiquidHeart.tsx`). `Button` now accepts a `ref`. | 2026-12-17 |
 | I-77 | A notice when a seasonal theme is ready. The first time the reader opens Scribe while a festival is offered, a banner under the top bar says "The Diwali theme is here, until 10 November", with **Try it** (puts it on) and **Not now**. During the birthday week, when the theme is already on, it says "Happy birthday week! Scribe dressed up for you", with **Change** (Settings → Appearance) and **Keep it**. Once per run per browser, whichever button is pressed: answered runs are kept as `runKey`s in `scribe:season-told`, and a festival the reader picks in Settings counts as answered. It waits until answered, on every page in the app's frame, never in the reader, the editor, moderation or admin (`decoratesPath`), and never during a `?season=` preview. When two festivals overlap (25 and 26 December), the one ending sooner is told first, then the other. Built like the email banner (`components/seasons/SeasonNotice.tsx`, mounted in `AppShell`); which run to tell is `seasonToTell` in `lib/seasons.ts`. | 2026-12-10 |

@@ -101,6 +101,9 @@ export interface BetaFeedback {
   body: string;
   /** The passage it is about, as the chapter read when it was written. */
   quote: string | null;
+  /** The author's reply, if they have written one. */
+  reply: string | null;
+  repliedAt: string | null;
   reader: BetaPerson;
   /** Written by the caller, who may edit it. */
   mine: boolean;
@@ -303,6 +306,8 @@ interface FeedbackRow {
   userId: string;
   body: string;
   quote: string | null;
+  reply: string | null;
+  repliedAt: unknown;
   createdAt: unknown;
   updatedAt: unknown;
 }
@@ -314,6 +319,8 @@ const FEEDBACK_FIELDS = [
   "userId",
   "body",
   "quote",
+  "reply",
+  "repliedAt",
   "createdAt",
   "updatedAt",
 ] as const;
@@ -348,6 +355,8 @@ async function hydrateFeedback(
           chapterPublished: chapter.publishedAt !== null && chapter.publishedAt !== undefined,
           body: row.body,
           quote: row.quote,
+          reply: row.reply,
+          repliedAt: row.repliedAt === null || row.repliedAt === undefined ? null : iso(row.repliedAt),
           reader,
           mine: row.userId === viewerId,
           createdAt: iso(row.createdAt),
@@ -515,4 +524,54 @@ export async function deleteFeedback(userId: string, id: string): Promise<void> 
   }
 
   await db.orm.beta.Feedback.where((feedback) => feedback.id.eq(id)).delete();
+}
+
+/* Replies ---------------------------------------------------------------- */
+
+/**
+ * The story author's reply to one note. One per note: writing it again
+ * replaces it. Only the author of the story may, and anybody else is told
+ * the feedback does not exist, as everywhere in this file.
+ *
+ * The reader is told only the first time: an author fixing a typo in a reply
+ * should not ring the reader's bell again. Guarded on suspension, like every
+ * write here that puts text in front of somebody else.
+ */
+export async function replyToFeedback(
+  userId: string,
+  id: string,
+  body: string,
+): Promise<BetaFeedback> {
+  const row = await feedbackRow(id);
+  await assertStoryOwned(userId, row.storyId);
+  await assertNotSuspended(userId);
+
+  const reply = normaliseBody(body);
+  const first = row.reply === null || row.reply === undefined;
+
+  await db.orm.beta.Feedback.where((feedback) => feedback.id.eq(id)).update({
+    reply,
+    repliedAt: Temporal.Now.instant(),
+  });
+
+  if (first) notify({ event: "beta-reply", actorId: userId, feedbackId: id });
+
+  const [feedback] = await hydrateFeedback([await feedbackRow(id)], userId);
+  if (!feedback) throw HttpError.notFound(FEEDBACK_NOT_FOUND);
+  return feedback;
+}
+
+/** Takes a reply back. The note it answered stays. */
+export async function deleteReply(userId: string, id: string): Promise<BetaFeedback> {
+  const row = await feedbackRow(id);
+  await assertStoryOwned(userId, row.storyId);
+
+  await db.orm.beta.Feedback.where((feedback) => feedback.id.eq(id)).update({
+    reply: null,
+    repliedAt: null,
+  });
+
+  const [feedback] = await hydrateFeedback([await feedbackRow(id)], userId);
+  if (!feedback) throw HttpError.notFound(FEEDBACK_NOT_FOUND);
+  return feedback;
 }

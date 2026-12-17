@@ -106,6 +106,7 @@ export const NOTIFICATION_TYPES = [
   "CONTENT_HIDDEN",
   "REPORT_RESOLVED",
   "BETA_FEEDBACK",
+  "BETA_REPLY",
   "LIST_ADDITION",
   "LIST_FOLLOW",
   "STORY_ADDED_TO_LIST",
@@ -226,6 +227,8 @@ export type NotificationEvent =
     }
   /** A beta reader left feedback on a story; see `services/beta.ts`. */
   | { event: "beta-feedback"; actorId: string; feedbackId: string }
+  /** The author replied to a beta reader's feedback; see `services/beta.ts`. */
+  | { event: "beta-reply"; actorId: string; feedbackId: string }
   /** A story was added to a reading list; see `services/reading-lists.ts`. */
   | { event: "list-addition"; actorId: string; entryId: string }
   /** Somebody followed a reading list; the actor is the new follower. */
@@ -321,6 +324,8 @@ async function fanOut(event: NotificationEvent): Promise<void> {
       );
     case "beta-feedback":
       return notifyBetaFeedback(event.feedbackId);
+    case "beta-reply":
+      return notifyBetaReply(event.feedbackId);
     case "list-addition":
       return notifyListAddition(event.entryId);
     case "list-follow":
@@ -552,6 +557,40 @@ async function notifyBetaFeedback(feedbackId: string): Promise<void> {
              SELECT 1 FROM "auth"."notificationMute" AS mute
               WHERE mute."userId" = story."authorId"
                 AND mute."type" = 'BETA_FEEDBACK'
+           )
+  `.affectedCount().build();
+
+  await db.runtime().query(plan);
+}
+
+/**
+ * An author's reply to beta feedback, to the reader who wrote the feedback.
+ *
+ * Names the chapter and not the reply, for the reason `notifyBetaFeedback`
+ * gives: the reply is private to the two of them and the author can delete it.
+ * The link opens the chapter in the reader, where the feedback sheet shows it.
+ */
+async function notifyBetaReply(feedbackId: string): Promise<void> {
+  const plan = db.raw.sql`
+    INSERT INTO "notifications"."notification"
+      ("id", "userId", "type", "actorId", "title", "excerpt", "href", "createdAt")
+    SELECT gen_random_uuid()::text,
+           feedback."userId",
+           'BETA_REPLY',
+           story."authorId",
+           story."title",
+           left('Chapter ' || chapter."chapterNumber" || ': ' || chapter."title", ${EXCERPT_LENGTH}),
+           '/read/' || story."slug" || '/' || chapter."chapterNumber",
+           now()
+      FROM "beta"."feedback" AS feedback
+      JOIN "content"."story" AS story ON story."id" = feedback."storyId"
+      JOIN "content"."chapter" AS chapter ON chapter."id" = feedback."chapterId"
+     WHERE feedback."id" = ${feedbackId}
+       AND story."authorId" <> feedback."userId"
+       AND NOT EXISTS (
+             SELECT 1 FROM "auth"."notificationMute" AS mute
+              WHERE mute."userId" = feedback."userId"
+                AND mute."type" = 'BETA_REPLY'
            )
   `.affectedCount().build();
 

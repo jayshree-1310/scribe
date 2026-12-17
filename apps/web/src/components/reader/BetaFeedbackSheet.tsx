@@ -187,6 +187,12 @@ export function BetaFeedbackSheet({
                   ) : (
                     <span className="highlights-sheet__note">{item.body}</span>
                   )}
+                  {item.reply ? (
+                    <span className="beta-sheet__reply">
+                      <strong>Author's reply</strong>
+                      {item.reply}
+                    </span>
+                  ) : null}
                   <span className="highlights-sheet__gone">
                     {formatRelative(item.createdAt)}
                     {editing?.id === item.id ? (

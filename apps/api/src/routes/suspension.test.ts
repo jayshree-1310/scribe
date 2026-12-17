@@ -54,6 +54,7 @@ const GUARDED = new Set([
   // Beta feedback is private, but it is text that reaches another person.
   "beta.ts POST /feedback",
   "beta.ts PATCH /feedback/:id",
+  "beta.ts PUT /feedback/:id/reply",
   // A reading list's name, description and notes are public text, and so is
   // the choice of what goes on it.
   "reading-lists.ts POST /",
@@ -139,6 +140,7 @@ const EXEMPT: Record<string, string> = Object.fromEntries(
       "beta.ts DELETE /stories/:storyId/link",
       "beta.ts DELETE /stories/:storyId/readers/:userId",
       "beta.ts DELETE /feedback/:id",
+      "beta.ts DELETE /feedback/:id/reply",
       "reading-lists.ts DELETE /:id",
       "reading-lists.ts DELETE /:id/entries/:storyId",
     ].map((route) => [route, "a draft nobody sees, an order, a pointer, or removing it"]),

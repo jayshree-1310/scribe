@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'c1dca4a4e7e4150abe10f871f5dbef66dfefa837ced434271d9fcae0e39878cc'>;
+  StorageHashBase<'9586e5020366ce183b5ec3bc799a6278876686b61cbd41933fd05bd697ba9d74'>;
 export type ExecutionHash =
   ExecutionHashBase<'ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a'>;
 export type ProfileHash =
@@ -460,6 +460,7 @@ export type FieldOutputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -511,6 +512,8 @@ export type FieldOutputTypes = {
       readonly userId: CodecTypes['pg/text@1']['output'];
       readonly body: CodecTypes['pg/text@1']['output'];
       readonly quote: CodecTypes['pg/text@1']['output'] | null;
+      readonly reply: CodecTypes['pg/text@1']['output'] | null;
+      readonly repliedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -836,6 +839,7 @@ export type FieldOutputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -1082,6 +1086,7 @@ export type FieldInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -1133,6 +1138,8 @@ export type FieldInputTypes = {
       readonly userId: CodecTypes['pg/text@1']['input'];
       readonly body: CodecTypes['pg/text@1']['input'];
       readonly quote: CodecTypes['pg/text@1']['input'] | null;
+      readonly reply: CodecTypes['pg/text@1']['input'] | null;
+      readonly repliedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -1458,6 +1465,7 @@ export type FieldInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -1704,6 +1712,7 @@ export type StorageColumnTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -1754,6 +1763,8 @@ export type StorageColumnTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly quote: CodecTypes['pg/text@1']['output'] | null;
+      readonly repliedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly reply: CodecTypes['pg/text@1']['output'] | null;
       readonly storyId: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
@@ -2097,6 +2108,7 @@ export type StorageColumnTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -2326,6 +2338,7 @@ export type StorageColumnInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -2376,6 +2389,8 @@ export type StorageColumnInputTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly quote: CodecTypes['pg/text@1']['input'] | null;
+      readonly repliedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly reply: CodecTypes['pg/text@1']['input'] | null;
       readonly storyId: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
@@ -2719,6 +2734,7 @@ export type StorageColumnInputTypes = {
         | 'CONTENT_HIDDEN'
         | 'REPORT_RESOLVED'
         | 'BETA_FEEDBACK'
+        | 'BETA_REPLY'
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
@@ -4594,6 +4610,16 @@ type ContractBase = Omit<
                 readonly quote: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly reply: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly repliedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
                   readonly nullable: true;
                 };
                 readonly createdAt: {
@@ -7566,6 +7592,7 @@ type ContractBase = Omit<
                 'CONTENT_HIDDEN',
                 'REPORT_RESOLVED',
                 'BETA_FEEDBACK',
+                'BETA_REPLY',
                 'LIST_ADDITION',
                 'LIST_FOLLOW',
                 'STORY_ADDED_TO_LIST',
@@ -9691,6 +9718,17 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly reply: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly repliedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -9748,6 +9786,8 @@ type ContractBase = Omit<
                 readonly userId: { readonly column: 'userId' };
                 readonly body: { readonly column: 'body' };
                 readonly quote: { readonly column: 'quote' };
+                readonly reply: { readonly column: 'reply' };
+                readonly repliedAt: { readonly column: 'repliedAt' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
@@ -12568,6 +12608,7 @@ type ContractBase = Omit<
               { readonly name: 'CONTENT_HIDDEN'; readonly value: 'CONTENT_HIDDEN' },
               { readonly name: 'REPORT_RESOLVED'; readonly value: 'REPORT_RESOLVED' },
               { readonly name: 'BETA_FEEDBACK'; readonly value: 'BETA_FEEDBACK' },
+              { readonly name: 'BETA_REPLY'; readonly value: 'BETA_REPLY' },
               { readonly name: 'LIST_ADDITION'; readonly value: 'LIST_ADDITION' },
               { readonly name: 'LIST_FOLLOW'; readonly value: 'LIST_FOLLOW' },
               { readonly name: 'STORY_ADDED_TO_LIST'; readonly value: 'STORY_ADDED_TO_LIST' },

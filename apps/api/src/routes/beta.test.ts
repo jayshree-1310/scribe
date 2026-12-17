@@ -354,6 +354,62 @@ describe.skipIf(!available)("beta readers", () => {
     expect(await listFeedback(draft.id, author)).toHaveLength(1);
   });
 
+  it("lets the author reply to a note, and tells the reader once", async () => {
+    const reply = (id: string, as: string, body: string) =>
+      api.request<{ feedback: BetaFeedback }>(`/api/beta/feedback/${id}/reply`, {
+        method: "PUT",
+        as,
+        body: { body },
+      });
+
+    // The reader who wrote it, and anyone else, cannot answer a note.
+    expect((await reply(readerNote.id, reader, "Thanks to me")).status).toBe(404);
+    expect((await reply(readerNote.id, stranger, "Hello")).status).toBe(404);
+    expect((await reply(readerNote.id, author, "   ")).status).toBe(400);
+
+    const first = await reply(readerNote.id, author, "Glad it landed. I will keep it.");
+    expect(first.status).toBe(200);
+    expect(first.body.feedback.reply).toBe("Glad it landed. I will keep it.");
+    expect(first.body.feedback.repliedAt).not.toBeNull();
+
+    // Editing the reply replaces it and does not ring the bell again.
+    const edited = await reply(readerNote.id, author, "Glad it landed. Keeping it.");
+    expect(edited.body.feedback.reply).toBe("Glad it landed. Keeping it.");
+
+    await api.settleBackgroundWrites();
+    const { db } = await import("../prisma/db.js");
+    const notes = await db.orm.notifications.Notification.select("actorId", "href", "excerpt")
+      .where((row) => row.userId.eq(reader))
+      .where((row) => row.type.eq("BETA_REPLY"))
+      .all();
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({
+      actorId: author,
+      href: `/read/${draft.slug}/1`,
+      excerpt: "Chapter 1: Chapter 1",
+    });
+
+    // The writer sees the reply on their own note; nobody else sees the note.
+    const mine = (await listFeedback(draft.slug, reader)).find((item) => item.id === readerNote.id);
+    expect(mine?.reply).toBe("Glad it landed. Keeping it.");
+
+    // Only the author may take it back, and the note stays.
+    const byWriter = await api.request(`/api/beta/feedback/${readerNote.id}/reply`, {
+      method: "DELETE",
+      as: reader,
+    });
+    expect(byWriter.status).toBe(404);
+
+    const removed = await api.request<{ feedback: BetaFeedback }>(
+      `/api/beta/feedback/${readerNote.id}/reply`,
+      { method: "DELETE", as: author },
+    );
+    expect(removed.status).toBe(200);
+    expect(removed.body.feedback.reply).toBeNull();
+    expect(removed.body.feedback.repliedAt).toBeNull();
+    expect(removed.body.feedback.body).toBe("This line hit very hard.");
+  });
+
   it("refuses feedback from a suspended reader", async () => {
     await api.setSuspended(second, true);
     const response = await feedback(second, { chapterId: draftChapter, body: "Still here" });
