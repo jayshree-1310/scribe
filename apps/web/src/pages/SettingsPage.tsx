@@ -996,17 +996,30 @@ export function SettingsPage() {
                 >
                   <form className="settings__form" onSubmit={onSubmitPassword} noValidate>
                     {hasPassword ? (
-                      <PasswordField
-                        label="Current password"
-                        autoComplete="current-password"
-                        value={currentPassword}
-                        error={errors['currentPassword']}
-                        disabled={savingPassword}
-                        onChange={(event) => {
-                          setCurrentPassword(event.target.value)
-                          clearError('currentPassword')
-                        }}
-                      />
+                      <>
+                        {/* Plain box, no eye button: this is only confirmed, never read back. */}
+                        <TextField
+                          label="Current password"
+                          type="password"
+                          autoComplete="current-password"
+                          value={currentPassword}
+                          error={errors['currentPassword']}
+                          disabled={savingPassword}
+                          onChange={(event) => {
+                            setCurrentPassword(event.target.value)
+                            clearError('currentPassword')
+                          }}
+                        />
+                        <div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => navigate('/forgot-password')}
+                          >
+                            I've forgotten it
+                          </Button>
+                        </div>
+                      </>
                     ) : null}
 
                     <PasswordField
@@ -1038,11 +1051,6 @@ export function SettingsPage() {
                       <Button variant="primary" type="submit" loading={savingPassword}>
                         {hasPassword ? 'Update password' : 'Set password'}
                       </Button>
-                      {hasPassword ? (
-                        <Button variant="ghost" onClick={() => navigate('/forgot-password')}>
-                          I've forgotten it
-                        </Button>
-                      ) : null}
                     </div>
                   </form>
                 </Panel>

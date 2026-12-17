@@ -49,28 +49,6 @@ mail on the `log` transport (see I-2).
     side (`services/ai/bible-facts.ts`).
 - **Needs:** access to the Render dashboard.
 
-### I-75 · Changing your password shows the current one, and "forgotten it" is in the wrong place — Low
-
-- **What happens:** in Settings → Sign-in & security → Password, the
-  *Current password* box has the same eye button as the new-password boxes,
-  so the old password can be shown in plain text on screen. There is no
-  reason to read back a password you are only confirming. The
-  *I've forgotten it* link sits beside *Update password* at the bottom of
-  the form, so someone who can't remember the current password fills in
-  everything before they find it.
-- **Should be:** *Current password* is a plain password box with no eye
-  button. *I've forgotten it* sits directly under that box, where you
-  notice it at the moment you can't remember. Below that, *New password*
-  (with the strength meter) and *Confirm new password* as now, and
-  *Update password* on its own at the bottom.
-- **Where:** `apps/web/src/pages/SettingsPage.tsx`, the `security` panel.
-  `PasswordField` (`components/ui/TextField.tsx`) always draws the eye
-  button, so it needs a way to leave it out, or the current-password box
-  uses a plain `TextField` with `type="password"`. Sign-in and sign-up keep
-  their eye buttons.
-- **Note:** the forgotten-password email is not delivered on production
-  until I-2 is done.
-
 ---
 
 ## 2. Production setup (no code)
@@ -522,6 +500,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-75 | Changing your password no longer shows the current one. In Settings → Sign-in & security → Password, *Current password* is a plain password box with no eye button, and *I've forgotten it* sits directly under it. *New password* (with the strength meter), *Confirm new password* and a lone *Update password* follow. Sign-in, sign-up and the delete-account box keep their eye buttons. (`SettingsPage.tsx`, `security` panel.) | 2026-12-17 |
 | I-83 | Three touches of motion. **Dark mode wipe:** the light/dark switch (top bar, public header, Settings → Appearance) now grows the new theme out of the pressed button as a circle until it covers the page, using View Transitions with a `clip-path` animation on `::view-transition-new(root)` (`transitionTheme(update, origin)` in `lib/motion.ts`, `--dur-wipe`). Colour and season picks, and the OS flipping on its own, keep the cross-fade; browsers without View Transitions keep the colour ease; reduced motion stays instant. **Search expand:** on phones the top-bar search folds into an icon and opens across the whole bar (focused, with an x; Escape, the x, or tapping away from an empty box folds it; submitting folds it too). From 48rem up the box widens from 30rem to as much as 44rem while focused. The tour's `search` step points at the icon on phones. **Liquid heart:** pressing like fills the heart from the bottom with a moving two-tone wave, then it squeezes, bounces and splashes five droplets; unliking drains it, and a like the server refuses drains back. Full effect on the chapter footer's pill (heart now 1.25em), a quicker fill and pop with no splash on comment hearts. Uses the theme's accent through `currentColor` (`components/engagement/LiquidHeart.tsx`). `Button` now accepts a `ref`. | 2026-12-17 |
 | I-77 | A notice when a seasonal theme is ready. The first time the reader opens Scribe while a festival is offered, a banner under the top bar says "The Diwali theme is here, until 10 November", with **Try it** (puts it on) and **Not now**. During the birthday week, when the theme is already on, it says "Happy birthday week! Scribe dressed up for you", with **Change** (Settings → Appearance) and **Keep it**. Once per run per browser, whichever button is pressed: answered runs are kept as `runKey`s in `scribe:season-told`, and a festival the reader picks in Settings counts as answered. It waits until answered, on every page in the app's frame, never in the reader, the editor, moderation or admin (`decoratesPath`), and never during a `?season=` preview. When two festivals overlap (25 and 26 December), the one ending sooner is told first, then the other. Built like the email banner (`components/seasons/SeasonNotice.tsx`, mounted in `AppShell`); which run to tell is `seasonToTell` in `lib/seasons.ts`. | 2026-12-10 |
 | I-72 | Halloween, Diwali, Lunar New Year and Eid, the rest of the calendar. Halloween (25 October to 1 November): purple and pumpkin, a moon over a hill of headstones, bats crossing now and then, pennants and a ghost that drifts along the top bar every few minutes, jack-o'-lanterns and a ghost in the sidebar, a pumpkin on the logo, a cobweb with its spider on empty pages. Diwali (four days before Lakshmi Puja to Bhai Dooj): saffron and gold, sky lanterns rising behind the page, rangoli in the corners, diyas glowing along the top bar, a marigold garland, rangoli and lit diyas in the sidebar, a diya on the logo. Lunar New Year (three days before to six after): lacquer red and gold, gold clouds, plum blossom petals falling, lanterns swaying along the top bar, a blossoming branch with lanterns, a red envelope and gold coins in the sidebar, a lantern on the logo. Eid (Eid al-Fitr, two days either side): emerald and gold, twinkling stars and a crescent moon, stars and crescents along the top bar, a crescent with three lanterns in the sidebar, "Eid Mubarak" on Home. Each has its own light and dark palette, checked at WCAG AA by `themes.test.ts`. Diwali, Lunar New Year and Eid move each year, so their dates are tables in `lib/seasons.ts` running to 2035; the test that fails a year before a table runs out now has something to check. Eid runs are named by Hijri year (`eid:1448`), because in 2033 Eid al-Fitr falls twice (2 January and 23 December); `SeasonRun.year` carries it. Eid al-Adha is not included (I-82). | 2026-12-10 |
