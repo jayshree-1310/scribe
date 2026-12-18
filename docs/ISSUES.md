@@ -176,9 +176,6 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 - **I-74** · No admin switch to turn a season on or off without a deploy
   (built the way `ai/switches.ts` is).
 
-### Paragraph comments
-
-
 ### Quote cards
 
 - **I-11** · The link on a card opens the chapter but does not scroll to the
