@@ -3,6 +3,8 @@ import { useAsync } from '../../hooks/useAsync'
 import { useObjectUrl } from '../../lib/object-url'
 import { useToast } from '../../lib/toast'
 import {
+  canCopyImage,
+  copyCardImage,
   QUOTE_CARD_STYLES,
   quoteCardAddress,
   quoteCardLink,
@@ -136,6 +138,18 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
     anchor.click()
   }
 
+  const copyable = useMemo(() => canCopyImage(), [])
+
+  async function copyImage() {
+    if (!blob) return
+    try {
+      await copyCardImage(blob)
+      showToast({ message: 'Image copied.' })
+    } catch {
+      showToast({ tone: 'error', message: 'We could not copy the image.' })
+    }
+  }
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(link)
@@ -162,6 +176,16 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
           >
             Copy link
           </Button>
+          {copyable ? (
+            <Button
+              variant="ghost"
+              disabled={!ready}
+              onClick={() => void copyImage()}
+              startIcon={<Icon name="image" size="1em" />}
+            >
+              Copy image
+            </Button>
+          ) : null}
           <Button
             variant={shareable ? 'secondary' : 'primary'}
             disabled={!ready}

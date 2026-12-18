@@ -157,7 +157,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
   jump back to any highlight from a list grouped by chapter
 - **Quote cards** — turn a highlight into a shareable image of the passage over
   the story's cover (never with your note on it); authors can switch this off
-  for their story; the link shared with a card opens the chapter at that
+  for their story; the image can be downloaded, shared or copied to the
+  clipboard, and the link shared with a card opens the chapter at that
   passage
 - **Paragraph comments** — a public thread beside any paragraph or heading, opened from a
   marker in the margin and read in a side panel next to the text; everyone already in a thread is

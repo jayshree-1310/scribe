@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   QUOTE_SIZES,
   cardParagraphs,
@@ -7,6 +7,8 @@ import {
   fitQuote,
   quoteCardAddress,
   LINK_PASSAGE_WORDS,
+  canCopyImage,
+  copyCardImage,
   quoteCardLink,
   wrapText,
 } from './quote-card'
@@ -149,5 +151,46 @@ describe('quoteCardLink', () => {
     const long = Array.from({ length: 100 }, (_, i) => `w${i}`).join(' ')
     const cut = new URL(quoteCardLink('https://scribe.example', 's', 1, long))
     expect(cut.searchParams.get('quote')?.split(' ')).toHaveLength(LINK_PASSAGE_WORDS)
+  })
+})
+
+describe('copying the card', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is offered only where the browser can put a PNG on the clipboard', () => {
+    vi.stubGlobal('ClipboardItem', undefined)
+    expect(canCopyImage()).toBe(false)
+
+    class Item {
+      static supports: (type: string) => boolean = (type) => type === 'image/png'
+      items: Record<string, Blob>
+      constructor(items: Record<string, Blob>) {
+        this.items = items
+      }
+    }
+    vi.stubGlobal('ClipboardItem', Item)
+    vi.stubGlobal('navigator', { clipboard: { write: vi.fn() } })
+    expect(canCopyImage()).toBe(true)
+
+    Item.supports = () => false
+    expect(canCopyImage()).toBe(false)
+  })
+
+  it('writes the blob as image/png', async () => {
+    const write = vi.fn().mockResolvedValue(undefined)
+    class Item {
+      items: Record<string, Blob>
+      constructor(items: Record<string, Blob>) {
+        this.items = items
+      }
+    }
+    vi.stubGlobal('ClipboardItem', Item)
+    vi.stubGlobal('navigator', { clipboard: { write } })
+
+    const blob = new Blob(['x'], { type: 'image/png' })
+    await copyCardImage(blob)
+
+    const [[written]] = write.mock.calls as [[Item[]]]
+    expect(written![0]!.items['image/png']).toBe(blob)
   })
 })

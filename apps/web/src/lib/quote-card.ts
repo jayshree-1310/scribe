@@ -237,6 +237,25 @@ export function quoteCardLink(
   return `${chapter}?quote=${encodeURIComponent(words.slice(0, LINK_PASSAGE_WORDS).join(' '))}`
 }
 
+/**
+ * Whether this browser can put a PNG on the clipboard. Firefox before 127 has
+ * no `ClipboardItem` at all, and Safari and Chrome want a secure page, so the
+ * button is offered only where the write can work.
+ */
+export function canCopyImage(): boolean {
+  if (typeof ClipboardItem === 'undefined' || typeof navigator.clipboard?.write !== 'function') {
+    return false
+  }
+  return typeof ClipboardItem.supports === 'function'
+    ? ClipboardItem.supports('image/png')
+    : true
+}
+
+/** Puts the card on the clipboard as a PNG, for pasting into a post or a chat. */
+export async function copyCardImage(blob: Blob): Promise<void> {
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+}
+
 /** The same address as printed on the card, which has no use for the scheme. */
 export function quoteCardAddress(link: string): string {
   return link.replace(/^https?:\/\//, '')

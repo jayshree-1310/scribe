@@ -178,7 +178,6 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 
 ### Quote cards
 
-- **I-12** · No "Copy image" to the clipboard.
 - **I-13** · Only one size. No 9:16 (stories) or 1.91:1 (link preview) card.
 
 ### Public reading lists
@@ -486,6 +485,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-12 | The quote card dialog has a *Copy image* button that puts the card on the clipboard as a PNG, for pasting into a post or chat. Offered only where the browser can write an image to the clipboard (`ClipboardItem` with `image/png`), so it is absent rather than broken elsewhere; a toast confirms or reports failure. (`canCopyImage`, `copyCardImage` in `lib/quote-card.ts`, `QuoteCardDialog.tsx`.) | 2026-12-18 |
 | I-11 | The link on a quote card now opens the chapter at the passage and marks it for a moment. The link carries the passage's opening words (`?quote=`, up to 40 words, markers dropped) because it is opened by people who never made the highlight, and a highlight is private. The reader feeds it to the same finder as an Ask This Book citation, so the saved reading position is skipped. The address printed on the card stays the plain chapter address. (`quoteCardLink` in `lib/quote-card.ts`, `ReaderPage.tsx`.) | 2026-12-18 |
 | I-10 | Headings take paragraph comments like any other line. The API's `commentableParagraphs` and the web's copy (`lib/chapter-paragraphs.ts`) now count `#` and `##` lines, and the reader pairs `h2`/`h3` blocks with them; only attachments are left out. Existing threads are unaffected (each thread is re-found by its text, as before), and the analytics list shows a heading without its `#`. | 2026-12-18 |
 | I-9 | Author analytics has a *Most discussed paragraphs* list when one story is picked: the ten paragraphs with the most comments and replies (all time), each with its chapter, the paragraph text, and counts of comments and people. Threads are re-anchored to the chapter's current text, so edits don't split a paragraph's count, and hidden comments aren't counted. Counts only. (`discussedParagraphs` in `services/paragraph-comments.ts`, `discussed` on `GET /api/author/analytics/stories/:id`.) | 2026-12-18 |
