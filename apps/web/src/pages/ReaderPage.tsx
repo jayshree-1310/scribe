@@ -211,7 +211,16 @@ export function ReaderPage() {
    */
   const location = useLocation()
   const cited = (location.state as { cite?: unknown } | null)?.cite
-  const citedQuote = typeof cited === 'string' && cited.trim() !== '' ? cited : null
+  // A quote-card link carries its passage in the address (`?quote=`), since
+  // it is opened by people who never made the highlight; see `quoteCardLink`.
+  const [searchParams] = useSearchParams()
+  const linkedQuote = searchParams.get('quote')
+  const citedQuote =
+    typeof cited === 'string' && cited.trim() !== ''
+      ? cited
+      : linkedQuote !== null && linkedQuote.trim() !== ''
+        ? linkedQuote.slice(0, 600)
+        : null
 
   /**
    * A highlight picked from the highlights list in another chapter, which is
@@ -233,7 +242,6 @@ export function ReaderPage() {
    * arrives from outside the page; its paragraph is opened once the counts
    * say where it is.
    */
-  const [searchParams] = useSearchParams()
   const linkedParam = searchParams.get('comment')
   const linkedComment = linkedParam !== null && UUID.test(linkedParam) ? linkedParam : null
 

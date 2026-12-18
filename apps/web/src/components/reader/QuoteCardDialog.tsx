@@ -41,8 +41,18 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
   const [sharing, setSharing] = useState(false)
 
   const authorName = storyAuthorName(story.author)
-  const link = highlight
+  // The printed address is the chapter's alone; the link that is shared and
+  // copied also carries the passage, so it opens at the place.
+  const chapterLink = highlight
     ? quoteCardLink(window.location.origin, story.slug, highlight.chapterNumber)
+    : ''
+  const link = highlight
+    ? quoteCardLink(
+        window.location.origin,
+        story.slug,
+        highlight.chapterNumber,
+        highlight.quote,
+      )
     : ''
 
   /**
@@ -62,7 +72,7 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
             hue: story.genres[0]?.hue ?? 268,
             chapterNumber: highlight.chapterNumber,
             chapterTitle: highlight.chapterTitle,
-            address: quoteCardAddress(link),
+            address: quoteCardAddress(chapterLink),
             style,
           })
         : Promise.resolve(null),

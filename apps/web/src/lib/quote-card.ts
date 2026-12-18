@@ -213,9 +213,28 @@ export function chapterLabel(number: number, title: string): string {
   return `Chapter ${number} · ${trimmed}`
 }
 
-/** Where the share link goes: the chapter, from its first line. */
-export function quoteCardLink(origin: string, slug: string, chapterNumber: number): string {
-  return `${origin}/read/${encodeURIComponent(slug)}/${chapterNumber}`
+/** Most words of the passage a share link carries; a link is not a document. */
+export const LINK_PASSAGE_WORDS = 40
+
+/**
+ * Where the share link goes: the chapter, and with `passage` the reader is
+ * taken to it and it is marked for a moment (`ReaderPage`, the same
+ * mechanism as an Ask This Book citation). The passage rides in the address
+ * because the link opens for anyone, and a highlight is private to the reader
+ * who made it, so there is nothing to look it up by. Emphasis markers are
+ * dropped and long passages cut to their opening words, which is enough to
+ * find the place.
+ */
+export function quoteCardLink(
+  origin: string,
+  slug: string,
+  chapterNumber: number,
+  passage?: string,
+): string {
+  const chapter = `${origin}/read/${encodeURIComponent(slug)}/${chapterNumber}`
+  const words = (passage ?? '').replace(/[*_]/g, '').split(/\s+/).filter(Boolean)
+  if (words.length === 0) return chapter
+  return `${chapter}?quote=${encodeURIComponent(words.slice(0, LINK_PASSAGE_WORDS).join(' '))}`
 }
 
 /** The same address as printed on the card, which has no use for the scheme. */
