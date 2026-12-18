@@ -736,6 +736,7 @@ scribe/
 │   │   ├── Dockerfile
 │   │   └── package.json
 │   │
+│   ├── desktop/              # Electron shell: a window onto the live web app
 │   └── web/                  # React + Vite client
 │       ├── src/
 │       │   ├── pages/        # incl. pages/author (the author studio)
@@ -1641,11 +1642,13 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 
 ### Phase 8 — Desktop and mobile apps --> Planned
 
-Not started. The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
+Started: the Electron shell (I-57) runs, loading the live site. The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
 and each step is an item in `docs/ISSUES.md` (I-54 to I-67).
 
 - [ ] A downloadable app for Mac and Windows (Electron, loading the live web
-      app) — about 1½ to 2½ weeks
+      app) — about 1½ to 2½ weeks; the shell in `apps/desktop` is done
+      (`pnpm --filter desktop dev`), Google sign-in, installers and the Download
+      page are not
 - [ ] iPhone and Android apps in the stores (Capacitor, with the web build
       inside) — about 4 to 6 weeks for what the stores require, 5 to 8 with
       push notifications and links that open the app

@@ -1,0 +1,21 @@
+{
+  "name": "desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Scribe for Mac and Windows: a window onto the live web app",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "tsc -p tsconfig.build.json && electron .",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "packageManager": "pnpm@10.33.3",
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "electron": "^45.8.2",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

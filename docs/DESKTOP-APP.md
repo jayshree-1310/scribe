@@ -1,6 +1,6 @@
 # Desktop app (Mac and Windows)
 
-A plan, not yet built. It says what the desktop app is, how it would be built,
+A plan; step 1 (I-57, the shell) is built, the rest is not. It says what the desktop app is, how it would be built,
 what has to change in the web app and the API, and the order of the work.
 Each step is an item in `docs/ISSUES.md` (I-57 to I-60).
 

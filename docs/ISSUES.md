@@ -425,9 +425,6 @@ plan says how the work is done and in what order. Both depend on I-54.
 
 ### Desktop app (Mac and Windows), `docs/DESKTOP-APP.md`
 
-- **I-57** · **The Electron shell** in `apps/desktop`: a window onto the live web
-  app, links to other sites opening in the browser, and `scribe://` links.
-  *About 2–3 days.*
 - **I-58** · **Google sign-in through the browser.** Google refuses sign-in
   inside an app window, so the app signs in in the default browser and is
   handed the session by a one-time code. *About 2–3 days.*
@@ -481,6 +478,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-57 | The Electron shell, in `apps/desktop`: a window onto the live web app (`https://scribe-web-7mpz.onrender.com`, or `SCRIBE_WEB_URL` in development), with `contextIsolation` and `sandbox` on. The window stays on the web app's own origin; links to other sites open in the default browser and never in a new window, and only `http(s)` addresses are ever handed to the system. One copy runs at a time (a second launch focuses the first), and the `scribe://` scheme is registered and reaches the running copy, though nothing consumes it until I-58. `window.scribeDesktop` exposes only `platform`. Checked by launching it: it loaded the live site and registered the service worker. Not yet checked on a Mac or Windows PC. (`apps/desktop/src/main.ts`, `links.ts`, `preload.ts`; 8 tests; `pnpm --filter desktop dev`.) | 2026-12-18 |
 | I-13 | Quote cards come in three shapes, picked in the dialog with a *Card shape* control: Square (1080 × 1080, as before), Story (1080 × 1920, 9:16, with deeper top and bottom margins clear of a story viewer's controls) and Link preview (1200 × 630, 1.91:1). One layout, scaled: the footer, cover and lockup shrink on the link preview rather than being redrawn differently. The download is named `-story` or `-wide` for the non-square shapes. Checked by drawing all three in headless Chrome. (`geometryFor`, `renderQuoteCard` in `lib/quote-card.ts`, `QuoteCardDialog.tsx`.) | 2026-12-18 |
 | I-12 | The quote card dialog has a *Copy image* button that puts the card on the clipboard as a PNG, for pasting into a post or chat. Offered only where the browser can write an image to the clipboard (`ClipboardItem` with `image/png`), so it is absent rather than broken elsewhere; a toast confirms or reports failure. (`canCopyImage`, `copyCardImage` in `lib/quote-card.ts`, `QuoteCardDialog.tsx`.) | 2026-12-18 |
 | I-11 | The link on a quote card now opens the chapter at the passage and marks it for a moment. The link carries the passage's opening words (`?quote=`, up to 40 words, markers dropped) because it is opened by people who never made the highlight, and a highlight is private. The reader feeds it to the same finder as an Ask This Book citation, so the saved reading position is skipped. The address printed on the card stays the plain chapter address. (`quoteCardLink` in `lib/quote-card.ts`, `ReaderPage.tsx`.) | 2026-12-18 |
