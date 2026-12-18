@@ -155,7 +155,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - Resume where you stopped, with a reading streak counted across days
 - **Highlights and margin notes** — mark a passage, add a private note, and
   jump back to any highlight from a list grouped by chapter
-- **Quote cards** — turn a highlight into a shareable image of the passage over
+- **Quote cards** — turn a highlight into a shareable image (square, 9:16 for
+  stories, or 1.91:1 for a link preview) of the passage over
   the story's cover (never with your note on it); authors can switch this off
   for their story; the image can be downloaded, shared or copied to the
   clipboard, and the link shared with a card opens the chapter at that

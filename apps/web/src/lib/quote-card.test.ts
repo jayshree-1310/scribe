@@ -7,7 +7,9 @@ import {
   fitQuote,
   quoteCardAddress,
   LINK_PASSAGE_WORDS,
+  CARD_DIMENSIONS,
   canCopyImage,
+  geometryFor,
   copyCardImage,
   quoteCardLink,
   wrapText,
@@ -193,4 +195,34 @@ describe('copying the card', () => {
     const [[written]] = write.mock.calls as [[Item[]]]
     expect(written![0]!.items['image/png']).toBe(blob)
   })
+})
+
+describe('geometryFor', () => {
+  it('draws the three shapes at 1:1, 9:16 and 1.91:1', () => {
+    expect(CARD_DIMENSIONS.square).toEqual({ width: 1080, height: 1080 })
+    expect(CARD_DIMENSIONS.story.width / CARD_DIMENSIONS.story.height).toBeCloseTo(9 / 16, 3)
+    expect(CARD_DIMENSIONS.wide.width / CARD_DIMENSIONS.wide.height).toBeCloseTo(1.91, 1)
+  })
+
+  it('keeps the square card exactly as it was', () => {
+    const g = geometryFor('square')
+    expect(g).toMatchObject({
+      k: 1,
+      padX: 96,
+      padY: 96,
+      footerTop: 1080 - 96 - 210,
+      ruleY: 1080 - 96 - 210 - 40,
+      quoteTop: 216,
+      quoteBottom: 1080 - 96 - 210 - 40 - 44,
+    })
+  })
+
+  it.each(['square', 'story', 'wide'] as const)(
+    'leaves a box for the passage between the lockup and the rule on the %s card',
+    (shape) => {
+      const g = geometryFor(shape)
+      expect(g.quoteBottom - g.quoteTop).toBeGreaterThan(150)
+      expect(g.footerTop + g.cover.height).toBeLessThanOrEqual(g.height - g.padY)
+    },
+  )
 })

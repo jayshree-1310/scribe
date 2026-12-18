@@ -12,8 +12,9 @@
   gap: var(--space-4);
 }
 
-/* Square like the image, so nothing jumps when the preview replaces the
-   placeholder or a new style is drawn. */
+/* The shape of the image, so nothing jumps when the preview replaces the
+   placeholder or a new style is drawn. Square by default; the story card is
+   held to a height a dialog can show. */
 .quote-card__frame {
   display: grid;
   place-items: center;
@@ -24,6 +25,16 @@
   border-radius: var(--radius-md);
   background-color: var(--surface-3);
   box-shadow: var(--shadow-md);
+}
+
+.quote-card__frame[data-shape='story'] {
+  width: auto;
+  height: min(52vh, 26rem);
+  aspect-ratio: 9 / 16;
+}
+
+.quote-card__frame[data-shape='wide'] {
+  aspect-ratio: 1200 / 630;
 }
 
 .quote-card__image {

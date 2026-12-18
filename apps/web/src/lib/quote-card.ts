@@ -14,8 +14,25 @@
 import { withoutMediaTokens } from './chapter-media'
 import { coverPalette } from './cover'
 
-/** The card is square, the shape every place people share images takes. */
-export const CARD_SIZE = 1080
+/**
+ * The three shapes a card is drawn in. Square is the default and fits most
+ * feeds; story is 9:16 for a phone's full screen; link preview is the 1.91:1
+ * (1200 × 630) that a shared link's unfurl is drawn at.
+ */
+export type QuoteCardShape = 'square' | 'story' | 'wide'
+
+export const QUOTE_CARD_SHAPES: Array<{ value: QuoteCardShape; label: string }> = [
+  { value: 'square', label: 'Square' },
+  { value: 'story', label: 'Story' },
+  { value: 'wide', label: 'Link preview' },
+]
+
+/** Card pixels, and the ratio the dialog's preview frame holds. */
+export const CARD_DIMENSIONS: Record<QuoteCardShape, { width: number; height: number }> = {
+  square: { width: 1080, height: 1080 },
+  story: { width: 1080, height: 1920 },
+  wide: { width: 1200, height: 630 },
+}
 
 export type QuoteCardStyle = 'violet' | 'paper'
 
@@ -38,6 +55,8 @@ export interface QuoteCardInput {
   /** The chapter's address as printed on the card (`quoteCardAddress`). */
   address: string
   style: QuoteCardStyle
+  /** Defaults to square. */
+  shape?: QuoteCardShape
 }
 
 export interface QuoteCard {
@@ -311,13 +330,52 @@ const SANS = "Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
 const MARK_PATH =
   'M6.6 4.6A1.9 1.9 0 0 1 8.5 2.7h7A1.9 1.9 0 0 1 17.4 4.6v16.1c0 .9-1 1.4-1.7.9L12 18.7l-3.7 2.9c-.7.5-1.7 0-1.7-.9z'
 
-/* Geometry, in card pixels. */
-const PAD = 96
+/**
+ * Where everything sits, per shape, in card pixels.
+ *
+ * `k` scales the footer and the lockup -- the cover, the type beside it, the
+ * mark -- so the link preview, which is little more than half as tall, keeps
+ * the same arrangement smaller rather than a different one. A story's side
+ * margins are the square's, and its top and bottom are deeper, clear of
+ * where a phone's story viewer draws its own controls.
+ */
+export interface Geometry {
+  width: number
+  height: number
+  k: number
+  padX: number
+  padY: number
+  cover: { width: number; height: number }
+  footerTop: number
+  ruleY: number
+  quoteTop: number
+  quoteBottom: number
+}
+
+export function geometryFor(shape: QuoteCardShape): Geometry {
+  const { width, height } = CARD_DIMENSIONS[shape]
+  const k = shape === 'wide' ? 0.75 : 1
+  const padX = shape === 'wide' ? 64 : 96
+  const padY = shape === 'story' ? 220 : shape === 'wide' ? 48 : 96
+  const cover = { width: 140 * k, height: 210 * k }
+  const footerTop = height - padY - cover.height
+  const ruleY = footerTop - 40 * k
+  return {
+    width,
+    height,
+    k,
+    padX,
+    padY,
+    cover,
+    footerTop,
+    ruleY,
+    quoteTop: padY + 120 * k,
+    quoteBottom: ruleY - 44 * k,
+  }
+}
+
+/** The cover is drawn at this size and scaled into place. */
 const COVER = { width: 140, height: 210 }
-const FOOTER_TOP = CARD_SIZE - PAD - COVER.height
-const RULE_Y = FOOTER_TOP - 40
-const QUOTE_TOP = PAD + 120
-const QUOTE_BOTTOM = RULE_Y - 44
 
 /** How long to wait for a font or the cover before drawing without it. */
 const LOAD_TIMEOUT_MS = 5000
@@ -512,123 +570,135 @@ function paint(
   input: QuoteCardInput,
   cover: HTMLImageElement | null,
 ): boolean {
-  canvas.width = CARD_SIZE
-  canvas.height = CARD_SIZE
+  const g = geometryFor(input.shape ?? 'square')
+  const { k, padX, padY } = g
+  canvas.width = g.width
+  canvas.height = g.height
   const context = canvas.getContext('2d')
   if (!context) throw new Error('This browser cannot draw the card.')
 
   const palette = PALETTES[input.style]
-  const size = CARD_SIZE
-  const width = size - PAD * 2
+  const width = g.width - padX * 2
+  // The glow is sized by the longer side so a tall card is lit as far down.
+  const reach = Math.max(g.width, g.height)
 
   /* Ground. */
-  const ground = angledGradient(context, 0, 0, size, size, 135)
+  const ground = angledGradient(context, 0, 0, g.width, g.height, 135)
   ground.addColorStop(0, palette.background[0])
   ground.addColorStop(0.55, palette.background[1])
   ground.addColorStop(1, palette.background[2])
   context.fillStyle = ground
-  context.fillRect(0, 0, size, size)
+  context.fillRect(0, 0, g.width, g.height)
 
-  const glow = context.createRadialGradient(size * 0.12, size * 0.04, 0, size * 0.12, size * 0.04, size * 0.9)
+  const glow = context.createRadialGradient(
+    g.width * 0.12,
+    g.height * 0.04,
+    0,
+    g.width * 0.12,
+    g.height * 0.04,
+    reach * 0.9,
+  )
   glow.addColorStop(0, palette.glow)
   glow.addColorStop(1, 'rgba(0, 0, 0, 0)')
   context.fillStyle = glow
-  context.fillRect(0, 0, size, size)
+  context.fillRect(0, 0, g.width, g.height)
 
   context.textBaseline = 'alphabetic'
   context.textAlign = 'left'
 
   /* Opening quote mark, top left, its top on the margin. */
-  context.font = `600 180px ${SERIF}`
+  context.font = `600 ${180 * k}px ${SERIF}`
   context.fillStyle = palette.accent
   const mark = context.measureText('“')
-  context.fillText('“', PAD - 6, PAD + (mark.actualBoundingBoxAscent || 120))
+  context.fillText('“', padX - 6 * k, padY + (mark.actualBoundingBoxAscent || 120 * k))
 
   /* The Scribe lockup, top right: the bookmark tile, then the wordmark. */
-  const tileSize = 56
-  context.font = `600 40px ${SERIF}`
+  const tileSize = 56 * k
+  context.font = `600 ${40 * k}px ${SERIF}`
   const wordWidth = context.measureText('Scribe').width
-  const tileX = size - PAD - wordWidth - 16 - tileSize
-  roundedRect(context, tileX, PAD, tileSize, tileSize, 16)
+  const tileX = g.width - padX - wordWidth - 16 * k - tileSize
+  roundedRect(context, tileX, padY, tileSize, tileSize, 16 * k)
   context.fillStyle = palette.tile
   context.fill()
   context.save()
-  context.translate(tileX + 9, PAD + 9)
-  context.scale((tileSize - 18) / 24, (tileSize - 18) / 24)
+  context.translate(tileX + 9 * k, padY + 9 * k)
+  context.scale((tileSize - 18 * k) / 24, (tileSize - 18 * k) / 24)
   context.fillStyle = palette.mark
   context.fill(new Path2D(MARK_PATH))
   context.restore()
   context.fillStyle = palette.ink
-  context.fillText('Scribe', size - PAD - wordWidth, PAD + 41)
+  context.fillText('Scribe', g.width - padX - wordWidth, padY + 41 * k)
 
   /* The passage, centred in its box. */
-  const box = { width, height: QUOTE_BOTTOM - QUOTE_TOP }
+  const box = { width, height: g.quoteBottom - g.quoteTop }
   const measure: Measure = (text, fontSize) => {
     context.font = `400 ${fontSize}px ${SERIF}`
     return context.measureText(text).width
   }
   const layout = fitQuote(cardParagraphs(input.quote), measure, box)
-  const top = QUOTE_TOP + (box.height - layout.height) / 2
+  const top = g.quoteTop + (box.height - layout.height) / 2
   context.font = `400 ${layout.size}px ${SERIF}`
   context.fillStyle = palette.ink
   for (const line of layout.lines) {
     // `y` is the foot of the line's box; the baseline sits a little above
     // the middle of it, which leaves the half-leading even above and below.
-    context.fillText(line.text, PAD, top + line.y - layout.lineHeight / 2 + layout.size * 0.3)
+    context.fillText(line.text, padX, top + line.y - layout.lineHeight / 2 + layout.size * 0.3)
   }
 
   /* Rule between the passage and where it is from. */
   context.fillStyle = palette.rule
-  context.fillRect(PAD, RULE_Y, width, 2)
+  context.fillRect(padX, g.ruleY, width, 2)
 
-  /* The cover. */
+  /* The cover, drawn at its own size and scaled into place. */
+  context.save()
+  context.translate(padX, g.footerTop)
+  context.scale(k, k)
   context.save()
   context.shadowColor = palette.coverShadow
-  context.shadowBlur = 28
-  context.shadowOffsetY = 10
-  roundedRect(context, PAD, FOOTER_TOP, COVER.width, COVER.height, 8)
+  context.shadowBlur = 28 * k
+  context.shadowOffsetY = 10 * k
+  roundedRect(context, 0, 0, COVER.width, COVER.height, 8)
   context.fillStyle = palette.background[2]
   context.fill()
   context.restore()
 
-  context.save()
-  roundedRect(context, PAD, FOOTER_TOP, COVER.width, COVER.height, 8)
+  roundedRect(context, 0, 0, COVER.width, COVER.height, 8)
   context.clip()
-  if (cover) drawCoverImage(context, cover, PAD, FOOTER_TOP)
-  else drawGeneratedCover(context, input, PAD, FOOTER_TOP)
+  if (cover) drawCoverImage(context, cover, 0, 0)
+  else drawGeneratedCover(context, input, 0, 0)
   context.restore()
 
   /* Title, author and chapter beside the cover; the address at its foot. */
-  const textX = PAD + COVER.width + 40
-  const textWidth = size - PAD - textX
+  const textX = padX + g.cover.width + 40 * k
+  const textWidth = g.width - padX - textX
   const measureWith = (font: string) => (text: string) => {
     context.font = font
     return context.measureText(text).width
   }
 
-  const titleFont = `600 40px ${SERIF}`
+  const titleFont = `600 ${40 * k}px ${SERIF}`
   const titleLines = wrapText(input.storyTitle, textWidth, measureWith(titleFont))
   const shownTitle = titleLines.slice(0, 2)
   if (titleLines.length > 2) {
     shownTitle[1] = ellipsize(titleLines.slice(1).join(' '), textWidth, measureWith(titleFont))
   }
 
-  let y = FOOTER_TOP + 32
+  let y = g.footerTop + 32 * k
   context.font = titleFont
   context.fillStyle = palette.ink
   for (const line of shownTitle) {
     context.fillText(line, textX, y)
-    y += 48
+    y += 48 * k
   }
 
-  const authorFont = `500 28px ${SANS}`
-  y += 2
+  const authorFont = `500 ${28 * k}px ${SANS}`
+  y += 2 * k
   context.font = authorFont
   context.fillStyle = palette.muted
   context.fillText(ellipsize(`by ${input.authorName}`, textWidth, measureWith(authorFont)), textX, y)
 
-  const chapterFont = `400 26px ${SANS}`
-  y += 42
+  const chapterFont = `400 ${26 * k}px ${SANS}`
+  y += 42 * k
   context.font = chapterFont
   context.fillText(
     ellipsize(chapterLabel(input.chapterNumber, input.chapterTitle), textWidth, measureWith(chapterFont)),
@@ -636,13 +706,13 @@ function paint(
     y,
   )
 
-  const addressFont = `600 24px ${SANS}`
+  const addressFont = `600 ${24 * k}px ${SANS}`
   context.font = addressFont
   context.fillStyle = palette.accent
   context.fillText(
     ellipsize(input.address, textWidth, measureWith(addressFont)),
     textX,
-    FOOTER_TOP + COVER.height - 4,
+    g.footerTop + g.cover.height - 4 * k,
   )
 
   return layout.truncated

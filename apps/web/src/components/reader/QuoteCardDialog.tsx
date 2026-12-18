@@ -5,10 +5,12 @@ import { useToast } from '../../lib/toast'
 import {
   canCopyImage,
   copyCardImage,
+  QUOTE_CARD_SHAPES,
   QUOTE_CARD_STYLES,
   quoteCardAddress,
   quoteCardLink,
   renderQuoteCard,
+  type QuoteCardShape,
   type QuoteCardStyle,
 } from '../../lib/quote-card'
 import { plainQuote, type SavedHighlight } from '../../types/highlights'
@@ -40,6 +42,7 @@ interface QuoteCardDialogProps {
 export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDialogProps) {
   const { showToast } = useToast()
   const [style, setStyle] = useState<QuoteCardStyle>('violet')
+  const [shape, setShape] = useState<QuoteCardShape>('square')
   const [sharing, setSharing] = useState(false)
 
   const authorName = storyAuthorName(story.author)
@@ -76,6 +79,7 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
             chapterTitle: highlight.chapterTitle,
             address: quoteCardAddress(chapterLink),
             style,
+            shape,
           })
         : Promise.resolve(null),
     [
@@ -87,6 +91,7 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
       story.coverUrl,
       authorName,
       style,
+      shape,
       link,
     ],
   )
@@ -101,13 +106,13 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
    */
   const shareable = useMemo(() => {
     if (!blob || typeof navigator.canShare !== 'function') return null
-    const file = new File([blob], `${story.slug}-quote.png`, { type: 'image/png' })
+    const file = new File([blob], `${story.slug}-quote${shape === 'square' ? '' : `-${shape}`}.png`, { type: 'image/png' })
     try {
       return navigator.canShare({ files: [file] }) ? file : null
     } catch {
       return null
     }
-  }, [blob, story.slug])
+  }, [blob, story.slug, shape])
 
   async function share() {
     if (!shareable) return
@@ -134,7 +139,7 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
     if (!preview) return
     const anchor = document.createElement('a')
     anchor.href = preview
-    anchor.download = `${story.slug}-quote.png`
+    anchor.download = `${story.slug}-quote${shape === 'square' ? '' : `-${shape}`}.png`
     anchor.click()
   }
 
@@ -209,7 +214,7 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
       }
     >
       <div className="quote-card">
-        <div className="quote-card__frame">
+        <div className="quote-card__frame" data-shape={shape}>
           {card.status === 'error' ? (
             <p className="quote-card__error" role="alert">
               {card.error ?? 'The card could not be made.'}{' '}
@@ -227,6 +232,14 @@ export function QuoteCardDialog({ open, onClose, highlight, story }: QuoteCardDi
             <Skeleton className="quote-card__loading" width="100%" height="100%" radius="0" />
           )}
         </div>
+
+        <SegmentedControl
+          label="Card shape"
+          size="sm"
+          items={QUOTE_CARD_SHAPES}
+          value={shape}
+          onChange={setShape}
+        />
 
         <SegmentedControl
           label="Card style"

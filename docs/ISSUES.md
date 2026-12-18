@@ -178,7 +178,6 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 
 ### Quote cards
 
-- **I-13** · Only one size. No 9:16 (stories) or 1.91:1 (link preview) card.
 
 ### Public reading lists
 
@@ -485,6 +484,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-13 | Quote cards come in three shapes, picked in the dialog with a *Card shape* control: Square (1080 × 1080, as before), Story (1080 × 1920, 9:16, with deeper top and bottom margins clear of a story viewer's controls) and Link preview (1200 × 630, 1.91:1). One layout, scaled: the footer, cover and lockup shrink on the link preview rather than being redrawn differently. The download is named `-story` or `-wide` for the non-square shapes. Checked by drawing all three in headless Chrome. (`geometryFor`, `renderQuoteCard` in `lib/quote-card.ts`, `QuoteCardDialog.tsx`.) | 2026-12-18 |
 | I-12 | The quote card dialog has a *Copy image* button that puts the card on the clipboard as a PNG, for pasting into a post or chat. Offered only where the browser can write an image to the clipboard (`ClipboardItem` with `image/png`), so it is absent rather than broken elsewhere; a toast confirms or reports failure. (`canCopyImage`, `copyCardImage` in `lib/quote-card.ts`, `QuoteCardDialog.tsx`.) | 2026-12-18 |
 | I-11 | The link on a quote card now opens the chapter at the passage and marks it for a moment. The link carries the passage's opening words (`?quote=`, up to 40 words, markers dropped) because it is opened by people who never made the highlight, and a highlight is private. The reader feeds it to the same finder as an Ask This Book citation, so the saved reading position is skipped. The address printed on the card stays the plain chapter address. (`quoteCardLink` in `lib/quote-card.ts`, `ReaderPage.tsx`.) | 2026-12-18 |
 | I-10 | Headings take paragraph comments like any other line. The API's `commentableParagraphs` and the web's copy (`lib/chapter-paragraphs.ts`) now count `#` and `##` lines, and the reader pairs `h2`/`h3` blocks with them; only attachments are left out. Existing threads are unaffected (each thread is re-found by its text, as before), and the analytics list shows a heading without its `#`. | 2026-12-18 |
