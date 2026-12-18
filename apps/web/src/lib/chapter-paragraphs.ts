@@ -5,8 +5,8 @@
  * A paragraph comment is addressed by where its paragraph's line starts in
  * the chapter source, so the reader has to know which rendered block is which
  * line. `lib/chapter-markdown.tsx` draws one block per non-blank line of a
- * prose run -- a paragraph, a list item or a block quote -- plus headings and
- * attachments, which take no comments. `commentableParagraphs` lists those
+ * prose run -- a paragraph, a list item or a block quote -- and headings; only
+ * attachments take no comments. `commentableParagraphs` lists those
  * lines with their offsets by the renderer's own rules, and
  * `services/paragraph-comments.ts` in the API applies the same rules to check
  * what is posted; the two copies must agree.
@@ -53,8 +53,7 @@ export function commentableParagraphs(content: string): ChapterParagraph[] {
     let offset = run.start + (raw.length - raw.trimStart().length)
     for (const rawLine of trimmed.split('\n')) {
       const line = rawLine.trimEnd()
-      const heading = line.startsWith('# ') || line.startsWith('## ')
-      if (line.trim().length > 0 && !heading) {
+      if (line.trim().length > 0) {
         paragraphs.push({ start: offset, end: offset + line.length, text: line })
       }
       offset += rawLine.length + 1
@@ -68,9 +67,12 @@ function seen(text: string): string {
   return text.replace(/[*_]/g, '').replace(/\s+/g, ' ').trim()
 }
 
-/** A source line as the renderer draws it: block quote and list markers off. */
+/** A source line as the renderer draws it: heading, quote and list markers off. */
 function drawn(line: string): string {
-  return line.startsWith('> ') || line.startsWith('- ') ? line.slice(2) : line
+  if (line.startsWith('## ')) return line.slice(3)
+  return line.startsWith('# ') || line.startsWith('> ') || line.startsWith('- ')
+    ? line.slice(2)
+    : line
 }
 
 export interface ParagraphBlock extends ChapterParagraph {
@@ -84,7 +86,7 @@ export interface ParagraphBlock extends ChapterParagraph {
 export function paragraphBlocks(prose: HTMLElement, content: string): ParagraphBlock[] {
   const elements = [
     ...prose.querySelectorAll<HTMLElement>(
-      ':scope > p, :scope > blockquote, :scope > ul > li',
+      ':scope > h2, :scope > h3, :scope > p, :scope > blockquote, :scope > ul > li',
     ),
   ]
   const paragraphs = commentableParagraphs(content)

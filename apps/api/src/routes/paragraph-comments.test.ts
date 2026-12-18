@@ -85,7 +85,7 @@ async function listOn(paragraph: number) {
 }
 
 describe("commentableParagraphs", () => {
-  it("finds each prose line where the renderer draws one, without headings or attachments", () => {
+  it("finds each prose line where the renderer draws one, headings included, attachments not", () => {
     const content = [
       "# Title",
       "## Part",
@@ -102,6 +102,8 @@ describe("commentableParagraphs", () => {
     ].join("\n");
 
     expect(commentableParagraphs(content).map((paragraph) => paragraph.text)).toEqual([
+      "# Title",
+      "## Part",
       "First line.",
       "  Second line, indented.",
       "> A quotation.",
@@ -137,6 +139,8 @@ describe("commentableParagraphs", () => {
 
     const paragraphs = commentableParagraphs(chapter);
     expect(paragraphs.map((paragraph) => paragraph.text)).toEqual([
+      "# The cellar",
+      "## Before",
       "The lamp went **cold** at *midnight*.",
       "  She counted the stairs, twice.",
       "> Nobody answered.",
@@ -145,8 +149,8 @@ describe("commentableParagraphs", () => {
       "### Not a heading, a line with hashes.",
       "Nobody answered.",
     ]);
-    expect(paragraphs[2]!.start).toBe(chapter.indexOf("> Nobody answered."));
-    expect(paragraphs[6]!.start).toBe(chapter.lastIndexOf("Nobody answered."));
+    expect(paragraphs[4]!.start).toBe(chapter.indexOf("> Nobody answered."));
+    expect(paragraphs[8]!.start).toBe(chapter.lastIndexOf("Nobody answered."));
   });
 
   it("starts a run after the whitespace the renderer trims from it", () => {
@@ -233,12 +237,13 @@ describe.skipIf(!available)("paragraph comments", () => {
     expect((await listOn(at(SECOND))).items).toEqual([]);
   });
 
-  it("refuses an offset where no paragraph starts, and a heading", async () => {
+  it("refuses an offset where no paragraph starts", async () => {
     const middle = await post(reader, { content: "Hm.", chapterId, paragraph: at(FIRST) + 3 });
     expect(middle.status).toBe(400);
 
-    const heading = await post(reader, { content: "Hm.", chapterId, paragraph: 0 });
-    expect(heading.status).toBe(400);
+    // The blank line after the heading is not a paragraph.
+    const gap = await post(reader, { content: "Hm.", chapterId, paragraph: "# The cellar".length });
+    expect(gap.status).toBe(400);
   });
 
   it("refuses a paragraph without its chapter", async () => {
@@ -334,6 +339,9 @@ describe.skipIf(!available)("most discussed paragraphs", () => {
 
     const quiet = await say(reader, { content: "Nice.", chapterId: chapter, paragraph: at(SECOND) });
     expect(quiet.status).toBe(201);
+    // A heading takes comments like any other line, and reads without its marker.
+    const title = await say(other, { content: "Good title.", chapterId: chapter, paragraph: 0 });
+    expect(title.status).toBe(201);
     const busy = await say(reader, { content: "Why?", chapterId: chapter, paragraph: at(FIRST) });
     await say(other, { content: "Because.", parentId: busy.body.comment.id });
     await say(reader, { content: "Ah.", parentId: busy.body.comment.id });
@@ -349,6 +357,7 @@ describe.skipIf(!available)("most discussed paragraphs", () => {
     expect(mine.status).toBe(200);
     expect(mine.body.discussed).toEqual([
       { chapterId: chapter, chapterNumber: 1, chapterTitle: expect.any(String), quote: FIRST, comments: 4, people: 2 },
+      { chapterId: chapter, chapterNumber: 1, chapterTitle: expect.any(String), quote: "The cellar", comments: 1, people: 1 },
       { chapterId: chapter, chapterNumber: 1, chapterTitle: expect.any(String), quote: SECOND, comments: 1, people: 1 },
     ]);
 

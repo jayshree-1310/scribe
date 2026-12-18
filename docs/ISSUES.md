@@ -178,7 +178,6 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 
 ### Paragraph comments
 
-- **I-10** · Headings cannot take paragraph comments.
 
 ### Quote cards
 
@@ -492,6 +491,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-10 | Headings take paragraph comments like any other line. The API's `commentableParagraphs` and the web's copy (`lib/chapter-paragraphs.ts`) now count `#` and `##` lines, and the reader pairs `h2`/`h3` blocks with them; only attachments are left out. Existing threads are unaffected (each thread is re-found by its text, as before), and the analytics list shows a heading without its `#`. | 2026-12-18 |
 | I-9 | Author analytics has a *Most discussed paragraphs* list when one story is picked: the ten paragraphs with the most comments and replies (all time), each with its chapter, the paragraph text, and counts of comments and people. Threads are re-anchored to the chapter's current text, so edits don't split a paragraph's count, and hidden comments aren't counted. Counts only. (`discussedParagraphs` in `services/paragraph-comments.ts`, `discussed` on `GET /api/author/analytics/stories/:id`.) | 2026-12-18 |
 | I-8 | Replying to a paragraph thread now notifies everyone already in it, not only the person who started it: one *COMMENT_REPLY* per earlier replier, never the replier themselves, never twice, skipping anyone who muted replies or whose replies were hidden. The link opens that thread. Story and chapter threads are unchanged. (`notifyThreadParticipants` in `services/notifications.ts`.) | 2026-12-18 |
 | I-7 | Authors can reply to a beta reader's note. On the Beta readers page each note has a *Reply* button; one reply per note, which the author can edit or remove. The reader gets one *BETA_REPLY* notification (first reply only, mutable in Settings) and sees *Author's reply* under their note in the feedback sheet. (`PUT`/`DELETE /api/beta/feedback/:id/reply`, migration `beta_reply`.) | 2026-12-17 |

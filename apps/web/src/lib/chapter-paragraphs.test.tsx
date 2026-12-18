@@ -31,6 +31,8 @@ describe('paragraphBlocks', () => {
   it('pairs every block the renderer draws with the line it came from', () => {
     const blocks = paragraphBlocks(prose(CHAPTER), CHAPTER)
     expect(blocks.map((block) => [block.element.tagName, block.element.textContent])).toEqual([
+      ['H2', 'The cellar'],
+      ['H3', 'Before'],
       ['P', 'The lamp went cold at midnight.'],
       ['P', '  She counted the stairs, twice.'],
       ['BLOCKQUOTE', 'Nobody answered.'],
@@ -47,8 +49,8 @@ describe('paragraphBlocks', () => {
     for (const block of blocks) {
       expect(CHAPTER.slice(block.start, block.end)).toBe(block.text)
     }
-    expect(blocks[2]!.start).toBe(CHAPTER.indexOf('> Nobody answered.'))
-    expect(blocks[6]!.start).toBe(CHAPTER.lastIndexOf('Nobody answered.'))
+    expect(blocks[4]!.start).toBe(CHAPTER.indexOf('> Nobody answered.'))
+    expect(blocks[8]!.start).toBe(CHAPTER.lastIndexOf('Nobody answered.'))
   })
 
   it('offers nothing when the page and the source disagree', () => {

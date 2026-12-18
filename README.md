@@ -158,7 +158,7 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - **Quote cards** — turn a highlight into a shareable image of the passage over
   the story's cover (never with your note on it); authors can switch this off
   for their story
-- **Paragraph comments** — a public thread beside any paragraph, opened from a
+- **Paragraph comments** — a public thread beside any paragraph or heading, opened from a
   marker in the margin and read in a side panel next to the text; everyone already in a thread is
   notified when somebody replies to it
 - **Listen mode** — the browser reads the chapter aloud and marks the paragraph

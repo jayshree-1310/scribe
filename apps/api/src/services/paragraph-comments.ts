@@ -11,7 +11,8 @@
  * **A paragraph is one rendered line of prose.** The web renderer
  * (`apps/web/src/lib/chapter-markdown.tsx`) draws each non-blank line of a
  * prose run as its own block -- a paragraph, a list item or a block quote --
- * and headings and attachment tokens are not prose anyone comments on. The
+ * and headings are lines too, so a heading takes comments like any other;
+ * only attachment tokens do not. The
  * rules in `commentableParagraphs` mirror the renderer's line for line, and
  * `apps/web/src/lib/chapter-paragraphs.ts` is the client's copy; the two must
  * agree on where every paragraph starts, since that offset is what the reader
@@ -52,8 +53,8 @@ const MEDIA_TOKEN = /^\[media:[\w-]+\]$/;
  *
  * Runs are split on blank lines and trimmed, exactly as the web's
  * `paragraphsOf` does; a run that is only a media token is an attachment;
- * within a run each non-blank line is a block, and the two heading prefixes
- * the renderer knows (`# `, `## `) are left out.
+ * within a run each non-blank line is a block, headings included. A heading's
+ * text keeps its `# ` marker, as every line keeps its own.
  */
 export function commentableParagraphs(content: string): Paragraph[] {
   const runs: Array<{ start: number; end: number }> = [];
@@ -73,8 +74,7 @@ export function commentableParagraphs(content: string): Paragraph[] {
     let offset = run.start + (raw.length - raw.trimStart().length);
     for (const rawLine of trimmed.split("\n")) {
       const line = rawLine.trimEnd();
-      const heading = line.startsWith("# ") || line.startsWith("## ");
-      if (line.trim().length > 0 && !heading) {
+      if (line.trim().length > 0) {
         paragraphs.push({ start: offset, end: offset + line.length, text: line });
       }
       offset += rawLine.length + 1;
@@ -337,6 +337,10 @@ export interface DiscussedParagraph {
  * left out: there is nothing to point at. Hidden comments are not counted.
  * The caller checks that the author wrote `storyId`.
  */
+function shorten(text: string): string {
+  return text.length > DISCUSSED_QUOTE ? `${text.slice(0, DISCUSSED_QUOTE).trimEnd()}…` : text;
+}
+
 export async function discussedParagraphs(storyId: string): Promise<DiscussedParagraph[]> {
   const threads = await db.orm.engagement.Comment.select(
     "id",
@@ -419,8 +423,7 @@ export async function discussedParagraphs(storyId: string): Promise<DiscussedPar
           chapterId: chapter.id,
           chapterNumber: chapter.chapterNumber,
           chapterTitle: chapter.title,
-          quote:
-            text.length > DISCUSSED_QUOTE ? `${text.slice(0, DISCUSSED_QUOTE).trimEnd()}…` : text,
+          quote: shorten(text.replace(/^#{1,2} /, "")),
           comments: entry.comments,
           people: entry.people.size,
         },
