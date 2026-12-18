@@ -178,8 +178,6 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 
 ### Paragraph comments
 
-- **I-8** · No notification to the other people commenting on the same
-  paragraph.
 - **I-9** · No "most discussed paragraphs" in author analytics (paragraph
   comments are counted with all the others).
 - **I-10** · Headings cannot take paragraph comments.
@@ -496,6 +494,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-8 | Replying to a paragraph thread now notifies everyone already in it, not only the person who started it: one *COMMENT_REPLY* per earlier replier, never the replier themselves, never twice, skipping anyone who muted replies or whose replies were hidden. The link opens that thread. Story and chapter threads are unchanged. (`notifyThreadParticipants` in `services/notifications.ts`.) | 2026-12-18 |
 | I-7 | Authors can reply to a beta reader's note. On the Beta readers page each note has a *Reply* button; one reply per note, which the author can edit or remove. The reader gets one *BETA_REPLY* notification (first reply only, mutable in Settings) and sees *Author's reply* under their note in the feedback sheet. (`PUT`/`DELETE /api/beta/feedback/:id/reply`, migration `beta_reply`.) | 2026-12-17 |
 | I-75 | Changing your password no longer shows the current one. In Settings → Sign-in & security → Password, *Current password* is a plain password box with no eye button, and *I've forgotten it* sits directly under it. *New password* (with the strength meter), *Confirm new password* and a lone *Update password* follow. Sign-in, sign-up and the delete-account box keep their eye buttons. (`SettingsPage.tsx`, `security` panel.) | 2026-12-17 |
 | I-83 | Three touches of motion. **Dark mode wipe:** the light/dark switch (top bar, public header, Settings → Appearance) now grows the new theme out of the pressed button as a circle until it covers the page, using View Transitions with a `clip-path` animation on `::view-transition-new(root)` (`transitionTheme(update, origin)` in `lib/motion.ts`, `--dur-wipe`). Colour and season picks, and the OS flipping on its own, keep the cross-fade; browsers without View Transitions keep the colour ease; reduced motion stays instant. **Search expand:** on phones the top-bar search folds into an icon and opens across the whole bar (focused, with an x; Escape, the x, or tapping away from an empty box folds it; submitting folds it too). From 48rem up the box widens from 30rem to as much as 44rem while focused. The tour's `search` step points at the icon on phones. **Liquid heart:** pressing like fills the heart from the bottom with a moving two-tone wave, then it squeezes, bounces and splashes five droplets; unliking drains it, and a like the server refuses drains back. Full effect on the chapter footer's pill (heart now 1.25em), a quicker fill and pop with no splash on comment hearts. Uses the theme's accent through `currentColor` (`components/engagement/LiquidHeart.tsx`). `Button` now accepts a `ref`. | 2026-12-17 |

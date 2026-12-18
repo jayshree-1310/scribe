@@ -645,7 +645,59 @@ async function notifySubscribers(postId: string): Promise<void> {
  */
 async function notifyComment(commentId: string): Promise<void> {
   await notifyCommentParent(commentId);
+  await notifyThreadParticipants(commentId);
   await notifyStoryAuthor(commentId);
+}
+
+/**
+ * A reply on a paragraph thread, to everyone else already talking in it.
+ *
+ * `notifyCommentParent` tells the person who started the thread. A paragraph
+ * thread is a conversation, so the others who replied in it hear too: one row
+ * per distinct earlier replier, never the actor, never the thread's starter
+ * (who already got theirs), and never somebody whose only replies were hidden
+ * by a moderator. Plain story and chapter threads are unchanged -- this
+ * selects nothing unless the parent is anchored on a paragraph.
+ *
+ * Same type and mute as the reply notification: to the person hearing it, it
+ * is a reply in a thread they are in.
+ */
+async function notifyThreadParticipants(commentId: string): Promise<void> {
+  const plan = db.raw.sql`
+    INSERT INTO "notifications"."notification"
+      ("id", "userId", "type", "actorId", "title", "excerpt", "href",
+       "sourceType", "sourceId", "createdAt")
+    SELECT gen_random_uuid()::text,
+           member."userId",
+           'COMMENT_REPLY',
+           reply."userId",
+           story."title",
+           left(reply."content", ${EXCERPT_LENGTH}),
+           '/read/' || story."slug" || '/' || chapter."chapterNumber" || '?comment=' || parent."id",
+           'COMMENT',
+           reply."id",
+           now()
+      FROM "engagement"."comment" AS reply
+      JOIN "engagement"."comment" AS parent ON parent."id" = reply."parentId"
+      JOIN "content"."story" AS story ON story."id" = reply."storyId"
+      JOIN "content"."chapter" AS chapter ON chapter."id" = reply."chapterId"
+      JOIN (
+             SELECT DISTINCT earlier."parentId", earlier."userId"
+               FROM "engagement"."comment" AS earlier
+              WHERE earlier."hiddenAt" IS NULL
+           ) AS member ON member."parentId" = parent."id"
+     WHERE reply."id" = ${commentId}
+       AND parent."paragraphStart" IS NOT NULL
+       AND member."userId" <> reply."userId"
+       AND member."userId" <> parent."userId"
+       AND NOT EXISTS (
+             SELECT 1 FROM "auth"."notificationMute" AS mute
+              WHERE mute."userId" = member."userId"
+                AND mute."type" = 'COMMENT_REPLY'
+           )
+  `.affectedCount().build();
+
+  await db.runtime().query(plan);
 }
 
 /**

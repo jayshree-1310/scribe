@@ -159,7 +159,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
   the story's cover (never with your note on it); authors can switch this off
   for their story
 - **Paragraph comments** — a public thread beside any paragraph, opened from a
-  marker in the margin and read in a side panel next to the text
+  marker in the margin and read in a side panel next to the text; everyone already in a thread is
+  notified when somebody replies to it
 - **Listen mode** — the browser reads the chapter aloud and marks the paragraph
   being read, with a choice of voice and speed
 - **Reading lists** — curated lists, public or private, with a note per story;

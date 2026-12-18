@@ -286,6 +286,51 @@ describe.skipIf(!available)("story comments", () => {
   });
 });
 
+describe.skipIf(!available)("paragraph threads", () => {
+  it("tells everyone already in the thread, once, and nobody else", async () => {
+    const text = "The cellar door stood open all night.";
+    const paragraphChapter = await api.createChapter({
+      storyId: story.id,
+      number: 7,
+      content: ["# Seven", "", text].join("\n"),
+    });
+    const post = (as: string, body: Record<string, unknown>) =>
+      api.request<{ comment: { id: string } }>(`/api/stories/${story.slug}/comments`, {
+        method: "POST",
+        as,
+        body,
+      });
+
+    const thread = await post(reader, {
+      content: "Who left it open?",
+      chapterId: paragraphChapter,
+      paragraph: ["# Seven", "", text].join("\n").indexOf(text),
+    });
+    expect(thread.status).toBe(201);
+    const parentId = thread.body.comment.id;
+    await post(member, { content: "Not me.", parentId });
+    await settle();
+
+    const count = async (userId: string) =>
+      (await inbox(userId)).items.filter(
+        (item) => item.type === "COMMENT_REPLY" && item.excerpt === "Me neither.",
+      ).length;
+
+    await post(follower, { content: "Me neither.", parentId });
+    await settle();
+
+    // The thread's starter and the earlier replier both hear it; the actor
+    // and a bystander do not, and nobody hears it twice.
+    expect(await count(reader)).toBe(1);
+    expect(await count(member)).toBe(1);
+    expect(await count(follower)).toBe(0);
+    expect(await count(bystander)).toBe(0);
+
+    const [latest] = (await inbox(member)).items;
+    expect(latest?.href).toBe(`/read/${story.slug}/7?comment=${parentId}`);
+  });
+});
+
 describe.skipIf(!available)("new stories", () => {
   let draft: { id: string; slug: string };
 
