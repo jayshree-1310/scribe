@@ -178,8 +178,6 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 
 ### Paragraph comments
 
-- **I-9** · No "most discussed paragraphs" in author analytics (paragraph
-  comments are counted with all the others).
 - **I-10** · Headings cannot take paragraph comments.
 
 ### Quote cards
@@ -494,6 +492,7 @@ rather than judging by eye.
 
 | ID | Issue | Fixed |
 | -- | ----- | ----- |
+| I-9 | Author analytics has a *Most discussed paragraphs* list when one story is picked: the ten paragraphs with the most comments and replies (all time), each with its chapter, the paragraph text, and counts of comments and people. Threads are re-anchored to the chapter's current text, so edits don't split a paragraph's count, and hidden comments aren't counted. Counts only. (`discussedParagraphs` in `services/paragraph-comments.ts`, `discussed` on `GET /api/author/analytics/stories/:id`.) | 2026-12-18 |
 | I-8 | Replying to a paragraph thread now notifies everyone already in it, not only the person who started it: one *COMMENT_REPLY* per earlier replier, never the replier themselves, never twice, skipping anyone who muted replies or whose replies were hidden. The link opens that thread. Story and chapter threads are unchanged. (`notifyThreadParticipants` in `services/notifications.ts`.) | 2026-12-18 |
 | I-7 | Authors can reply to a beta reader's note. On the Beta readers page each note has a *Reply* button; one reply per note, which the author can edit or remove. The reader gets one *BETA_REPLY* notification (first reply only, mutable in Settings) and sees *Author's reply* under their note in the feedback sheet. (`PUT`/`DELETE /api/beta/feedback/:id/reply`, migration `beta_reply`.) | 2026-12-17 |
 | I-75 | Changing your password no longer shows the current one. In Settings → Sign-in & security → Password, *Current password* is a plain password box with no eye button, and *I've forgotten it* sits directly under it. *New password* (with the strength meter), *Confirm new password* and a lone *Update password* follow. Sign-in, sign-up and the delete-account box keep their eye buttons. (`SettingsPage.tsx`, `security` panel.) | 2026-12-17 |

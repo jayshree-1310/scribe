@@ -316,3 +316,43 @@ describe.skipIf(!available)("paragraph comments", () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe.skipIf(!available)("most discussed paragraphs", () => {
+  it("ranks paragraphs by conversation for the author, and for nobody else", async () => {
+    const fresh = await api.createStory({ title: "Discussed fixture", authorId: author });
+    const chapter = await api.createChapter({
+      storyId: fresh.id,
+      number: 1,
+      content: TEXT,
+    });
+    const say = (as: string, body: Record<string, unknown>) =>
+      api.request<{ comment: Comment }>(`/api/stories/${fresh.slug}/comments`, {
+        method: "POST",
+        as,
+        body,
+      });
+
+    const quiet = await say(reader, { content: "Nice.", chapterId: chapter, paragraph: at(SECOND) });
+    expect(quiet.status).toBe(201);
+    const busy = await say(reader, { content: "Why?", chapterId: chapter, paragraph: at(FIRST) });
+    await say(other, { content: "Because.", parentId: busy.body.comment.id });
+    await say(reader, { content: "Ah.", parentId: busy.body.comment.id });
+    // A second thread on the same line counts with the first.
+    await say(other, { content: "Also this.", chapterId: chapter, paragraph: at(FIRST) });
+
+    interface Analytics {
+      discussed: Array<{ quote: string; comments: number; people: number; chapterNumber: number }>;
+    }
+    const mine = await api.request<Analytics>(`/api/author/analytics/stories/${fresh.id}`, {
+      as: author,
+    });
+    expect(mine.status).toBe(200);
+    expect(mine.body.discussed).toEqual([
+      { chapterId: chapter, chapterNumber: 1, chapterTitle: expect.any(String), quote: FIRST, comments: 4, people: 2 },
+      { chapterId: chapter, chapterNumber: 1, chapterTitle: expect.any(String), quote: SECOND, comments: 1, people: 1 },
+    ]);
+
+    const theirs = await api.request(`/api/author/analytics/stories/${fresh.id}`, { as: reader });
+    expect(theirs.status).toBe(404);
+  });
+});

@@ -110,6 +110,19 @@ export interface StoryAnalytics extends RangeWindow {
   chapters: ChapterPerformance[]
   /** All-time, not the window's: which lines readers kept. */
   highlights: HighlightSummary
+  /** All-time: which paragraphs have the most conversation on them. */
+  discussed: DiscussedParagraph[]
+}
+
+/** Counts of comments and people on one paragraph; never what was said. */
+export interface DiscussedParagraph {
+  chapterId: string
+  chapterNumber: number
+  chapterTitle: string
+  /** The paragraph as it reads now. */
+  quote: string
+  comments: number
+  people: number
 }
 
 /**

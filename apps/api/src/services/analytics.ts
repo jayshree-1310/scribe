@@ -29,6 +29,7 @@ import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
 import { logger } from "../lib/logger.js";
 import { highlightSummary, type HighlightSummary } from "./highlights.js";
+import { discussedParagraphs, type DiscussedParagraph } from "./paragraph-comments.js";
 import { toIso, type StoryStatus } from "./stories.js";
 
 /* Shapes returned to the client ------------------------------------------ */
@@ -152,6 +153,11 @@ export interface StoryAnalytics extends RangeWindow {
    * lines landed, not when. Anonymous counts only; see `services/highlights.ts`.
    */
   highlights: HighlightSummary;
+  /**
+   * Which paragraphs have the most conversation on them. All-time, like the
+   * highlights: counts of comments and people, never what was said.
+   */
+  discussed: DiscussedParagraph[];
 }
 
 /* Recording -------------------------------------------------------------- */
@@ -816,11 +822,12 @@ export async function getStoryAnalytics(
   const [story] = await performance(window, { authorId, storyId });
   if (!story) throw HttpError.notFound("That story could not be found.");
 
-  const [points, chapters, highlights] = await Promise.all([
+  const [points, chapters, highlights, discussed] = await Promise.all([
     series(window, { storyId }),
     chapterBreakdown(window, storyId),
     highlightSummary(storyId, authorId),
+    discussedParagraphs(storyId),
   ]);
 
-  return { ...window, story, series: points, chapters, highlights };
+  return { ...window, story, series: points, chapters, highlights, discussed };
 }

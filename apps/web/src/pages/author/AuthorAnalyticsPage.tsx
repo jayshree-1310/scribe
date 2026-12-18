@@ -96,6 +96,7 @@ export function AuthorAnalyticsPage() {
 
   const chapters: ChapterPerformance[] = detail.data?.chapters ?? []
   const highlights = detail.data?.highlights ?? null
+  const discussed = detail.data?.discussed ?? []
 
   const totals = overview.data?.totals
   const lifetime = overview.data?.lifetime
@@ -308,6 +309,50 @@ export function AuthorAnalyticsPage() {
                             <Icon name="highlight" size="0.9em" />
                             {formatCount(passage.readers)}{' '}
                             {passage.readers === 1 ? 'reader' : 'readers'}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </section>
+          ) : null}
+
+          {/* Where readers are talking, only when one story is picked ---- */}
+          {selected ? (
+            <section className="page-section">
+              <SectionHead
+                title="Most discussed paragraphs"
+                subtitle="Paragraphs with the most comments and replies, all time. Counts only — never who said what."
+              />
+              <Card padded={false}>
+                {detail.status === 'loading' ? (
+                  <Skeleton height="6rem" radius="var(--radius-md)" />
+                ) : discussed.length === 0 ? (
+                  <EmptyState
+                    size="sm"
+                    icon="comment"
+                    title="No paragraph comments yet"
+                    description="When readers comment beside a paragraph, the ones people talk about most show up here."
+                  />
+                ) : (
+                  <ul className="story-rows">
+                    {discussed.map((paragraph) => (
+                      <li key={`${paragraph.chapterId}:${paragraph.quote}`}>
+                        <span className="story-row">
+                          <span className="story-row__main">
+                            <span className="highlight-passage">“{paragraph.quote}”</span>
+                            <span className="story-row__meta">
+                              Chapter {paragraph.chapterNumber}. {paragraph.chapterTitle}
+                            </span>
+                          </span>
+                          <span className="story-row__stat">
+                            <Icon name="comment" size="0.9em" />
+                            {formatCount(paragraph.comments)}{' '}
+                            {paragraph.comments === 1 ? 'comment' : 'comments'} ·{' '}
+                            {formatCount(paragraph.people)}{' '}
+                            {paragraph.people === 1 ? 'person' : 'people'}
                           </span>
                         </span>
                       </li>

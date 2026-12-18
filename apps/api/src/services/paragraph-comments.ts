@@ -307,3 +307,123 @@ export async function paragraphCommentSummary(
     focus,
   };
 }
+
+/* The author's view ------------------------------------------------------ */
+
+/** Most paragraphs the author's view lists. */
+const DISCUSSED_PARAGRAPHS = 10;
+
+/** Longest quote of a paragraph the author's view carries. */
+const DISCUSSED_QUOTE = 240;
+
+export interface DiscussedParagraph {
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  /** The paragraph as it reads now, cut to a sensible length. */
+  quote: string;
+  /** Visible comments on it: threads and their replies. */
+  comments: number;
+  /** Distinct people who wrote them. */
+  people: number;
+}
+
+/**
+ * Which paragraphs of a story have the most conversation on them, most first.
+ *
+ * All-time, as the highlight summary is. Threads are re-anchored against each
+ * chapter's current text exactly as readers see them, so two threads that
+ * started on the same line count together and a rewritten-away paragraph is
+ * left out: there is nothing to point at. Hidden comments are not counted.
+ * The caller checks that the author wrote `storyId`.
+ */
+export async function discussedParagraphs(storyId: string): Promise<DiscussedParagraph[]> {
+  const threads = await db.orm.engagement.Comment.select(
+    "id",
+    "userId",
+    "chapterId",
+    "paragraphStart",
+    "paragraphText",
+  )
+    .where((row) => row.storyId.eq(storyId))
+    .where((row) => row.parentId.isNull())
+    .where((row) => row.paragraphStart.isNotNull())
+    .where((row) => row.hiddenAt.isNull())
+    .all();
+  if (threads.length === 0) return [];
+
+  const chapterIds = [...new Set(threads.flatMap((row) => (row.chapterId ? [row.chapterId] : [])))];
+  const [chapters, replies] = await Promise.all([
+    db.orm.content.Chapter.select("id", "chapterNumber", "title", "content")
+      .where((chapter) => chapter.id.in(chapterIds))
+      .all(),
+    db.orm.engagement.Comment.select("parentId", "userId")
+      .where((row) => row.parentId.in(threads.map((thread) => thread.id)))
+      .where((row) => row.hiddenAt.isNull())
+      .all(),
+  ]);
+  const chapterById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
+  const parsed = new Map(
+    chapters.map((chapter) => [chapter.id, commentableParagraphs(chapter.content)]),
+  );
+
+  const repliesOf = new Map<string, string[]>();
+  for (const reply of replies) {
+    if (reply.parentId === null) continue;
+    repliesOf.set(reply.parentId, [...(repliesOf.get(reply.parentId) ?? []), reply.userId]);
+  }
+
+  const byParagraph = new Map<
+    string,
+    { chapterId: string; start: number; comments: number; people: Set<string> }
+  >();
+  for (const thread of threads) {
+    if (!thread.chapterId || thread.paragraphStart === null || thread.paragraphText === null) {
+      continue;
+    }
+    const paragraphs = parsed.get(thread.chapterId);
+    if (!paragraphs) continue;
+    const start = anchorParagraph(paragraphs, thread.paragraphText, thread.paragraphStart);
+    if (start === null) continue;
+
+    const key = `${thread.chapterId}:${start}`;
+    const entry = byParagraph.get(key) ?? {
+      chapterId: thread.chapterId,
+      start,
+      comments: 0,
+      people: new Set<string>(),
+    };
+    const answers = repliesOf.get(thread.id) ?? [];
+    entry.comments += 1 + answers.length;
+    entry.people.add(thread.userId);
+    for (const userId of answers) entry.people.add(userId);
+    byParagraph.set(key, entry);
+  }
+
+  return [...byParagraph.values()]
+    .sort(
+      (a, b) =>
+        b.comments - a.comments ||
+        b.people.size - a.people.size ||
+        (chapterById.get(a.chapterId)?.chapterNumber ?? 0) -
+          (chapterById.get(b.chapterId)?.chapterNumber ?? 0) ||
+        a.start - b.start,
+    )
+    .slice(0, DISCUSSED_PARAGRAPHS)
+    .flatMap((entry) => {
+      const chapter = chapterById.get(entry.chapterId);
+      const text = parsed.get(entry.chapterId)?.find((p) => p.start === entry.start)?.text;
+      if (!chapter || text === undefined) return [];
+      return [
+        {
+          chapterId: chapter.id,
+          chapterNumber: chapter.chapterNumber,
+          chapterTitle: chapter.title,
+          quote:
+            text.length > DISCUSSED_QUOTE ? `${text.slice(0, DISCUSSED_QUOTE).trimEnd()}…` : text,
+          comments: entry.comments,
+          people: entry.people.size,
+        },
+      ];
+    });
+}

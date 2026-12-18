@@ -1340,7 +1340,8 @@ else's analytics, so the API answers for whoever is asking.
 
 ```text
 GET /api/author/analytics?range=7d|30d|90d         # totals, lifetime, series, per story
-GET /api/author/analytics/stories/:id?range=…      # one story + its chapter breakdown
+GET /api/author/analytics/stories/:id?range=…      # one story + its chapter breakdown,
+                                                   # most-highlighted and most-discussed paragraphs
 ```
 
 Two event tables record the traffic — `engagement.StoryView` and
