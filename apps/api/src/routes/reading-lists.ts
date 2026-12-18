@@ -23,16 +23,19 @@ import {
 import {
   DESCRIPTION_MAX_LENGTH,
   LIST_SORTS,
+  MAX_ENTRIES_PER_LIST,
   MAX_PAGE_SIZE,
   NAME_MAX_LENGTH,
   NOTE_MAX_LENGTH,
   addListEntry,
+  clearListOrder,
   createReadingList,
   deleteReadingList,
   followList,
   getReadingList,
   listReadingLists,
   removeListEntry,
+  setListOrder,
   unfollowList,
   updateListEntry,
   updateReadingList,
@@ -203,6 +206,31 @@ router.post("/:id/entries", requireUser, async (req, res, next) => {
     const entry = await addListEntry(requireUserId(res), id, body.storyId, body.note);
 
     res.status(201).json({ entry });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const orderBodySchema = z.object({
+  storyIds: z.array(z.uuid("That story could not be found.")).max(MAX_ENTRIES_PER_LIST),
+});
+
+router.put("/:id/order", requireUser, async (req, res, next) => {
+  try {
+    const { id } = parseOrThrow(idParamSchema, req.params);
+    const { storyIds } = parseOrThrow(orderBodySchema, req.body);
+
+    res.json({ list: await setListOrder(requireUserId(res), id, storyIds) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/:id/order", requireUser, async (req, res, next) => {
+  try {
+    const { id } = parseOrThrow(idParamSchema, req.params);
+
+    res.json({ list: await clearListOrder(requireUserId(res), id) });
   } catch (error) {
     next(error);
   }

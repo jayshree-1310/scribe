@@ -87,6 +87,8 @@ export interface ReadingList {
   name: string;
   description: string | null;
   isPublic: boolean;
+  /** The owner ordered the stories by hand; otherwise newest first. */
+  manualOrder: boolean;
   createdAt: string;
   /** Moves when the list is edited or a story is added or removed. */
   updatedAt: string;
@@ -176,6 +178,7 @@ interface ListRow {
   name: string;
   description: string | null;
   isPublic: boolean;
+  manualOrder: boolean;
   createdAt: unknown;
   updatedAt: unknown;
 }
@@ -188,12 +191,27 @@ function listsBase(client: Orm = db) {
     "name",
     "description",
     "isPublic",
+    "manualOrder",
     "createdAt",
     "updatedAt",
   )
     // A list a moderator took down reads as absent to everybody, its owner
     // included. Every list read starts here, so this is the whole filter.
     .where((list) => list.hiddenAt.isNull());
+}
+
+/**
+ * Puts one list's entries in reading order. They arrive newest first; a list
+ * ordered by hand sorts on `position` instead, and the stable sort leaves
+ * newest first among equals.
+ */
+function inListOrder<T extends { position: number }>(
+  entries: T[],
+  manualOrder: boolean,
+): T[] {
+  return manualOrder
+    ? [...entries].sort((a, b) => a.position - b.position)
+    : entries;
 }
 
 /** Whether `viewerId` may see the list at all. */
@@ -266,18 +284,34 @@ async function hydrate(
     .all();
   const owners = new Map(ownerRows.map((row) => [row.id, row]));
 
-  const entries = await db.orm.lists.ListEntry.select("listId", "storyId", "addedAt")
+  const entries = await db.orm.lists.ListEntry.select(
+    "listId",
+    "storyId",
+    "addedAt",
+    "position",
+  )
     .where((entry) => entry.listId.in(listIds))
     .orderBy([(entry) => entry.addedAt.desc(), (entry) => entry.id.desc()])
     .all();
 
   const readable = await readableStoryIds(entries.map((entry) => entry.storyId));
 
+  // Previews follow the list's own order, so the card shows what the owner
+  // put first. Grouped per list because positions only mean something there.
+  const byList = new Map<string, typeof entries>();
+  for (const entry of entries) {
+    byList.set(entry.listId, [...(byList.get(entry.listId) ?? []), entry]);
+  }
+  const manual = new Map(rows.map((row) => [row.id, row.manualOrder]));
+  const ordered = [...byList].flatMap(([listId, group]) =>
+    inListOrder(group, manual.get(listId) === true),
+  );
+
   const storyCounts = new Map<string, number>();
   const previewIds = new Map<string, string[]>();
   const holding = new Set<string>();
 
-  for (const entry of entries) {
+  for (const entry of ordered) {
     if (storyId !== undefined && entry.storyId === storyId) holding.add(entry.listId);
     if (!readable.has(entry.storyId)) continue;
 
@@ -322,6 +356,7 @@ async function hydrate(
         name: row.name,
         description: row.description,
         isPublic: row.isPublic,
+        manualOrder: row.manualOrder,
         createdAt: isoOf(row.createdAt),
         updatedAt: isoOf(row.updatedAt),
         owner: {
@@ -545,12 +580,14 @@ export async function getReadingList(
     "id",
     "storyId",
     "note",
+    "position",
     "addedAt",
     "updatedAt",
   )
     .where((entry) => entry.listId.eq(row.id))
     .orderBy([(entry) => entry.addedAt.desc(), (entry) => entry.id.desc()])
-    .all();
+    .all()
+    .then((found) => inListOrder(found, row.manualOrder));
 
   // Anonymous on purpose: a list shows what anybody can open, so the owner's
   // own drafts do not appear on it even to the owner.
@@ -701,6 +738,74 @@ async function entryOf(
   };
 }
 
+/**
+ * Orders a list by hand: `storyIds` are the stories the owner sees, first to
+ * last. Each must be on the list and named once, so a stale screen cannot
+ * smuggle one in or repeat one. No new text reaches readers, so a suspended owner
+ * may still tidy their own list, as with removing an entry.
+ */
+export async function setListOrder(
+  userId: string,
+  slugOrId: string,
+  storyIds: string[],
+): Promise<ReadingListDetail> {
+  const listId = await db.transaction(async (tx) => {
+    const list = await ownedList(tx, slugOrId, userId);
+
+    const held = await tx.orm.lists.ListEntry.select("id", "storyId")
+      .where((entry) => entry.listId.eq(list.id))
+      .all();
+
+    const onList = new Set(held.map((entry) => entry.storyId));
+    if (
+      new Set(storyIds).size !== storyIds.length ||
+      storyIds.some((id) => !onList.has(id))
+    ) {
+      throw HttpError.badRequest(
+        "The order must name stories on the list, each once. Reload and try again.",
+      );
+    }
+
+    // A story the list holds but readers cannot open (an unlisted draft) is
+    // not on the owner's screen, so it cannot be named; it goes after the
+    // others and keeps its place when the story comes back.
+    const positions = new Map(storyIds.map((id, index) => [id, index]));
+    for (const entry of held) {
+      await tx.orm.lists.ListEntry.where((row) => row.id.eq(entry.id)).update({
+        position: positions.get(entry.storyId) ?? storyIds.length,
+      });
+    }
+
+    await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).update({
+      manualOrder: true,
+      updatedAt: now(),
+    });
+
+    return list.id;
+  });
+
+  return getReadingList(listId, userId);
+}
+
+/** Back to newest first. */
+export async function clearListOrder(
+  userId: string,
+  slugOrId: string,
+): Promise<ReadingListDetail> {
+  const listId = await db.transaction(async (tx) => {
+    const list = await ownedList(tx, slugOrId, userId);
+
+    await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).update({
+      manualOrder: false,
+      updatedAt: now(),
+    });
+
+    return list.id;
+  });
+
+  return getReadingList(listId, userId);
+}
+
 export async function addListEntry(
   userId: string,
   slugOrId: string,
@@ -735,12 +840,24 @@ export async function addListEntry(
       );
     }
 
+    // On a hand-ordered list a new story goes last, where the owner will
+    // look for it; otherwise position is unused.
+    let position = 0;
+    if (list.manualOrder) {
+      const last = await tx.orm.lists.ListEntry.select("position")
+        .where((entry) => entry.listId.eq(list.id))
+        .orderBy((entry) => entry.position.desc())
+        .first();
+      position = last ? last.position + 1 : 0;
+    }
+
     let created;
     try {
       created = await tx.orm.lists.ListEntry.select("id").create({
         listId: list.id,
         storyId,
         note,
+        position,
         addedAt: timestamp,
         updatedAt: timestamp,
       });

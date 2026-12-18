@@ -473,6 +473,57 @@ describe.skipIf(!available)("reading lists", () => {
     expect((await getList(list.slug)).status).toBe(200);
   });
 
+  it("orders a list by hand, puts new stories last, and goes back to newest first", async () => {
+    const own = await createList(curator, { name: "By hand" });
+    for (const id of [tide.id, lamps.id, catalogueBook]) await addEntry(curator, own.id, id);
+    const ids = async () =>
+      (await getList(own.slug)).body.list.entries.map((entry) => entry.story.id);
+    const order = (as: string, storyIds: string[]) =>
+      api.request<{ list: ReadingListDetail }>(`/api/lists/${own.id}/order`, {
+        method: "PUT",
+        as,
+        body: { storyIds },
+      });
+
+    expect(own.manualOrder).toBe(false);
+    expect(await ids()).toEqual([catalogueBook, lamps.id, tide.id]);
+
+    const put = await order(curator, [tide.id, catalogueBook, lamps.id]);
+    expect(put.status).toBe(200);
+    expect(put.body.list.manualOrder).toBe(true);
+    expect(put.body.list.entries.map((entry) => entry.story.id)).toEqual([
+      tide.id,
+      catalogueBook,
+      lamps.id,
+    ]);
+    expect(await ids()).toEqual([tide.id, catalogueBook, lamps.id]);
+    // The card's previews follow the same order.
+    expect((await getList(own.slug)).body.list.previews.map((story) => story.id)).toEqual([
+      tide.id,
+      catalogueBook,
+      lamps.id,
+    ]);
+
+    // Not the owner, and an order that misses, repeats or invents a story.
+    expect((await order(stranger, [tide.id, catalogueBook, lamps.id])).status).toBe(403);
+    expect((await order(curator, [tide.id, tide.id, lamps.id])).status).toBe(400);
+    expect((await order(curator, [tide.id, catalogueBook, draft.id])).status).toBe(400);
+    expect(await ids()).toEqual([tide.id, catalogueBook, lamps.id]);
+
+    // A story added later goes last.
+    const extra = await api.createStory({ title: "Latecomer", authorId: curator });
+    await addEntry(curator, own.id, extra.id);
+    expect(await ids()).toEqual([tide.id, catalogueBook, lamps.id, extra.id]);
+
+    const cleared = await api.request<{ list: ReadingListDetail }>(`/api/lists/${own.id}/order`, {
+      method: "DELETE",
+      as: curator,
+    });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.list.manualOrder).toBe(false);
+    expect(await ids()).toEqual([extra.id, catalogueBook, lamps.id, tide.id]);
+  });
+
   it("refuses new words while suspended, and still lets the owner tidy up", async () => {
     await api.setSuspended(curator, true);
     try {

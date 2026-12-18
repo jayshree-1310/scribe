@@ -1429,6 +1429,13 @@ namespace lists {
     /// reads as absent to everybody, its owner included.
     hiddenAt    DateTime?
 
+    /// True once the owner has put the stories in an order of their own, and
+    /// then `ListEntry.position` decides; false is the default, newest first,
+    /// and `position` means nothing. Kept as a flag on the list rather than a
+    /// nullable position per entry so one switch puts a list back, and so a
+    /// story added to an ordered list has an obvious place (the end).
+    manualOrder Boolean  @default(false)
+
     createdAt   DateTime @default(now())
     updatedAt   DateTime @default(now())
 
@@ -1449,6 +1456,10 @@ namespace lists {
     listId    String
     storyId   String
     note      String?
+
+    /// Where the curator put it, from 0, when `ReadingList.manualOrder` is
+    /// set; ties and gaps are fine, the order is by this and then newest.
+    position  Int      @default(0)
     addedAt   DateTime @default(now())
     updatedAt DateTime @default(now())
 

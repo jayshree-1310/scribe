@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.lists.listEntry.position",
+    "label": "Add column \"position\" to \"listEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "lists",
+        "objectType": "column",
+        "name": "position",
+        "table": "listEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"position\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "lists",
+          "listEntry",
+          "position"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"position\"",
+        "sql": "ALTER TABLE \"lists\".\"listEntry\" ADD COLUMN \"position\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"position\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "lists",
+          "listEntry",
+          "position"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.lists.readingList.manualOrder",
+    "label": "Add column \"manualOrder\" to \"readingList\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "lists",
+        "objectType": "column",
+        "name": "manualOrder",
+        "table": "readingList"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"manualOrder\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "lists",
+          "readingList",
+          "manualOrder"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"manualOrder\"",
+        "sql": "ALTER TABLE \"lists\".\"readingList\" ADD COLUMN \"manualOrder\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"manualOrder\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "lists",
+          "readingList",
+          "manualOrder"
+        ]
+      }
+    ]
+  }
+]

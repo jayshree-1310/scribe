@@ -167,7 +167,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - **Listen mode** — the browser reads the chapter aloud and marks the paragraph
   being read, with a choice of voice and speed
 - **Reading lists** — curated lists, public or private, with a note per story;
-  follow other readers' lists, browse them on Discover and on profiles
+  put a list's stories in your own order (newest first by default); follow
+  other readers' lists, browse them on Discover and on profiles
 - **Offline reading** — save up to 20 stories to a device and read them with no
   connection; reading progress and chapter reads sync when you are back online,
   and the app can be installed from the browser
@@ -1247,6 +1248,8 @@ PATCH  /api/lists/:id
 DELETE /api/lists/:id
 POST   /api/lists/:id/entries            # add a story
 PATCH  /api/lists/:id/entries/:storyId   # the note beside it
+PUT    /api/lists/:id/order              # {storyIds}, first to last
+DELETE /api/lists/:id/order              # back to newest first
 DELETE /api/lists/:id/entries/:storyId
 POST   /api/lists/:id/follow
 DELETE /api/lists/:id/follow

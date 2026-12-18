@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9586e5020366ce183b5ec3bc799a6278876686b61cbd41933fd05bd697ba9d74'>;
+  StorageHashBase<'b4b6a11aa6e093ca00fb148ef070a2f07b2f5a741b00a72521770d6c04fcc149'>;
 export type ExecutionHash =
   ExecutionHashBase<'ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a'>;
 export type ProfileHash =
@@ -777,6 +777,7 @@ export type FieldOutputTypes = {
       readonly listId: CodecTypes['pg/text@1']['output'];
       readonly storyId: CodecTypes['pg/text@1']['output'];
       readonly note: CodecTypes['pg/text@1']['output'] | null;
+      readonly position: CodecTypes['pg/int4@1']['output'];
       readonly addedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -793,6 +794,7 @@ export type FieldOutputTypes = {
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly isPublic: CodecTypes['pg/bool@1']['output'];
       readonly hiddenAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly manualOrder: CodecTypes['pg/bool@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -1403,6 +1405,7 @@ export type FieldInputTypes = {
       readonly listId: CodecTypes['pg/text@1']['input'];
       readonly storyId: CodecTypes['pg/text@1']['input'];
       readonly note: CodecTypes['pg/text@1']['input'] | null;
+      readonly position: CodecTypes['pg/int4@1']['input'];
       readonly addedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -1419,6 +1422,7 @@ export type FieldInputTypes = {
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly isPublic: CodecTypes['pg/bool@1']['input'];
       readonly hiddenAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly manualOrder: CodecTypes['pg/bool@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -2029,6 +2033,7 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly listId: CodecTypes['pg/text@1']['output'];
       readonly note: CodecTypes['pg/text@1']['output'] | null;
+      readonly position: CodecTypes['pg/int4@1']['output'];
       readonly storyId: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -2043,6 +2048,7 @@ export type StorageColumnTypes = {
       readonly hiddenAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly isPublic: CodecTypes['pg/bool@1']['output'];
+      readonly manualOrder: CodecTypes['pg/bool@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly slug: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -2655,6 +2661,7 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly listId: CodecTypes['pg/text@1']['input'];
       readonly note: CodecTypes['pg/text@1']['input'] | null;
+      readonly position: CodecTypes['pg/int4@1']['input'];
       readonly storyId: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -2669,6 +2676,7 @@ export type StorageColumnInputTypes = {
       readonly hiddenAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly isPublic: CodecTypes['pg/bool@1']['input'];
+      readonly manualOrder: CodecTypes['pg/bool@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly slug: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -7069,6 +7077,15 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly position: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
                 readonly addedAt: {
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -7239,6 +7256,15 @@ type ContractBase = Omit<
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
                   readonly nullable: true;
+                };
+                readonly manualOrder: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                 };
                 readonly createdAt: {
                   readonly nativeType: 'timestamptz';
@@ -12183,6 +12209,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly position: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly addedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -12230,6 +12260,7 @@ type ContractBase = Omit<
                 readonly listId: { readonly column: 'listId' };
                 readonly storyId: { readonly column: 'storyId' };
                 readonly note: { readonly column: 'note' };
+                readonly position: { readonly column: 'position' };
                 readonly addedAt: { readonly column: 'addedAt' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
@@ -12317,6 +12348,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly manualOrder: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -12353,6 +12388,7 @@ type ContractBase = Omit<
                 readonly description: { readonly column: 'description' };
                 readonly isPublic: { readonly column: 'isPublic' };
                 readonly hiddenAt: { readonly column: 'hiddenAt' };
+                readonly manualOrder: { readonly column: 'manualOrder' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };

@@ -143,6 +143,8 @@ const EXEMPT: Record<string, string> = Object.fromEntries(
       "beta.ts DELETE /feedback/:id/reply",
       "reading-lists.ts DELETE /:id",
       "reading-lists.ts DELETE /:id/entries/:storyId",
+      "reading-lists.ts PUT /:id/order",
+      "reading-lists.ts DELETE /:id/order",
     ].map((route) => [route, "a draft nobody sees, an order, a pointer, or removing it"]),
 
     // Joining, leaving, following: membership rather than speech.

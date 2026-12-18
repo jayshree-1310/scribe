@@ -33,7 +33,7 @@ function messageOf(cause: unknown): string {
 
 /**
  * One reading list: who made it, what it is for, and its stories with the
- * curator's notes, newest first. The owner edits it here -- name, privacy,
+ * curator's notes, newest first unless the owner has put them in an order. The owner edits it here -- name, privacy,
  * notes, removing a story -- and everybody else can follow, share or report.
  */
 export function ReadingListPage() {
@@ -53,6 +53,7 @@ export function ReadingListPage() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [ordering, setOrdering] = useState(false)
 
   if (list.status === 'loading' && !list.data) {
     return (
@@ -93,6 +94,41 @@ export function ReadingListPage() {
       showToast({ tone: 'error', message: messageOf(cause) })
     } finally {
       setFollowBusy(false)
+    }
+  }
+
+  /** Moves one story a place up or down, and saves the whole order. */
+  async function move(index: number, by: -1 | 1) {
+    const ids = data.entries.map((entry) => entry.story.id)
+    const to = index + by
+    if (to < 0 || to >= ids.length) return
+    const moved = ids[index]
+    const other = ids[to]
+    if (moved === undefined || other === undefined) return
+    ids[index] = other
+    ids[to] = moved
+
+    setOrdering(true)
+    try {
+      await listsApi.setListOrder(data.id, ids)
+      list.reload()
+    } catch (cause) {
+      showToast({ tone: 'error', message: messageOf(cause) })
+    } finally {
+      setOrdering(false)
+    }
+  }
+
+  async function newestFirst() {
+    setOrdering(true)
+    try {
+      await listsApi.clearListOrder(data.id)
+      showToast({ message: 'Newest first again.' })
+      list.reload()
+    } catch (cause) {
+      showToast({ tone: 'error', message: messageOf(cause) })
+    } finally {
+      setOrdering(false)
     }
   }
 
@@ -241,12 +277,22 @@ export function ReadingListPage() {
         )
       ) : (
         <ol className="list-entries">
-          {data.entries.map((entry) => (
+          {data.entries.map((entry, index) => (
             <EntryRow
               key={entry.id}
               entry={entry}
               listId={data.id}
               editable={data.isOwner}
+              onMove={
+                data.isOwner && data.entries.length > 1
+                  ? {
+                      up: index > 0 ? () => void move(index, -1) : null,
+                      down:
+                        index < data.entries.length - 1 ? () => void move(index, 1) : null,
+                      busy: ordering,
+                    }
+                  : null
+              }
               onChanged={list.reload}
             />
           ))}
@@ -257,6 +303,17 @@ export function ReadingListPage() {
         <p className="list-entries__foot">
           {data.entries.length} of {MAX_ENTRIES_PER_LIST} places used. Add more from any story's
           page with Add to list.
+          {data.manualOrder ? (
+            <>
+              {' '}
+              In your order; new stories go last.{' '}
+              <Button size="sm" variant="ghost" loading={ordering} onClick={newestFirst}>
+                Newest first
+              </Button>
+            </>
+          ) : data.entries.length > 1 ? (
+            ' Use the arrows to put them in your own order.'
+          ) : null}
         </p>
       ) : null}
 
@@ -302,11 +359,14 @@ function EntryRow({
   entry,
   listId,
   editable,
+  onMove,
   onChanged,
 }: {
   entry: ListEntry
   listId: string
   editable: boolean
+  /** Null when the list cannot be reordered; a null direction is at the end. */
+  onMove: { up: (() => void) | null; down: (() => void) | null; busy: boolean } | null
   onChanged: () => void
 }) {
   const { showToast } = useToast()
@@ -404,6 +464,28 @@ function EntryRow({
 
       {editable && !editing ? (
         <div className="list-entry__actions">
+          {onMove ? (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                iconOnly
+                aria-label={`Move “${story.title}” up`}
+                disabled={!onMove.up || onMove.busy}
+                startIcon={<Icon name="chevron-up" size="1em" />}
+                onClick={() => onMove.up?.()}
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                iconOnly
+                aria-label={`Move “${story.title}” down`}
+                disabled={!onMove.down || onMove.busy}
+                startIcon={<Icon name="chevron-down" size="1em" />}
+                onClick={() => onMove.down?.()}
+              />
+            </>
+          ) : null}
           <Button
             size="sm"
             variant="ghost"

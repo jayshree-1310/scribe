@@ -7017,6 +7017,13 @@
                   "kind": "scalar"
                 }
               },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "storyId": {
                 "nullable": false,
                 "type": {
@@ -7077,6 +7084,9 @@
                 },
                 "note": {
                   "column": "note"
+                },
+                "position": {
+                  "column": "position"
                 },
                 "storyId": {
                   "column": "storyId"
@@ -7198,6 +7208,13 @@
                   "kind": "scalar"
                 }
               },
+              "manualOrder": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -7260,6 +7277,9 @@
                 },
                 "isPublic": {
                   "column": "isPublic"
+                },
+                "manualOrder": {
+                  "column": "manualOrder"
                 },
                 "name": {
                   "column": "name"
@@ -13503,6 +13523,15 @@
                   "nativeType": "text",
                   "nullable": true
                 },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
                 "storyId": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
@@ -13719,6 +13748,15 @@
                   "default": {
                     "kind": "literal",
                     "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "manualOrder": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
                   },
                   "nativeType": "bool",
                   "nullable": false
@@ -14317,7 +14355,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9586e5020366ce183b5ec3bc799a6278876686b61cbd41933fd05bd697ba9d74"
+    "storageHash": "b4b6a11aa6e093ca00fb148ef070a2f07b2f5a741b00a72521770d6c04fcc149"
   },
   "execution": {
     "executionHash": "ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a",

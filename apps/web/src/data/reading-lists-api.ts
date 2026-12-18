@@ -75,6 +75,27 @@ export async function updateReadingList(
   return list
 }
 
+/** Orders the list by hand: the stories, first to last. */
+export async function setListOrder(
+  listId: string,
+  storyIds: string[],
+): Promise<ReadingListDetail> {
+  const { list } = await request<{ list: ReadingListDetail }>(
+    `/lists/${encodeURIComponent(listId)}/order`,
+    { method: 'PUT', body: { storyIds } },
+  )
+  return list
+}
+
+/** Back to newest first. */
+export async function clearListOrder(listId: string): Promise<ReadingListDetail> {
+  const { list } = await request<{ list: ReadingListDetail }>(
+    `/lists/${encodeURIComponent(listId)}/order`,
+    { method: 'DELETE' },
+  )
+  return list
+}
+
 export async function deleteReadingList(listId: string): Promise<void> {
   await request<void>(`/lists/${encodeURIComponent(listId)}`, { method: 'DELETE' })
 }

@@ -29,6 +29,8 @@ export interface ReadingList {
   description: string | null
   /** False keeps the list to its owner. */
   isPublic: boolean
+  /** The owner ordered the stories by hand; otherwise newest first. */
+  manualOrder: boolean
   createdAt: string
   /** Moves when the list is edited or a story is added or removed. */
   updatedAt: string
