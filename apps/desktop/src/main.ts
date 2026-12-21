@@ -8,6 +8,7 @@ import {
   resolveWebUrl,
 } from "./links";
 import { SignInCoordinator } from "./signin";
+import { UPDATE_CHECK_INTERVAL_MS, shouldCheckForUpdates } from "./updates";
 
 const webUrl = resolveWebUrl(process.env.SCRIBE_WEB_URL);
 
@@ -89,6 +90,31 @@ function registerIpc(): void {
   });
 }
 
+// electron-updater checks for a new shell, downloads it quietly and installs it
+// when the app quits. A failed check is only logged: the app works without it.
+function startUpdates(): void {
+  if (
+    !shouldCheckForUpdates({
+      isPackaged: app.isPackaged,
+      platform: process.platform,
+      disabled: process.env.SCRIBE_DISABLE_UPDATES,
+    })
+  ) {
+    return;
+  }
+  // Loaded here so development runs and tests never touch it.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { autoUpdater } =
+    require("electron-updater") as typeof import("electron-updater");
+  autoUpdater.autoInstallOnAppQuit = true;
+  const check = () =>
+    void autoUpdater.checkForUpdates().catch((err: unknown) => {
+      console.warn("Update check failed:", err);
+    });
+  check();
+  setInterval(check, UPDATE_CHECK_INTERVAL_MS).unref();
+}
+
 // One copy at a time. A second launch, or a scribe:// link on Windows and
 // Linux, lands in the copy that is already open.
 if (!app.requestSingleInstanceLock()) {
@@ -125,6 +151,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     registerIpc();
     createWindow();
+    startUpdates();
     const link = findScribeLink(process.argv);
     if (link) handleScribeLink(link);
   });

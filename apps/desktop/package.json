@@ -9,13 +9,19 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "electron .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package": "pnpm build && electron-builder",
+    "package:dir": "pnpm build && electron-builder --dir"
   },
   "packageManager": "pnpm@10.33.3",
   "devDependencies": {
     "@types/node": "^24.13.3",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

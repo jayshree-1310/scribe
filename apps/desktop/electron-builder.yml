@@ -1,0 +1,53 @@
+# Installers, signing and where updates are published (docs/DESKTOP-APP.md).
+# Run by `pnpm package`; the desktop-release workflow runs it on a Mac and a
+# Windows runner. Signing is switched on by the secrets the workflow passes in;
+# with none set, the build still works and is simply unsigned.
+#
+# appId is a placeholder until I-54 settles the domain and app ID. Changing it
+# after people have installed makes the next update install as a second app.
+appId: com.scribe.desktop
+productName: Scribe
+copyright: Scribe
+directories:
+  buildResources: resources
+  output: release
+files:
+  - dist/**
+  - package.json
+artifactName: Scribe-${version}-${os}-${arch}.${ext}
+# The scribe:// scheme is also written into the installed app's metadata.
+protocols:
+  - name: Scribe
+    schemes: [scribe]
+
+mac:
+  category: public.app-category.social-networking
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip # electron-updater updates a Mac app from the zip
+      arch: [universal]
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  # Notarized when APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID are
+  # set (see the workflow); skipped quietly otherwise.
+  notarize: true
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+
+# Updates come from GitHub Releases. That works while the repository is public;
+# a private one needs another host (docs/DESKTOP-APP.md, open questions).
+publish:
+  provider: github
+  owner: jsargusoft
+  repo: scribe
+  releaseType: release

@@ -1,6 +1,6 @@
 # Desktop app (Mac and Windows)
 
-A plan; steps 1 and 2 (I-57, the shell; I-58, sign-in) are built, the rest is not. It says what the desktop app is, how it would be built,
+A plan; steps 1 to 3 (I-57, the shell; I-58, sign-in; I-59, installers and the release build) are written, but signing has never run with real certificates; the Download page is not built. It says what the desktop app is, how it would be built,
 what has to change in the web app and the API, and the order of the work.
 Each step is an item in `docs/ISSUES.md` (I-57 to I-60).
 
@@ -139,7 +139,7 @@ apps/desktop/
 ├── src/
 │   ├── main.ts          # the window, navigation rules, scribe:// links, updates
 │   └── preload.ts       # window.scribeDesktop: { platform, openSignIn }
-├── build/               # icons (.icns for Mac, .ico for Windows), Mac entitlements
+├── resources/           # the icon, Mac entitlements
 ├── electron-builder.yml # installers, signing, where updates are published
 └── package.json
 ```

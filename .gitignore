@@ -36,3 +36,6 @@ Thumbs.db
 *.swo
 # Database dumps: real user data, never committed
 backups/
+
+# Desktop installers (electron-builder output)
+apps/desktop/release/

@@ -1,0 +1,92 @@
+# Builds the desktop app on a Mac and a Windows runner and publishes it to a
+# GitHub Release, where the app's updater and the Download page (I-60) look.
+# Started by pushing a tag such as `desktop-v0.2.0` (the number must match
+# `version` in apps/desktop/package.json), or by hand to try a build: a manual
+# run builds and uploads the files as workflow artifacts but publishes nothing.
+#
+# Signing is optional so the workflow runs before the certificates exist: with
+# a secret missing, that platform's build is simply unsigned. Secrets, set in
+# the repository's settings:
+#   Mac      CSC_LINK (base64 of the Developer ID .p12), CSC_KEY_PASSWORD,
+#            APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#   Windows  WIN_CSC_LINK (base64 of the code-signing .pfx), WIN_CSC_KEY_PASSWORD
+
+name: Desktop release
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write # creates the release and attaches the installers
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter desktop...
+
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "desktop-v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match version $version in apps/desktop/package.json" >&2
+            exit 1
+          fi
+
+      - run: pnpm --filter desktop typecheck
+      - run: pnpm --filter desktop test
+
+      - name: Build and sign
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          # A tag publishes; a manual run only builds.
+          PUBLISH: ${{ startsWith(github.ref, 'refs/tags/desktop-v') && 'always' || 'never' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.CSC_LINK || secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # Without a certificate, say so and build unsigned rather than fail.
+          if [ -z "$CSC_LINK" ]; then
+            echo "::warning::No signing certificate for ${{ matrix.os }}: building UNSIGNED."
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            extra="-c.mac.notarize=false"
+          fi
+          pnpm build
+          npx electron-builder --publish "$PUBLISH" $extra
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-desktop-${{ matrix.os }}
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/*.exe
+            apps/desktop/release/latest*.yml
+          if-no-files-found: error
