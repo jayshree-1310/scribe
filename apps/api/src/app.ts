@@ -18,6 +18,7 @@ import aiRouter from "./routes/ai.js";
 import analyticsRouter from "./routes/analytics.js";
 import authRouter from "./routes/auth.js";
 import authSecurityRouter from "./routes/auth-security.js";
+import authHandoffRouter from "./routes/auth-handoff.js";
 import authoringRouter from "./routes/authoring.js";
 import betaRouter from "./routes/beta.js";
 import booksRouter from "./routes/books.js";
@@ -190,6 +191,8 @@ app.use("/api/auth", authRouter);
 // Passwords and email verification, split out of `auth.ts` to keep it
 // readable. Two routers, one prefix: see the header of `auth-security.ts`.
 app.use("/api/auth", authSecurityRouter);
+// Signing the desktop app in through the browser; see `auth-handoff.ts`.
+app.use("/api/auth", authHandoffRouter);
 app.use("/api/author", authoringRouter);
 /**
  * Author analytics. A second router on `/api/author`, matching none of the

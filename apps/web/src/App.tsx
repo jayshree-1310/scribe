@@ -23,6 +23,7 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { DesktopSignInPage } from './pages/DesktopSignInPage'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { ForWritersPage } from './pages/ForWritersPage'
@@ -109,6 +110,8 @@ const router = createBrowserRouter(
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
+      {/* Opened in the browser by the desktop app, to sign it in. */}
+      <Route path="/desktop-sign-in" element={<DesktopSignInPage />} />
 
       <Route path="/for-writers" element={<ForWritersPage />} />
       <Route path="/terms" element={<TermsPage />} />

@@ -10,10 +10,12 @@ import { getMyAccount, type AccountProfile } from '../../data/account-api'
 import {
   registerWithPassword,
   restoreSession,
+  redeemDesktopHandoff,
   signInWithGoogleIdToken,
   signInWithPassword,
   signOutRequest,
 } from '../../data/auth-api'
+import { getDesktop } from '../../lib/desktop'
 import { requestGoogleIdToken } from '../../lib/google-identity'
 import { forgetSavedStories, setOfflineOwner } from '../../lib/offline'
 
@@ -184,8 +186,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * `register`, while a returning one goes straight in.
    */
   const signInWithGoogle = useCallback(async () => {
-    const idToken = await requestGoogleIdToken()
-    const { created } = await signInWithGoogleIdToken(idToken)
+    // Google refuses to sign anyone in inside the desktop app's window, so
+    // there the person signs in in their own browser and the app is handed a
+    // one-time code (`/desktop-sign-in`). Whether the account is new is not
+    // told on that path; `onboardingComplete` below decides it just as well.
+    const desktop = getDesktop()
+    const { created } = desktop
+      ? await desktop
+          .openSignIn()
+          .then(({ code, state }) => redeemDesktopHandoff(code, state))
+      : await signInWithGoogleIdToken(await requestGoogleIdToken())
 
     const profile = await getMyAccount()
     // A brand-new account has nothing saved and goes to onboarding; a

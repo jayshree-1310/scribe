@@ -211,3 +211,25 @@ export async function signOutEverywhere(): Promise<void> {
     setAccessToken(null)
   }
 }
+
+/**
+ * Asks for a one-time code that signs the desktop app in as this person. Used
+ * by `/desktop-sign-in`, in the person's own browser, never in the app.
+ */
+export async function createDesktopHandoff(state: string): Promise<string> {
+  const { code } = await request<{ code: string }>('/auth/handoff', {
+    method: 'POST',
+    body: { state },
+  })
+  return code
+}
+
+/** Spends a handoff code for a session of this app's own. */
+export async function redeemDesktopHandoff(code: string, state: string): Promise<AuthResult> {
+  return adopt(
+    await request<AuthResponse>('/auth/handoff/redeem', {
+      method: 'POST',
+      body: { code, state },
+    }),
+  )
+}

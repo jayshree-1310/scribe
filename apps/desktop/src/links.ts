@@ -45,3 +45,21 @@ export function externalUrlToOpen(target: string): string | null {
 export function findScribeLink(argv: readonly string[]): string | null {
   return argv.find((arg) => arg.startsWith(`${PROTOCOL}://`)) ?? null;
 }
+
+export interface AuthLink {
+  code: string;
+  state: string;
+}
+
+/** `scribe://auth?code=…&state=…`, or null for anything else. */
+export function parseAuthLink(link: string): AuthLink | null {
+  try {
+    const url = new URL(link);
+    if (url.protocol !== `${PROTOCOL}:` || url.hostname !== "auth") return null;
+    const code = url.searchParams.get("code");
+    const state = url.searchParams.get("state");
+    return code && state ? { code, state } : null;
+  } catch {
+    return null;
+  }
+}

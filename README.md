@@ -168,7 +168,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
   being read, with a choice of voice and speed
 - **Reading lists** — curated lists, public or private, with a note per story;
   put a list's stories in your own order (newest first by default); follow
-  other readers' lists, browse them on Discover and on profiles
+  other readers' lists, search them by name, note or story title, browse them
+  on Discover and on profiles
 - **Offline reading** — save up to 20 stories to a device and read them with no
   connection; reading progress and chapter reads sync when you are back online,
   and the app can be installed from the browser
@@ -1241,7 +1242,7 @@ DELETE /api/beta/feedback/:id/reply
 Public lists can be read signed out; private ones only by their owner.
 
 ```text
-GET    /api/lists                        # ?owner, ?sort (popular by default)
+GET    /api/lists                        # ?owner, ?followed, ?q, ?sort (popular by default)
 GET    /api/lists/:id
 POST   /api/lists
 PATCH  /api/lists/:id

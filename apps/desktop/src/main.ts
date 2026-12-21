@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, ipcMain, shell } from "electron";
 import path from "node:path";
 import {
   PROTOCOL,
@@ -7,10 +7,12 @@ import {
   isInternalUrl,
   resolveWebUrl,
 } from "./links";
+import { SignInCoordinator } from "./signin";
 
 const webUrl = resolveWebUrl(process.env.SCRIBE_WEB_URL);
 
 let mainWindow: BrowserWindow | null = null;
+const signIn = new SignInCoordinator();
 
 function openInBrowser(target: string): void {
   const safe = externalUrlToOpen(target);
@@ -64,11 +66,27 @@ function focusWindow(): void {
   mainWindow.focus();
 }
 
-// scribe:// links arrive here. Nothing consumes them yet: the sign-in handoff
-// (I-58) is the first user.
+// scribe:// links arrive here. The sign-in handoff takes the ones it is
+// waiting for; any other link only brings the window forward.
 function handleScribeLink(link: string): void {
-  console.log(`[scribe] received ${link.split("?")[0]}`);
+  signIn.accept(link);
   focusWindow();
+}
+
+// Google refuses to sign anyone in inside an app window, so the page asks for
+// the person's own browser. The only message the page can send is this one.
+function registerIpc(): void {
+  ipcMain.handle("scribe:open-sign-in", (event) => {
+    // Only the web app's own pages may start a sign-in.
+    if (!isInternalUrl(event.senderFrame?.url ?? "", webUrl)) {
+      throw new Error("Not allowed.");
+    }
+    return signIn.begin((state) => {
+      void shell.openExternal(
+        `${webUrl}/desktop-sign-in?state=${encodeURIComponent(state)}`,
+      );
+    });
+  });
 }
 
 // One copy at a time. A second launch, or a scribe:// link on Windows and
@@ -105,6 +123,7 @@ if (!app.requestSingleInstanceLock()) {
     } else {
       app.setAsDefaultProtocolClient(PROTOCOL);
     }
+    registerIpc();
     createWindow();
     const link = findScribeLink(process.argv);
     if (link) handleScribeLink(link);
