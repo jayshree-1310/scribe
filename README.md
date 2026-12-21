@@ -18,11 +18,11 @@ yet.
 
 ## 🌐 The live app
 
-| | |
-| --- | --- |
+|         |                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------- |
 | Web app | [scribe-web-7mpz.onrender.com](https://scribe-web-7mpz.onrender.com) — installable as an app from the browser |
-| API | [scribe-new.onrender.com](https://scribe-new.onrender.com/health) (`/health` reports what is configured) |
-| Version | Deployed from `main`; on 2026-12-03 it was serving commit `2fef015` |
+| API     | [scribe-new.onrender.com](https://scribe-new.onrender.com/health) (`/health` reports what is configured)      |
+| Version | Deployed from `main`; on 2026-12-03 it was serving commit `2fef015`                                           |
 
 Everything in [Features](#-features) is live. In short, a visitor can:
 
@@ -48,15 +48,15 @@ Everything in [Features](#-features) is live. In short, a visitor can:
 
 What it runs on:
 
-| Part | Service |
-| --- | --- |
-| Web and API | Render free tier (a static site and a Node web service) |
-| Database | Neon Postgres, with `pgvector` |
-| Sessions, rate limits, AI budgets and jobs | Render Key Value (Redis) |
-| Chat model | Groq, `openai/gpt-oss-120b` |
-| Embeddings | Cloudflare Workers AI, `@cf/baai/bge-base-en-v1.5` (768 dimensions) |
-| Uploads | Supabase Storage through its S3 API |
-| Email | Not configured yet — nothing is sent |
+| Part                                       | Service                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| Web and API                                | Render free tier (a static site and a Node web service)             |
+| Database                                   | Neon Postgres, with `pgvector`                                      |
+| Sessions, rate limits, AI budgets and jobs | Render Key Value (Redis)                                            |
+| Chat model                                 | Groq, `openai/gpt-oss-120b`                                         |
+| Embeddings                                 | Cloudflare Workers AI, `@cf/baai/bge-base-en-v1.5` (768 dimensions) |
+| Uploads                                    | Supabase Storage through its S3 API                                 |
+| Email                                      | Not configured yet — nothing is sent                                |
 
 **Not working yet on the live app** (each is an item in `docs/ISSUES.md`):
 
@@ -73,36 +73,36 @@ What it runs on:
 
 ## 📍 Where the project actually stands
 
-| Area                                                                      | State                                |
-| ------------------------------------------------------------------------- | ------------------------------------ |
-| Auth — email signup/login, refresh rotation, logout, Google sign-in       | **Real API**                         |
-| Passwords & email verification — forgot/reset, change, set, verify        | **Real API**                         |
-| Account — profile edits, avatar upload, account deletion                  | **Real API**                         |
-| Catalogue books — discover, filter, detail, related                       | **Real API**                         |
-| My Library — shelve, update, remove                                       | **Real API**                         |
-| Stories & chapters — public reading                                       | **Real API**                         |
-| Author studio — stories, chapters, reorder, publish/unpublish, multimedia | **Real API**                         |
-| Scheduled chapters — release at a set time, countdown, readers notified   | **Real API**                         |
-| Highlights & private margin notes; authors see top passages anonymously  | **Real API**                         |
-| Beta readers — invite link to drafts; feedback only the author sees      | **Real API**                         |
-| Listen mode — chapter read aloud by the browser, paragraph marked        | Client only (`speechSynthesis`)      |
-| Quote cards — a highlight as a shareable image; authors can opt out      | Client-drawn (`<canvas>`), API flag  |
-| Paragraph comments — public threads beside a paragraph, in a side panel  | **Real API**                         |
-| Reading lists — curated, public or private, followable; notes per story  | **Real API**                         |
-| Offline reading — saved stories open with no connection; app installable  | Client (IndexedDB, service worker), API |
-| Colour themes — Violet, Forest, Ocean or Amber, whole page, light/dark    | Client only (`lib/theme.ts`)         |
-| Seasonal themes — six festivals, colours and decorations, and a notice    | Client only (`lib/seasons.ts`)       |
-| Birthday theme — the week up to the reader's birthday                     | **Real API** + client                |
-| Uploads — images (`kind=cover`) and chapter audio/video (`kind=media`)    | **Real API**                         |
-| Home feed, public profiles & follows, clubs, channels                     | **Real API**                         |
-| Comments, ratings, reading progress & streak                              | **Real API**                         |
-| Writing challenges & leaderboard                                          | **Real API**                         |
-| Author analytics — view / chapter-read events, daily series, per-story    | **Real API**                         |
-| Badges, reader & author levels                                            | **Real API**                         |
-| Notifications — fan-out, bell, per-type mutes                             | **Real API**                         |
-| Moderation — reporting, the queue, hiding content, suspensions            | **Real API**                         |
-| Onboarding, genre preferences & ranked recommendations                    | **Real API**                         |
-| Scribble — the GenAI discovery concierge, JSON and streaming              | **Real API**                         |
+| Area                                                                      | State                                        |
+| ------------------------------------------------------------------------- | -------------------------------------------- |
+| Auth — email signup/login, refresh rotation, logout, Google sign-in       | **Real API**                                 |
+| Passwords & email verification — forgot/reset, change, set, verify        | **Real API**                                 |
+| Account — profile edits, avatar upload, account deletion                  | **Real API**                                 |
+| Catalogue books — discover, filter, detail, related                       | **Real API**                                 |
+| My Library — shelve, update, remove                                       | **Real API**                                 |
+| Stories & chapters — public reading                                       | **Real API**                                 |
+| Author studio — stories, chapters, reorder, publish/unpublish, multimedia | **Real API**                                 |
+| Scheduled chapters — release at a set time, countdown, readers notified   | **Real API**                                 |
+| Highlights & private margin notes; authors see top passages anonymously   | **Real API**                                 |
+| Beta readers — invite link to drafts; feedback only the author sees       | **Real API**                                 |
+| Listen mode — chapter read aloud by the browser, paragraph marked         | Client only (`speechSynthesis`)              |
+| Quote cards — a highlight as a shareable image; authors can opt out       | Client-drawn (`<canvas>`), API flag          |
+| Paragraph comments — public threads beside a paragraph, in a side panel   | **Real API**                                 |
+| Reading lists — curated, public or private, followable; notes per story   | **Real API**                                 |
+| Offline reading — saved stories open with no connection; app installable  | Client (IndexedDB, service worker), API      |
+| Colour themes — Violet, Forest, Ocean or Amber, whole page, light/dark    | Client only (`lib/theme.ts`)                 |
+| Seasonal themes — six festivals, colours and decorations, and a notice    | Client only (`lib/seasons.ts`)               |
+| Birthday theme — the week up to the reader's birthday                     | **Real API** + client                        |
+| Uploads — images (`kind=cover`) and chapter audio/video (`kind=media`)    | **Real API**                                 |
+| Home feed, public profiles & follows, clubs, channels                     | **Real API**                                 |
+| Comments, ratings, reading progress & streak                              | **Real API**                                 |
+| Writing challenges & leaderboard                                          | **Real API**                                 |
+| Author analytics — view / chapter-read events, daily series, per-story    | **Real API**                                 |
+| Badges, reader & author levels                                            | **Real API**                                 |
+| Notifications — fan-out, bell, per-type mutes                             | **Real API**                                 |
+| Moderation — reporting, the queue, hiding content, suspensions            | **Real API**                                 |
+| Onboarding, genre preferences & ranked recommendations                    | **Real API**                                 |
+| Scribble — the GenAI discovery concierge, JSON and streaming              | **Real API**                                 |
 | The rest of the GenAI roadmap (AI 3 – AI 24)                              | **Real API** — see `docs/ai-architecture.md` |
 
 Every row above is served by the API.
@@ -248,8 +248,9 @@ retired on 2026-12-03, once everything in them had landed or moved to
 
 - Report a comment, thread, post, story, chapter, profile, club, channel or
   reading list
-- New comments are screened by an AI moderator; anything it flags goes to the
-  same queue as reader reports, for a person to decide
+- New comments, club and channel posts, and public reading lists are screened
+  by an AI moderator; anything it flags goes to the same queue as reader
+  reports, for a person to decide
 - Moderators work the queue at `/moderation`: hide content, suspend an
   account, reinstate it — the author and the reporters are told the outcome
 - An AI spend view (`/admin/ai-spend`) with token use, cost and latency per
@@ -1646,13 +1647,13 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 
 ### Phase 8 — Desktop and mobile apps --> Planned
 
-Started: the Electron shell (I-57) runs, loading the live site. The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
+Started: the Electron shell (I-57) runs, loading the live site; Google sign-in goes through the browser (I-58); the installers, updates and release build are written (I-59, never run with real certificates). The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
 and each step is an item in `docs/ISSUES.md` (I-54 to I-67).
 
 - [ ] A downloadable app for Mac and Windows (Electron, loading the live web
-      app) — about 1½ to 2½ weeks; the shell in `apps/desktop` is done
-      (`pnpm --filter desktop dev`), Google sign-in, installers and the Download
-      page are not
+      app) — about 1½ to 2½ weeks; the shell, Google sign-in
+      and the installer/release build are written (`pnpm --filter desktop dev`);
+      signing certificates, a trial on a Mac and PC, and the Download page are not
 - [ ] iPhone and Android apps in the stores (Capacitor, with the web build
       inside) — about 4 to 6 weeks for what the stores require, 5 to 8 with
       push notifications and links that open the app

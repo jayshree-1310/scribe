@@ -1,7 +1,7 @@
 /**
- * The automated content check: every new comment, club discussion and
- * channel post, scored after it is posted. The path is the same for all
- * three -- `createDiscussion` and `createPost` make the same call -- and is
+ * The automated content check: every new comment, club discussion,
+ * channel post and public reading list, scored after it is written. The path
+ * is the same for all four -- the write paths make the same call -- and is
  * written below for a comment.
  *
  * ## The path one comment takes
@@ -527,7 +527,7 @@ export interface PendingSweep {
 }
 
 /**
- * Checks comments, club discussions and channel posts that have no verdict
+ * Checks comments, club discussions, channel posts and public reading lists that have no verdict
  * yet: posted while the model was down, or before this feature reached them.
  *
  * Oldest first across all three and bounded, so it can be run repeatedly.
@@ -550,6 +550,10 @@ export async function moderatePending(limit: number): Promise<PendingSweep> {
         SELECT 'CHANNEL_POST'::text, p."id", p."postedAt"
           FROM "channels"."channelPost" AS p
          WHERE p."hiddenAt" IS NULL
+        UNION ALL
+        SELECT 'READING_LIST'::text, l."id", l."updatedAt"
+          FROM "lists"."readingList" AS l
+         WHERE l."hiddenAt" IS NULL AND l."isPublic"
       ) AS t
      WHERE NOT EXISTS (
        SELECT 1

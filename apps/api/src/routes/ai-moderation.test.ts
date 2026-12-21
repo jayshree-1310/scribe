@@ -400,6 +400,74 @@ describe.skipIf(!available)("beyond comments", () => {
   });
 });
 
+describe.skipIf(!available)("a reading list", () => {
+  async function makeList(body: Record<string, unknown>) {
+    const response = await api.request<{ list: { id: string; slug: string } }>(
+      "/api/lists",
+      { method: "POST", as: commenter, body },
+    );
+    expect(response.status).toBe(201);
+    posted.push(response.body.list.id);
+    await drainDeferredWrites();
+    return response.body.list;
+  }
+
+  it("is checked when it is made public, and hidden over the reject threshold", async () => {
+    reply = scores({ spam: 0.97 });
+    const list = await makeList({ name: "BUY CHEAP FOLLOWERS", isPublic: true });
+
+    const [report] = await reportsOn(list.id, "OPEN");
+    expect(report?.targetType).toBe("READING_LIST");
+    expect(report?.automated?.outcome).toBe("REJECT");
+    expect(report?.target?.hidden).toBe(true);
+
+    const seen = await api.request(`/api/lists/${list.slug}`);
+    expect(seen.status).toBe(404);
+  });
+
+  it("is left alone when clean, with a record of the check", async () => {
+    const list = await makeList({ name: "Quiet autumn reads" });
+
+    const [decision, ...rest] = await decisionsFor(list.id);
+    expect(rest).toHaveLength(0);
+    expect(decision?.outcome).toBe("ALLOW");
+    expect(await reportsOn(list.id)).toHaveLength(0);
+  });
+
+  it("is never sent to the model while private", async () => {
+    reply = scores({ spam: 0.97 });
+    const list = await makeList({ name: "BUY CHEAP FOLLOWERS", isPublic: false });
+
+    expect(await decisionsFor(list.id)).toHaveLength(0);
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("is checked once it is turned public, and again when a note is added", async () => {
+    const list = await makeList({ name: "Private for now", isPublic: false });
+    expect(await decisionsFor(list.id)).toHaveLength(0);
+
+    const published = await api.request(`/api/lists/${list.id}`, {
+      method: "PATCH",
+      as: commenter,
+      body: { isPublic: true },
+    });
+    expect(published.status).toBe(200);
+    await drainDeferredWrites();
+    expect(await decisionsFor(list.id)).toHaveLength(1);
+
+    const entry = await api.request(`/api/lists/${list.id}/entries`, {
+      method: "POST",
+      as: commenter,
+      body: { storyId: story.id, note: "A note worth judging" },
+    });
+    expect(entry.status).toBe(201);
+    await drainDeferredWrites();
+
+    // The text changed, so it is judged afresh rather than skipped as seen.
+    expect(await decisionsFor(list.id)).toHaveLength(2);
+  });
+});
+
 describe.skipIf(!available)("categories with their own rule", () => {
   it("hides sexual content involving minors as soon as it is worth a look", async () => {
     reply = scores({ sexual_minors: 0.55 });

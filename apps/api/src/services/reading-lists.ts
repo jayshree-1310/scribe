@@ -42,6 +42,7 @@ import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
 import { slugify } from "../lib/slug.js";
+import { moderate } from "./ai/moderation.js";
 import { notify } from "./notifications.js";
 import { assertNotSuspended } from "./roles.js";
 import { getStoriesByIds, toIso, type Story } from "./stories.js";
@@ -435,6 +436,19 @@ async function ownedList(
   return row;
 }
 
+/**
+ * Hands a list's words to the automated check, after the write commits.
+ *
+ * Public lists only: a private list is its owner's own page, nobody else can
+ * read it, and its text has no reason to go to a model. Turning a list public
+ * is therefore a trigger too -- everything on it is new to readers then. The
+ * check reads the name, description and every note back, so one call covers
+ * whichever of them changed.
+ */
+function screenList(listId: string, isPublic: boolean): void {
+  if (isPublic) moderate("READING_LIST", listId);
+}
+
 /* Reads ------------------------------------------------------------------ */
 
 /** Escapes the `LIKE` wildcards so a search for "100%" is literal. */
@@ -748,18 +762,22 @@ export async function createReadingList(
 
   const timestamp = now();
 
+  const isPublic = input.isPublic ?? true;
+
   const listId = await db.transaction(async (tx) => {
     const created = await tx.orm.lists.ReadingList.select("id").create({
       userId,
       name: input.name,
       slug: await newSlug(tx, input.name),
       description: input.description ?? null,
-      isPublic: input.isPublic ?? true,
+      isPublic,
       createdAt: timestamp,
       updatedAt: timestamp,
     });
     return created.id;
   });
+
+  screenList(listId, isPublic);
 
   return getReadingList(listId, userId);
 }
@@ -772,7 +790,7 @@ export async function updateReadingList(
   // Puts text in front of readers; see `routes/suspension.test.ts`.
   await assertNotSuspended(userId);
 
-  const listId = await db.transaction(async (tx) => {
+  const { listId, isPublic } = await db.transaction(async (tx) => {
     const list = await ownedList(tx, slugOrId, userId);
 
     const changes: Record<string, unknown> = { updatedAt: now() };
@@ -784,8 +802,13 @@ export async function updateReadingList(
     // the list by it, as with channels and stories.
     await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).update(changes);
 
-    return list.id;
+    return { listId: list.id, isPublic: input.isPublic ?? list.isPublic };
   });
+
+  // Only words that were touched, or that just became public, are new.
+  if (input.name !== undefined || input.description !== undefined || input.isPublic === true) {
+    screenList(listId, isPublic);
+  }
 
   return getReadingList(listId, userId);
 }
@@ -923,7 +946,7 @@ export async function addListEntry(
 
   const timestamp = now();
 
-  const { listId, entryId } = await db.transaction(async (tx) => {
+  const { listId, entryId, isPublic } = await db.transaction(async (tx) => {
     const list = await ownedList(tx, slugOrId, userId);
 
     // A draft reads as absent, as it does everywhere else a reader looks.
@@ -980,8 +1003,10 @@ export async function addListEntry(
       updatedAt: timestamp,
     });
 
-    return { listId: list.id, entryId: created.id };
+    return { listId: list.id, entryId: created.id, isPublic: list.isPublic };
   });
+
+  if (note) screenList(listId, isPublic);
 
   // After the commit and unawaited, as every fan-out is. The resolver
   // decides whether the list is public and who has already been told.
@@ -1001,7 +1026,7 @@ export async function updateListEntry(
 
   const timestamp = now();
 
-  const listId = await db.transaction(async (tx) => {
+  const { listId, isPublic } = await db.transaction(async (tx) => {
     const list = await ownedList(tx, slugOrId, userId);
 
     const entry = await tx.orm.lists.ListEntry.select("id")
@@ -1018,8 +1043,10 @@ export async function updateListEntry(
       updatedAt: timestamp,
     });
 
-    return list.id;
+    return { listId: list.id, isPublic: list.isPublic };
   });
+
+  if (note) screenList(listId, isPublic);
 
   return entryOf(listId, storyId);
 }
