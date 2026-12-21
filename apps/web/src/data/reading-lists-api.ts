@@ -20,6 +20,8 @@ export interface ListFilters {
   followed?: boolean
   /** Adds `hasStory` for this story to each list. */
   storyId?: string
+  /** Words to find in a list's name, description, notes or story titles. */
+  q?: string
   sort?: ListSort
   page?: number
   limit?: number
@@ -33,6 +35,7 @@ export async function listReadingLists(
       owner: filters.owner,
       followed: filters.followed ? 'true' : undefined,
       storyId: filters.storyId,
+      q: filters.q || undefined,
       sort: filters.sort,
       page: filters.page === undefined ? undefined : String(filters.page),
       limit: filters.limit === undefined ? undefined : String(filters.limit),

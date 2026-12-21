@@ -37,6 +37,7 @@
  *   bounded set and an owner's lists never need paging.
  */
 
+import { or } from "@prisma/orm-postgres/orm-client";
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
@@ -138,6 +139,8 @@ export interface ListQuery {
   followed?: boolean | undefined;
   /** Adds `hasStory` for this story to each list. */
   storyId?: string | undefined;
+  /** Words to find in a list's name, description, notes or story titles. */
+  q?: string | undefined;
   sort: ListSort;
   page: number;
   limit: number;
@@ -434,6 +437,103 @@ async function ownedList(
 
 /* Reads ------------------------------------------------------------------ */
 
+/** Escapes the `LIKE` wildcards so a search for "100%" is literal. */
+function escapeLike(term: string): string {
+  return term.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/** Most lists a search considers; a broad word cannot make the page unbounded. */
+const SEARCH_CANDIDATES = 300;
+
+/**
+ * Ids of the lists matching `q`, or null when `q` has nothing to search for.
+ *
+ * By word, not phrase: every word (two letters or more, at most five) has to
+ * land somewhere in the list -- its name, its description, a note on one of
+ * its stories, or the title of one -- though not all in the same place. The
+ * caller narrows to what the viewer may see, so a private list's notes are
+ * found only by its owner.
+ */
+async function matchingListIds(q: string | undefined): Promise<Set<string> | null> {
+  const words = (q ?? "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 2)
+    .slice(0, 5);
+  if (words.length === 0) return null;
+
+  let found: Set<string> = new Set();
+  let first = true;
+
+  for (const word of words) {
+    const pattern = `%${escapeLike(word)}%`;
+    const hits = new Set<string>();
+
+    const byText = await listsBase()
+      .where((list) => or(list.name.ilike(pattern), list.description.ilike(pattern)))
+      .limit(SEARCH_CANDIDATES)
+      .all();
+    for (const row of byText) hits.add(row.id);
+
+    const byNote = await db.orm.lists.ListEntry.select("listId")
+      .where((entry) => entry.note.ilike(pattern))
+      .limit(SEARCH_CANDIDATES)
+      .all();
+    for (const row of byNote) hits.add(row.listId);
+
+    const titled = await db.orm.content.Story.select("id")
+      .where((story) => story.title.ilike(pattern))
+      .limit(SEARCH_CANDIDATES)
+      .all();
+    if (titled.length > 0) {
+      const ids = titled.map((story) => story.id);
+      const byStory = await db.orm.lists.ListEntry.select("listId")
+        .where((entry) => entry.storyId.in(ids))
+        .limit(SEARCH_CANDIDATES)
+        .all();
+      for (const row of byStory) hits.add(row.listId);
+    }
+
+    const kept: Set<string> = first
+      ? hits
+      : new Set([...found].filter((id) => hits.has(id)));
+    found = kept;
+    first = false;
+    if (found.size === 0) break;
+  }
+
+  return found;
+}
+
+/**
+ * A search over public lists. The matches are few enough to hydrate whole, so
+ * the "holds something readable" rule and the order are applied here rather
+ * than in the browse SQL.
+ */
+async function searchPublicLists(
+  matches: Set<string>,
+  query: ListQuery,
+  viewerId: string | null,
+): Promise<Page<ReadingList>> {
+  if (matches.size === 0) return emptyPage(query.page, query.limit);
+
+  const ids = [...matches].slice(0, SEARCH_CANDIDATES);
+  const rows = (await listsBase()
+    .where((list) => list.id.in(ids))
+    .where((list) => list.isPublic.eq(true))
+    .all()) as ListRow[];
+
+  const lists = (await hydrate(rows, viewerId, query.storyId)).filter(
+    (list) => list.storyCount > 0,
+  );
+  lists.sort((a, b) =>
+    query.sort === "popular" && a.followerCount !== b.followerCount
+      ? b.followerCount - a.followerCount
+      : b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id),
+  );
+
+  return pageOf(lists, query.page, query.limit);
+}
+
 /**
  * Public lists with at least one story a reader can open, for browsing and
  * Discover. `popular` is most followed first; `recent`, most recently
@@ -525,6 +625,8 @@ export async function listReadingLists(
   query: ListQuery,
   viewerId: string | null,
 ): Promise<Page<ReadingList>> {
+  const matches = await matchingListIds(query.q);
+
   if (query.owner !== undefined) {
     const owner = await db.orm.auth.User.select("id")
       .where((user) => user.username.eq(query.owner!.trim().toLowerCase()))
@@ -537,9 +639,9 @@ export async function listReadingLists(
     }
 
     // At most `MAX_LISTS_PER_USER`, so read whole and paged here.
-    const rows = (await collection
+    const rows = ((await collection
       .orderBy([(list) => list.updatedAt.desc(), (list) => list.id.desc()])
-      .all()) as ListRow[];
+      .all()) as ListRow[]).filter((row) => matches === null || matches.has(row.id));
 
     return pageOf(await hydrate(rows, viewerId, query.storyId), query.page, query.limit);
   }
@@ -558,11 +660,15 @@ export async function listReadingLists(
     // comes back if it returns.
     const rows = ((await listsBase()
       .where((list) => list.id.in(order))
-      .all()) as ListRow[]).filter((row) => visibleTo(row, viewerId));
+      .all()) as ListRow[]).filter(
+      (row) => visibleTo(row, viewerId) && (matches === null || matches.has(row.id)),
+    );
     rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 
     return pageOf(await hydrate(rows, viewerId, query.storyId), query.page, query.limit);
   }
+
+  if (matches !== null) return searchPublicLists(matches, query, viewerId);
 
   return browseLists(query, viewerId);
 }

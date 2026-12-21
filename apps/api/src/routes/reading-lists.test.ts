@@ -524,6 +524,49 @@ describe.skipIf(!available)("reading lists", () => {
     expect(await ids()).toEqual([extra.id, catalogueBook, lamps.id, tide.id]);
   });
 
+  it("searches lists by name, description, note and story title", async () => {
+    const mine = await createList(curator, {
+      name: "Zephyrwind Shelf",
+      description: "Quillfeather prose for slow evenings",
+    });
+    await addEntry(curator, mine.id, tide.id, "Marzipan metaphors throughout");
+    const hidden = await createList(curator, { name: "Zephyrwind Private", isPublic: false });
+    await addEntry(curator, hidden.id, tide.id);
+    const bare = await createList(stranger, { name: "Zephyrwind Bare" });
+
+    const find = async (q: string, as?: string, extra = "") => {
+      const response = await api.request<Page<ReadingList>>(
+        `/api/lists?q=${encodeURIComponent(q)}&limit=48${extra}`,
+        as ? { as } : {},
+      );
+      expect(response.status).toBe(200);
+      return response.body.items.map((item) => item.id);
+    };
+
+    expect(await find("zephyrwind")).toEqual([mine.id]);
+    expect(await find("quillfeather")).toEqual([mine.id]);
+    expect(await find("marzipan")).toEqual([mine.id]);
+    expect(await find("tide tables zephyrwind")).toEqual([mine.id]);
+    // Every word must land somewhere.
+    expect(await find("zephyrwind nonexistentword")).toEqual([]);
+    // Part of a word matches; one letter is not a search, so it browses.
+    expect(await find("zeph%")).toEqual([mine.id]);
+    expect(await find("z")).toContain(list.id);
+    // The owner's own tab includes the private list; others never see it.
+    expect((await find("zephyrwind", curator, "&owner=" + api.usernameOf(curator))).sort()).toEqual(
+      [mine.id, hidden.id].sort(),
+    );
+    expect(await find("zephyrwind", stranger)).toEqual([mine.id]);
+    expect(bare.id).toBeTruthy();
+
+    for (const made of [mine, hidden, bare]) {
+      await api.request(`/api/lists/${made.id}`, {
+        method: "DELETE",
+        as: made === bare ? stranger : curator,
+      });
+    }
+  });
+
   it("refuses new words while suspended, and still lets the owner tidy up", async () => {
     await api.setSuspended(curator, true);
     try {

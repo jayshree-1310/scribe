@@ -50,6 +50,7 @@ const listQuerySchema = z.object({
     .transform((value) => value === "true")
     .optional(),
   storyId: z.uuid("That story could not be found.").optional(),
+  q: z.string().trim().max(100).optional(),
   sort: z.enum(LIST_SORTS).default("popular"),
   page: pageSchema,
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(12),
@@ -113,6 +114,7 @@ router.get("/", async (req, res, next) => {
           owner: query.owner,
           followed: query.followed,
           storyId: query.storyId,
+          q: query.q,
           sort: query.sort,
           page: query.page,
           limit: query.limit,
