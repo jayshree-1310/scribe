@@ -187,6 +187,13 @@ export function ReaderPage() {
   const online = useOnline()
   const fromCopy = isSavedCopy(chapter.data) || isSavedCopy(story.data)
   const live = online && !fromCopy
+  /**
+   * Highlights and margin notes also work from the offline copy: they are
+   * kept on the device and sent when the connection is back
+   * (`lib/offline-highlights.ts`). Everything else that needs the server
+   * stays closed.
+   */
+  const canHighlight = live || fromCopy || !online
 
   /**
    * A beta reader: somebody the author invited to read unpublished chapters
@@ -470,7 +477,7 @@ export function ReaderPage() {
     const chapterData = chapter.data
     // Explaining a passage asks a model on the caller's behalf, which needs
     // one; and everything the menu offers needs the server.
-    if (!chapterData || !signedIn || !live) return
+    if (!chapterData || !signedIn || !canHighlight) return
 
     const found = readSelection(proseRef.current, chapterData.content)
     if (!found) {
@@ -502,7 +509,7 @@ export function ReaderPage() {
     setSelection(found)
     // A new selection is a new question: the answer to the last one goes.
     setPanel((open) => (open?.kind === 'explain' || open?.kind === 'note' ? null : open))
-  }, [chapter.data, signedIn, live])
+  }, [chapter.data, signedIn, canHighlight])
 
   /* Highlights and margin notes --------------------------------------- */
 
@@ -512,10 +519,10 @@ export function ReaderPage() {
    */
   const fetchedHighlights = useAsync(
     () =>
-      signedIn && storyId && live
+      signedIn && storyId && canHighlight
         ? highlightsApi.listHighlights(storyId)
         : Promise.resolve(null),
-    [signedIn, storyId, live],
+    [signedIn, storyId, canHighlight],
   )
 
   /**
@@ -1177,7 +1184,12 @@ export function ReaderPage() {
 
   /** The open panel, drawn; null when there is none, or it is not for this chapter. */
   let panelNode: ReactNode = null
-  if (panel && current && storyId && live) {
+  if (
+    panel &&
+    current &&
+    storyId &&
+    (live || (canHighlight && (panel.kind === 'highlights' || panel.kind === 'note')))
+  ) {
     switch (panel.kind) {
       case 'explain':
         if (panel.chapterId === current.id) {
@@ -1350,7 +1362,7 @@ export function ReaderPage() {
             />
           ) : null}
 
-          {signedIn && storyId && live ? (
+          {signedIn && storyId && canHighlight ? (
             <Button
               variant="ghost"
               iconOnly
@@ -1624,7 +1636,7 @@ export function ReaderPage() {
                     Highlight
                   </button>
                 ) : null}
-                {betaRead ? (
+                {betaRead && live ? (
                   <button
                     type="button"
                     className="selection-menu__action"
@@ -1639,7 +1651,7 @@ export function ReaderPage() {
                   only way to one nobody has commented on yet: with a mouse,
                   that paragraph's marker shows only on hover.
                 */}
-                {selectionParagraph ? (
+                {selectionParagraph && live ? (
                   <button
                     type="button"
                     className="selection-menu__action"
@@ -1649,16 +1661,18 @@ export function ReaderPage() {
                     Comment
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="selection-menu__action"
-                  onClick={() =>
-                    openPanel({ kind: 'explain', chapterId: current.id, selection })
-                  }
-                >
-                  <Icon name="sparkle" size="0.9em" />
-                  Ask about this
-                </button>
+                {live ? (
+                  <button
+                    type="button"
+                    className="selection-menu__action"
+                    onClick={() =>
+                      openPanel({ kind: 'explain', chapterId: current.id, selection })
+                    }
+                  >
+                    <Icon name="sparkle" size="0.9em" />
+                    Ask about this
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
@@ -1721,8 +1735,9 @@ export function ReaderPage() {
                     {online
                       ? "Scribe can't be reached, so this is your offline copy."
                       : "You're offline."}{' '}
-                    Comments, likes, highlights and Ask this book come back when
-                    you reconnect.
+                    {signedIn
+                      ? 'Highlights and notes you make are kept on this device and sent when you reconnect. Comments, likes and Ask this book come back when you reconnect.'
+                      : 'Comments and likes come back when you reconnect.'}
                     {current.multimedia.some((item) => item.type !== 'LINK')
                       ? ' Pictures, audio and video are not saved for offline reading.'
                       : ''}

@@ -16,6 +16,9 @@
  *   not the reader's to carry away.
  * - **Text only.** Chapter images, audio and video are not saved; offline
  *   they fail to load as any picture does, and the reader says so.
+ * - **Highlights come along.** The reader's highlights and notes in a saved
+ *   story are kept with it, and can be made, edited and removed offline;
+ *   `lib/offline-highlights.ts` holds the rules and sends the changes.
  * - **At most `MAX_SAVED_STORIES` per account on a device.**
  * - **The author stays in control.** Each copy is checked against the server
  *   when the reader is online (`refreshSavedStories`): new and edited chapters
@@ -48,6 +51,7 @@ import {
   type SavedStory,
 } from './offline-db'
 import * as offlineApi from '../data/offline-api'
+import { flushHighlights, keepHighlights, type OfflineContext } from './offline-highlights'
 import { saveProgress } from '../data/reading-api'
 import type {
   Chapter,
@@ -119,6 +123,12 @@ function subscribe(listener: () => void): () => void {
   return () => {
     listeners.delete(listener)
   }
+}
+
+/** The account and storage the offline highlights work against; null when there are none. */
+export function offlineContext(): OfflineContext | null {
+  if (!snapshot.owner || !snapshot.supported) return null
+  return { owner: snapshot.owner, storage }
 }
 
 export function getOfflineSnapshot(): OfflineSnapshot {
@@ -340,11 +350,21 @@ export async function saveStoryOffline(slugOrId: string): Promise<SavedStory> {
       .filter((id) => !kept.has(id))
 
     await storage.write(record, chapters, dropped)
+    await keepHighlightsFor(owner, story.id)
     void requestPersistence()
     await reload()
     return record
   } finally {
     setSaving(story.id, null)
+  }
+}
+
+/** Fetches the reader's highlights in a saved story and keeps them with it. Never fails the caller. */
+async function keepHighlightsFor(owner: string, storyId: string): Promise<void> {
+  try {
+    await keepHighlights({ owner, storage }, storyId, await offlineApi.fetchHighlightsForCopy(storyId))
+  } catch {
+    // Highlights are a bonus on the copy; the story is saved without them.
   }
 }
 
@@ -565,9 +585,10 @@ let flushing = false
  * server and keeps the rest for next time. Work the server refuses outright
  * (a chapter deleted since) is dropped, since it never will be accepted.
  */
-export async function flushPending(): Promise<void> {
+export async function flushPending(): Promise<{ lostHighlights: number }> {
   const owner = snapshot.owner
-  if (!owner || !snapshot.supported || flushing || !isOnline()) return
+  const outcome = { lostHighlights: 0 }
+  if (!owner || !snapshot.supported || flushing || !isOnline()) return outcome
   flushing = true
 
   try {
@@ -578,7 +599,7 @@ export async function flushPending(): Promise<void> {
     for (let index = 0; index < reads.length; index += offlineApi.READS_PER_REQUEST) {
       const batch = reads.slice(index, index + offlineApi.READS_PER_REQUEST)
       if (!(await settle(batch, () => offlineApi.recordReads(batch.map((item) => item.chapterId))))) {
-        return
+        return outcome
       }
     }
 
@@ -586,13 +607,20 @@ export async function flushPending(): Promise<void> {
       const sent = await settle([item], () =>
         saveProgress({ storyId: item.storyId, chapterId: item.chapterId, offset: item.offset }),
       )
-      if (!sent) return
+      if (!sent) return outcome
     }
+
+    const highlights = await flushHighlights(
+      { owner, storage },
+      work.filter((item) => item.kind === 'highlight'),
+    )
+    outcome.lostHighlights = highlights.lost
   } catch {
     // Storage could not be read; next time.
   } finally {
     flushing = false
   }
+  return outcome
 }
 
 /** Sends one piece of work; false means stop flushing and keep it. */
@@ -739,5 +767,6 @@ async function refreshOne(record: SavedStory): Promise<Checked> {
     fetched,
     dropped,
   )
+  await keepHighlightsFor(owner, storyId)
   return 'kept'
 }

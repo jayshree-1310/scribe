@@ -8,6 +8,7 @@ import {
   type OfflineStorage,
   type PendingWork,
   type SavedChapter,
+  type SavedHighlights,
   type SavedStory,
 } from '../lib/offline-db'
 
@@ -22,6 +23,7 @@ export function createMemoryStorage(): OfflineStorage & {
   const stories = new Map<string, SavedStory>()
   const chapterRows = new Map<string, SavedChapter>()
   const pending = new Map<string, PendingWork>()
+  const highlightRows = new Map<string, SavedHighlights>()
   const clone = <T>(value: T): T => structuredClone(value)
 
   return {
@@ -45,9 +47,16 @@ export function createMemoryStorage(): OfflineStorage & {
       }
       for (const id of remove) chapterRows.delete(chapterKey(story.owner, story.storyId, id))
     },
+    async highlights(owner) {
+      return [...highlightRows.values()].filter((row) => row.owner === owner).map(clone)
+    },
+    async putHighlights(row) {
+      highlightRows.set(row.key, clone(row))
+    },
     async removeStory(owner, storyId) {
       const key = storyKey(owner, storyId)
       stories.delete(key)
+      highlightRows.delete(key)
       for (const [rowKey, row] of chapterRows) if (row.storyKey === key) chapterRows.delete(rowKey)
     },
     async removeOwner(owner) {
@@ -59,6 +68,7 @@ export function createMemoryStorage(): OfflineStorage & {
         }
       }
       for (const [key, row] of pending) if (row.owner === owner) pending.delete(key)
+      for (const [key, row] of highlightRows) if (row.owner === owner) highlightRows.delete(key)
     },
     async pending(owner) {
       return [...pending.values()].filter((row) => row.owner === owner).map(clone)

@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, fakeApi, type FakeApi } from '../test/fake-api'
 import { createMemoryStorage } from '../test/memory-offline-storage'
 import * as stories from '../data/stories-api'
+import * as highlightsApi from '../data/highlights-api'
+import type { SavedHighlight } from '../types/highlights'
 import {
   MAX_SAVED_STORIES,
   flushPending,
@@ -105,7 +107,42 @@ function serve() {
       recorded: (body as { chapterIds: string[] }).chapterIds.length,
     }))
     .on('PUT /reading/progress', () => ({ progress: {}, readingStreak: 1 }))
+    .on('GET /reading/highlights', () => ({ highlights: serverHighlights }))
+    .on('POST /reading/highlights', ({ body }) => {
+      const input = body as { chapterId: string; start: number; end: number; note: string | null }
+      const row = server.chapters.find((chapter) => chapter.id === input.chapterId)!
+      const text = server.text[row.id] ?? `The text of ${row.title}.`
+      const made: SavedHighlight = {
+        id: `server-${serverHighlights.length + 1}`,
+        storyId: STORY.id,
+        chapterId: row.id,
+        chapterNumber: row.number,
+        chapterTitle: row.title,
+        start: input.start,
+        end: input.end,
+        quote: text.slice(input.start, input.end),
+        note: input.note,
+        found: true,
+        createdAt: LONG_AGO,
+        updatedAt: LONG_AGO,
+      }
+      serverHighlights.push(made)
+      return { highlight: made }
+    })
+    .on('PATCH /reading/highlights/:id', ({ params, body }) => {
+      const row = serverHighlights.find((item) => item.id === params.id)
+      if (!row) return apiError(404, 'not_found', 'That highlight could not be found.')
+      row.note = (body as { note: string | null }).note
+      return { highlight: row }
+    })
+    .on('DELETE /reading/highlights/:id', ({ params }) => {
+      serverHighlights = serverHighlights.filter((item) => item.id !== params.id)
+      return new Response(null, { status: 204 })
+    })
 }
+
+/** The reader's highlights as the server has them. */
+let serverHighlights: SavedHighlight[] = []
 
 /** Every request fails to reach the server from here on. */
 function goUnreachable() {
@@ -121,6 +158,7 @@ beforeEach(async () => {
     chapters: [summary(1), summary(2), summary(3, { publishedAt: null })],
     text: {},
   }
+  serverHighlights = []
   serve()
   memory = createMemoryStorage()
   setOfflineStorage(memory)
@@ -270,8 +308,8 @@ describe('keeping a copy current', () => {
       `${OWNER}:${STORY.id}:chapter-2`,
       `${OWNER}:${STORY.id}:chapter-4`,
     ])
-    // Story, list, and the two chapters that changed.
-    expect(api.calls.length - before).toBe(4)
+    // Story, list, the two chapters that changed, and the reader's highlights.
+    expect(api.calls.length - before).toBe(5)
 
     goUnreachable()
     const chapter = await stories.getChapter(STORY.id, 1)
@@ -283,7 +321,8 @@ describe('keeping a copy current', () => {
 
     await refreshSavedStories()
 
-    expect(api.calls.length - before).toBe(2)
+    // Story, list, and the reader's highlights.
+    expect(api.calls.length - before).toBe(3)
   })
 
   it('deletes a story that can no longer be read, and says which', async () => {
@@ -373,5 +412,145 @@ describe('signing out', () => {
     expect(await memory.stories('other-reader')).toHaveLength(1)
     expect(memory.chapterRows.size).toBe(2)
     expect(getOfflineSnapshot().stories).toEqual([])
+  })
+})
+
+describe('highlights and notes offline', () => {
+  const OFFLINE_TEXT = 'The text of Chapter 1.'
+
+  beforeEach(async () => {
+    await saveStoryOffline(STORY.slug)
+  })
+
+  it('keeps the reader\'s existing highlights with the copy', async () => {
+    serverHighlights = [
+      {
+        id: 'server-0', storyId: STORY.id, chapterId: 'chapter-1', chapterNumber: 1,
+        chapterTitle: 'Chapter 1', start: 0, end: 3, quote: 'The', note: 'hi', found: true,
+        createdAt: LONG_AGO, updatedAt: LONG_AGO,
+      },
+    ]
+    await saveStoryOffline(STORY.slug)
+    goUnreachable()
+
+    expect((await highlightsApi.listHighlights(STORY.id)).map((item) => item.id)).toEqual(['server-0'])
+  })
+
+  it('makes a highlight with no connection, and sends it once back', async () => {
+    goUnreachable()
+    const made = await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 4, end: 8, note: ' a thought ' })
+
+    expect(made).toMatchObject({ quote: 'text', note: 'a thought', chapterNumber: 1, found: true })
+    expect(made.id).toMatch(/^local-/)
+    expect((await highlightsApi.listHighlights(STORY.id)).map((item) => item.id)).toEqual([made.id])
+
+    serve()
+    await flushPending()
+
+    const [sent] = api.callsTo('POST /reading/highlights')
+    expect(sent!.body).toEqual({ chapterId: 'chapter-1', start: 4, end: 8, note: 'a thought' })
+    expect(await memory.pending(OWNER)).toEqual([])
+    const [row] = await memory.highlights(OWNER)
+    expect(row!.items.map((item) => item.id)).toEqual(['server-1'])
+  })
+
+  it('folds a later note into the create, and cancels a create that is deleted', async () => {
+    goUnreachable()
+    const first = await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 0, end: 3 })
+    await highlightsApi.updateHighlightNote(first.id, 'later')
+    const second = await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 4, end: 8 })
+    await highlightsApi.deleteHighlight(second.id)
+
+    const queued = await memory.pending(OWNER)
+    expect(queued).toHaveLength(1)
+    expect(queued[0]!.highlight).toMatchObject({ op: 'create', start: 0, end: 3, note: 'later' })
+  })
+
+  it('treats the same span twice as one highlight', async () => {
+    goUnreachable()
+    const first = await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 0, end: 3 })
+    const again = await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 0, end: 3 })
+
+    expect(again.id).toBe(first.id)
+    expect(await memory.pending(OWNER)).toHaveLength(1)
+  })
+
+  it('refuses what the server would: blank, out of range, and unsaved chapters', async () => {
+    goUnreachable()
+    await expect(
+      highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 3, end: 4 }),
+    ).rejects.toThrow(/not in this chapter/)
+    await expect(
+      highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 0, end: OFFLINE_TEXT.length + 5 }),
+    ).rejects.toThrow(/not in this chapter/)
+    await expect(
+      highlightsApi.createHighlight({ chapterId: 'nope', start: 0, end: 3 }),
+    ).rejects.toThrow(/isn't saved/)
+  })
+
+  it('changes a note and removes a highlight the server already has', async () => {
+    serverHighlights = [
+      {
+        id: 'server-0', storyId: STORY.id, chapterId: 'chapter-1', chapterNumber: 1,
+        chapterTitle: 'Chapter 1', start: 0, end: 3, quote: 'The', note: null, found: true,
+        createdAt: LONG_AGO, updatedAt: LONG_AGO,
+      },
+      {
+        id: 'server-9', storyId: STORY.id, chapterId: 'chapter-1', chapterNumber: 1,
+        chapterTitle: 'Chapter 1', start: 4, end: 8, quote: 'text', note: null, found: true,
+        createdAt: LONG_AGO, updatedAt: LONG_AGO,
+      },
+    ]
+    await saveStoryOffline(STORY.slug)
+    goUnreachable()
+
+    await highlightsApi.updateHighlightNote('server-0', 'note A')
+    await highlightsApi.updateHighlightNote('server-0', 'note B')
+    await highlightsApi.deleteHighlight('server-9')
+    expect((await highlightsApi.listHighlights(STORY.id)).map((item) => [item.id, item.note])).toEqual([
+      ['server-0', 'note B'],
+    ])
+
+    serve()
+    await flushPending()
+
+    expect(api.callsTo('PATCH /reading/highlights/:id').map((call) => call.body)).toEqual([
+      { note: 'note B' },
+    ])
+    expect(api.callsTo('DELETE /reading/highlights/:id')).toHaveLength(1)
+    expect(await memory.pending(OWNER)).toEqual([])
+  })
+
+  it('moves a highlight to where the passage went, and drops one whose passage is gone', async () => {
+    goUnreachable()
+    await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 4, end: 8 })
+    await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 9, end: 11 })
+
+    // The author put a sentence in front, and rewrote "of".
+    server.text['chapter-1'] = 'Newly added. The text oh Chapter 1.'
+    serve()
+    const outcome = await flushPending()
+
+    expect(outcome.lostHighlights).toBe(1)
+    expect(api.callsTo('POST /reading/highlights').map((call) => call.body)).toEqual([
+      { chapterId: 'chapter-1', start: 17, end: 21, note: null },
+    ])
+    expect(await memory.pending(OWNER)).toEqual([])
+    const [row] = await memory.highlights(OWNER)
+    expect(row!.items.map((item) => item.quote)).toEqual(['text'])
+  })
+
+  it('keeps the queue while the server cannot be reached', async () => {
+    goUnreachable()
+    await highlightsApi.createHighlight({ chapterId: 'chapter-1', start: 0, end: 3 })
+
+    await flushPending()
+
+    expect(await memory.pending(OWNER)).toHaveLength(1)
+  })
+
+  it('does not look at any copy for a story that was never saved', async () => {
+    goUnreachable()
+    await expect(highlightsApi.listHighlights('some-other-story')).rejects.toThrow()
   })
 })

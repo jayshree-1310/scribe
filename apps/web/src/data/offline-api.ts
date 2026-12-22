@@ -13,6 +13,7 @@
  */
 
 import { request } from '../lib/api-client'
+import type { SavedHighlight } from '../types/highlights'
 import type { Chapter, ChapterSummary, StoryDetail } from '../types/stories'
 
 const UNCOUNTED = { 'X-Scribe-Offline': '1' }
@@ -51,4 +52,39 @@ export async function recordReads(chapterIds: string[]): Promise<number> {
     body: { chapterIds },
   })
   return recorded
+}
+
+/* Highlights, for the copy ------------------------------------------------ */
+
+/** The reader's highlights in a story, to keep beside its saved chapters. */
+export async function fetchHighlightsForCopy(storyId: string): Promise<SavedHighlight[]> {
+  const { highlights } = await request<{ highlights: SavedHighlight[] }>('/reading/highlights', {
+    query: { storyId },
+  })
+  return highlights
+}
+
+/** Sends a highlight made offline. The API returns the one already there for the same span. */
+export async function sendHighlight(input: {
+  chapterId: string
+  start: number
+  end: number
+  note: string | null
+}): Promise<SavedHighlight> {
+  const { highlight } = await request<{ highlight: SavedHighlight }>('/reading/highlights', {
+    method: 'POST',
+    body: input,
+  })
+  return highlight
+}
+
+export async function sendHighlightNote(id: string, note: string | null): Promise<void> {
+  await request<unknown>(`/reading/highlights/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: { note },
+  })
+}
+
+export async function sendHighlightDelete(id: string): Promise<void> {
+  await request<void>(`/reading/highlights/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

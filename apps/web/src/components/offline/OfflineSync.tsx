@@ -7,7 +7,7 @@ import { flushPending, refreshSavedStories } from '../../lib/offline'
  * Keeps offline copies honest while the reader is online: on load and each
  * time the connection comes back, sends the reads and positions queued
  * offline, then checks saved stories for new, edited and withdrawn chapters
- * (`lib/offline.ts`). A story that can no longer be read is deleted from the
+ * (`lib/offline.ts`), including highlights and notes made offline. A story that can no longer be read is deleted from the
  * device, and the reader is told which.
  *
  * Renders nothing; it sits beside the router so it runs on every page.
@@ -22,7 +22,15 @@ export function OfflineSync() {
     let active = true
 
     const sync = async (reconnected: boolean) => {
-      await flushPending()
+      const { lostHighlights } = await flushPending()
+      if (active && lostHighlights > 0) {
+        showToast({
+          message:
+            lostHighlights === 1
+              ? 'A highlight you made offline was not kept: the author changed that passage.'
+              : `${lostHighlights} highlights you made offline were not kept: the author changed those passages.`,
+        })
+      }
       const { removed } = await refreshSavedStories({ reconnected })
       if (!active) return
       for (const title of removed) {
