@@ -30,7 +30,7 @@ import { db } from "../prisma/db.js";
 import { loadAiConfig } from "../services/ai/config.js";
 import { resetAiHealth } from "../services/ai/health.js";
 import { isContinuityCheckPending } from "../services/ai/continuity-queue.js";
-import { CONTINUITY_CHECK_JOB, EMBED_CHAPTER_JOB } from "../services/ai/job-schedule.js";
+import { BIBLE_READ_JOB, CONTINUITY_CHECK_JOB, EMBED_CHAPTER_JOB } from "../services/ai/job-schedule.js";
 import { registerAiJobs } from "../services/ai/jobs.js";
 import {
   __wrapForTests,
@@ -60,6 +60,19 @@ async function makeDue(): Promise<void> {
   for (const id of await redis.zRange(`${QUEUE}:delayed`, 0, -1)) {
     await redis.zAdd(`${QUEUE}:delayed`, { score: 0, value: id });
   }
+}
+
+/**
+ * A save queues its follow-up work fire-and-forget, after the response: wait
+ * for the story's automatic bible read to land before making it due.
+ */
+async function waitForAutoBibleRead(storyId: string): Promise<void> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const jobs = await Promise.all((await redis.zRange(`${QUEUE}:delayed`, 0, -1)).map((id) => getJob(id)));
+    if (jobs.some((job) => job?.type === BIBLE_READ_JOB && job.payload["storyId"] === storyId)) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error("the automatic bible read was never queued");
 }
 
 beforeAll(async () => {
@@ -331,6 +344,7 @@ describe.skipIf(!available)("keeping a story bible current", () => {
     expect((await save(chapter, "Kit wore a blue coat now, and kept it.")).status).toBe(200);
     expect(fake.calls).toHaveLength(0);
 
+    await waitForAutoBibleRead(story.id);
     await makeDue();
     await drainJobs();
 
