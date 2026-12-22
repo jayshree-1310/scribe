@@ -48,6 +48,7 @@ import {
   offlineStorageSupported,
   storyKey,
   type OfflineStorage,
+  type OwnerSummary,
   type PendingWork,
   type SavedStory,
 } from './offline-db'
@@ -100,6 +101,12 @@ export interface OfflineSnapshot {
   saving: Record<string, SaveProgress>
   /** Whether the browser promised to keep the copies; null when unknown. */
   persisted: boolean | null
+  /**
+   * Other accounts that saved stories in this browser, and how much. Never
+   * what: a shared computer should not show one reader's books to the next.
+   * They can only be removed (`removeOtherAccountCopies`).
+   */
+  others: OwnerSummary[]
 }
 
 let storage: OfflineStorage = indexedDbStorage
@@ -111,6 +118,7 @@ let snapshot: OfflineSnapshot = {
   stories: [],
   saving: {},
   persisted: null,
+  others: [],
 }
 
 const listeners = new Set<() => void>()
@@ -152,6 +160,7 @@ export function setOfflineStorage(next: OfflineStorage, supported = true): void 
     stories: [],
     saving: {},
     persisted: null,
+    others: [],
   }
 }
 
@@ -163,15 +172,17 @@ async function reload(): Promise<void> {
     return
   }
   let stories: SavedStory[] = []
+  let others: OwnerSummary[] = []
   try {
     stories = await storage.stories(owner)
+    others = (await storage.owners()).filter((row) => row.owner !== owner)
   } catch {
     // Storage blocked: nothing saved is the honest answer.
   }
   // Signed out, or somebody else signed in, while that was read.
   if (snapshot.owner !== owner) return
   stories.sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-  publish({ stories, ready: true })
+  publish({ stories, others, ready: true })
 }
 
 /**
@@ -181,7 +192,7 @@ async function reload(): Promise<void> {
  */
 export function setOfflineOwner(owner: string | null): void {
   if (snapshot.owner === owner) return
-  publish({ owner, ready: owner === null, stories: [], saving: {} })
+  publish({ owner, ready: owner === null, stories: [], others: [], saving: {} })
   void reload()
   void checkPersistence()
 }
@@ -198,6 +209,19 @@ export async function forgetSavedStories(): Promise<void> {
   } catch {
     // Nothing more can be done from here; the rows stay keyed to the account.
   }
+  await reload()
+}
+
+/**
+ * Deletes another account's copies from this browser, for a shared computer
+ * where that account never signed out cleanly. Its unsent offline reads and
+ * highlights go with them. Never the signed-in account's own, which have
+ * their own remove buttons.
+ */
+export async function removeOtherAccountCopies(owner: string): Promise<void> {
+  const self = requireOwner()
+  if (owner === self) return
+  await storage.removeOwner(owner)
   await reload()
 }
 

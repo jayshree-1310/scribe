@@ -19,6 +19,7 @@ import {
   getOfflineSnapshot,
   isSavedCopy,
   refreshSavedStories,
+  removeOtherAccountCopies,
   removeSavedStory,
   rememberPosition,
   saveStoryOffline,
@@ -646,5 +647,56 @@ describe('pictures, audio and video', () => {
     await removeSavedStory(STORY.id)
 
     expect(await memory.media(OWNER, STORY.id)).toEqual([])
+  })
+})
+
+describe('other accounts on a shared browser', () => {
+  it('lists them by count and size only, and removes one without touching the signed-in account', async () => {
+    await saveStoryOffline(STORY.slug)
+    // A previous reader whose session expired rather than signing out.
+    await memory.write(
+      {
+        key: 'old-reader:story-9',
+        owner: 'old-reader',
+        storyId: 'story-9',
+        slug: 'nine',
+        story: { ...STORY, id: 'story-9', title: 'Private Title' },
+        chapters: [],
+        sizes: {},
+        bytes: 1234,
+        savedAt: LONG_AGO,
+        checkedAt: LONG_AGO,
+        position: null,
+      },
+      [],
+      [],
+    )
+    await memory.putPending({
+      key: 'old-reader:read:c9',
+      owner: 'old-reader',
+      kind: 'read',
+      storyId: 'story-9',
+      chapterId: 'c9',
+      offset: 0,
+      at: LONG_AGO,
+    })
+    setOfflineOwner(null)
+    setOfflineOwner(OWNER)
+    await settle()
+
+    const { others, stories: mine } = getOfflineSnapshot()
+    expect(others).toEqual([{ owner: 'old-reader', stories: 1, bytes: 1234 }])
+    expect(JSON.stringify(others)).not.toContain('Private Title')
+    expect(mine).toHaveLength(1)
+
+    await removeOtherAccountCopies(OWNER)
+    expect(getOfflineSnapshot().stories).toHaveLength(1)
+
+    await removeOtherAccountCopies('old-reader')
+
+    expect(getOfflineSnapshot().others).toEqual([])
+    expect(await memory.stories('old-reader')).toEqual([])
+    expect(await memory.pending('old-reader')).toEqual([])
+    expect(getOfflineSnapshot().stories).toHaveLength(1)
   })
 })

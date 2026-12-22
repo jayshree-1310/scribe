@@ -6,6 +6,7 @@ import {
   chapterKey,
   mediaKey,
   storyKey,
+  summarise,
   type OfflineStorage,
   type PendingWork,
   type SavedChapter,
@@ -31,6 +32,9 @@ export function createMemoryStorage(): OfflineStorage & {
 
   return {
     chapterRows,
+    async owners() {
+      return summarise([...stories.values()])
+    },
     async stories(owner) {
       return [...stories.values()].filter((row) => row.owner === owner).map(clone)
     },

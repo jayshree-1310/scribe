@@ -7,6 +7,7 @@ import {
   COPY_LIFETIME_DAYS,
   MAX_SAVED_STORIES,
   daysSinceChecked,
+  removeOtherAccountCopies,
   removeSavedStory,
   useOffline,
   type SavedStory,
@@ -44,6 +45,97 @@ function onIosBrowser(): boolean {
 }
 
 /**
+ * Stories other accounts saved in this browser. Shown by count and size only —
+ * what somebody saved is their reading — with one way to delete them, for a
+ * shared computer where the last person never signed out.
+ */
+function OtherAccounts() {
+  const offline = useOffline()
+  const { showToast } = useToast()
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const target = offline.others.find((row) => row.owner === removing) ?? null
+
+  if (offline.others.length === 0) return null
+
+  async function confirm() {
+    if (!removing) return
+    setBusy(true)
+    try {
+      await removeOtherAccountCopies(removing)
+      showToast({ message: 'Removed that account’s saved stories from this device.' })
+      setRemoving(null)
+    } catch {
+      showToast({ tone: 'error', message: 'Those saved stories could not be removed.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const plural = (count: number) => `${count} ${count === 1 ? 'story' : 'stories'}`
+
+  return (
+    <section className="offline-others" aria-label="Other accounts on this device">
+      <h3 className="offline-others__title">Other accounts on this device</h3>
+      <p className="offline-others__note">
+        Someone else saved stories in this browser. You can’t read them, but you can free the
+        space.
+      </p>
+      <ul className="offline-others__list">
+        {offline.others.map((row, index) => (
+          <li key={row.owner} className="offline-others__row">
+            <span>
+              Another account · {plural(row.stories)} · {formatFileSize(row.bytes)}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Remove the stories saved by account ${index + 1}`}
+              startIcon={<Icon name="trash" size="1em" />}
+              onClick={() => setRemoving(row.owner)}
+            >
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
+
+      <Dialog
+        open={target !== null}
+        onClose={() => setRemoving(null)}
+        title="Remove their saved stories?"
+        description={
+          target
+            ? `${plural(target.stories)} saved by another account will be deleted from this device.`
+            : undefined
+        }
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRemoving(null)}>
+              Keep them
+            </Button>
+            <Button
+              variant="danger"
+              loading={busy}
+              startIcon={<Icon name="trash" size="1em" />}
+              onClick={() => void confirm()}
+            >
+              Remove
+            </Button>
+          </>
+        }
+      >
+        <p className="save-offline__note">
+          Anything they read or highlighted offline that has not reached Scribe yet is lost
+          with them. Their account and its library online are not affected.
+        </p>
+      </Dialog>
+    </section>
+  )
+}
+
+/**
  * My Library's Offline shelf: the stories this account saved in this
  * browser, with the space each takes, and a way to remove them. Read from
  * the device, so it opens with no connection.
@@ -77,12 +169,15 @@ export function OfflineShelf() {
 
   if (offline.stories.length === 0) {
     return (
-      <EmptyState
-        icon="download"
-        title="Nothing saved for offline yet"
-        description="Save a story from its page or the reader, and you can read it here with no connection: on a train, a flight, or anywhere the signal drops."
-        action={online ? <ButtonLink to="/discover">Find a story</ButtonLink> : undefined}
-      />
+      <>
+        <EmptyState
+          icon="download"
+          title="Nothing saved for offline yet"
+          description="Save a story from its page or the reader, and you can read it here with no connection: on a train, a flight, or anywhere the signal drops."
+          action={online ? <ButtonLink to="/discover">Find a story</ButtonLink> : undefined}
+        />
+        <OtherAccounts />
+      </>
     )
   }
 
@@ -183,6 +278,8 @@ export function OfflineShelf() {
           </InlineNotice>
         ) : null}
       </div>
+
+      <OtherAccounts />
 
       <Dialog
         open={removing !== null}

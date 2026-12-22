@@ -124,7 +124,16 @@ export interface PendingWork {
   at: string
 }
 
+/** What one account has saved on this device, without saying what. */
+export interface OwnerSummary {
+  owner: string
+  stories: number
+  bytes: number
+}
+
 export interface OfflineStorage {
+  /** Every account that has saved stories here, with how many and how big. */
+  owners(): Promise<OwnerSummary[]>
   stories(owner: string): Promise<SavedStory[]>
   story(owner: string, storyId: string): Promise<SavedStory | null>
   chapter(owner: string, storyId: string, chapterId: string): Promise<SavedChapter | null>
@@ -153,6 +162,18 @@ export function storyKey(owner: string, storyId: string): string {
 
 export function mediaKey(owner: string, storyId: string, url: string): string {
   return `${owner}:${storyId}:${url}`
+}
+
+/** Groups saved stories by account. Titles stay out of it on purpose: they are that account's reading. */
+export function summarise(rows: readonly Pick<SavedStory, 'owner' | 'bytes'>[]): OwnerSummary[] {
+  const byOwner = new Map<string, OwnerSummary>()
+  for (const row of rows) {
+    const entry = byOwner.get(row.owner) ?? { owner: row.owner, stories: 0, bytes: 0 }
+    entry.stories += 1
+    entry.bytes += row.bytes
+    byOwner.set(row.owner, entry)
+  }
+  return [...byOwner.values()]
 }
 
 export function chapterKey(owner: string, storyId: string, chapterId: string): string {
@@ -236,6 +257,14 @@ function deleteBy(store: IDBObjectStore, index: string, value: IDBValidKey): voi
 }
 
 export const indexedDbStorage: OfflineStorage = {
+  async owners() {
+    const db = await open()
+    const rows = await result<SavedStory[]>(
+      db.transaction('stories').objectStore('stories').getAll(),
+    )
+    return summarise(rows)
+  },
+
   async stories(owner) {
     const db = await open()
     return result<SavedStory[]>(
