@@ -14,7 +14,7 @@ directories:
 files:
   - dist/**
   - package.json
-artifactName: Scribe-${version}-${os}-${arch}.${ext}
+artifactName: Scribe-${os}-${arch}.${ext}
 # The scribe:// scheme is also written into the installed app's metadata.
 protocols:
   - name: Scribe

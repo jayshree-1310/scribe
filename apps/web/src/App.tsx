@@ -23,6 +23,7 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { DownloadPage } from './pages/DownloadPage'
 import { DesktopSignInPage } from './pages/DesktopSignInPage'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
 import { OnboardingPage } from './pages/OnboardingPage'
@@ -113,6 +114,7 @@ const router = createBrowserRouter(
       {/* Opened in the browser by the desktop app, to sign it in. */}
       <Route path="/desktop-sign-in" element={<DesktopSignInPage />} />
 
+      <Route path="/download" element={<DownloadPage />} />
       <Route path="/for-writers" element={<ForWritersPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />

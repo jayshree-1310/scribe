@@ -1,6 +1,6 @@
 # Desktop app (Mac and Windows)
 
-A plan; steps 1 to 3 (I-57, the shell; I-58, sign-in; I-59, installers and the release build) are written, but signing has never run with real certificates; the Download page is not built. It says what the desktop app is, how it would be built,
+A plan; steps 1 to 3 (I-57, the shell; I-58, sign-in; I-59, installers and the release build) are written, but signing has never run with real certificates; the Download page (I-60) is built; nothing has been tried on a real Mac or PC. It says what the desktop app is, how it would be built,
 what has to change in the web app and the API, and the order of the work.
 Each step is an item in `docs/ISSUES.md` (I-57 to I-60).
 

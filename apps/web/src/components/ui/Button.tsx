@@ -104,3 +104,31 @@ export function ButtonLink({
     </Link>
   )
 }
+
+interface ButtonAnchorProps extends CommonProps {
+  href: string
+}
+
+/** A plain link styled as a button — for files and other sites, which the router cannot open. */
+export function ButtonAnchor({
+  href,
+  variant = 'secondary',
+  size = 'md',
+  iconOnly = false,
+  fullWidth = false,
+  startIcon,
+  endIcon,
+  children,
+  className,
+}: ButtonAnchorProps) {
+  return (
+    <a
+      href={href}
+      className={classesFor({ variant, size, iconOnly, fullWidth, className })}
+    >
+      {startIcon}
+      {iconOnly ? null : <span className="btn__label">{children}</span>}
+      {endIcon}
+    </a>
+  )
+}

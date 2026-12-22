@@ -1,0 +1,76 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { DownloadPage } from "./DownloadPage";
+import { AuthContext, type AuthContextValue } from "../lib/auth";
+import { ThemeContext, type ThemeContextValue } from "../lib/theme";
+import { detectDesktopPlatform, desktopDownloadUrl } from "../lib/downloads";
+import { fakeApi } from "../test/fake-api";
+
+const MAC =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15";
+const WIN =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36";
+const IPHONE =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148";
+
+describe("detectDesktopPlatform", () => {
+  it("tells Mac, Windows and everything else apart", () => {
+    expect(detectDesktopPlatform(MAC)).toBe("mac");
+    expect(detectDesktopPlatform(WIN)).toBe("windows");
+    expect(detectDesktopPlatform(IPHONE, 5)).toBeNull();
+    expect(detectDesktopPlatform("Mozilla/5.0 (X11; Linux x86_64)")).toBeNull();
+  });
+  it("does not take an iPad that calls itself a Mac for a Mac", () => {
+    expect(detectDesktopPlatform(MAC, 5)).toBeNull();
+  });
+});
+
+describe("DownloadPage", () => {
+  afterEach(() => {
+    delete (window as { scribeDesktop?: unknown }).scribeDesktop;
+  });
+
+  function show() {
+    fakeApi();
+    const auth = {
+      session: null,
+      initialising: false,
+    } as unknown as AuthContextValue;
+    const theme = {
+      resolved: "light",
+      toggle: () => {},
+    } as unknown as ThemeContextValue;
+    return render(
+      <ThemeContext.Provider value={theme}>
+        <AuthContext.Provider value={auth}>
+          <MemoryRouter initialEntries={["/download"]}>
+            <DownloadPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </ThemeContext.Provider>,
+    );
+  }
+
+  it("offers both installers from the release address", async () => {
+    show();
+    const mac = await screen.findByRole("link", { name: /download for mac/i });
+    const win = screen.getByRole("link", { name: /download for windows/i });
+    expect(mac.getAttribute("href")).toBe(desktopDownloadUrl("mac"));
+    expect(win.getAttribute("href")).toBe(desktopDownloadUrl("windows"));
+    expect(desktopDownloadUrl("mac")).toMatch(
+      /\/latest\/download\/Scribe-mac-universal\.dmg$/,
+    );
+  });
+
+  it("does not show itself inside the desktop app", () => {
+    (window as { scribeDesktop?: unknown }).scribeDesktop = {
+      platform: "darwin",
+      openSignIn: () => Promise.reject(new Error("unused")),
+    };
+    show();
+    expect(
+      screen.queryByRole("link", { name: /download for mac/i }),
+    ).toBeNull();
+  });
+});

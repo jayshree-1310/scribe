@@ -1648,13 +1648,13 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 
 ### Phase 8 — Desktop and mobile apps --> Planned
 
-Started: the Electron shell (I-57) runs, loading the live site; Google sign-in goes through the browser (I-58); the installers, updates and release build are written (I-59, never run with real certificates). The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
+Started: the Electron shell (I-57) runs, loading the live site; Google sign-in goes through the browser (I-58); the installers, updates and release build are written (I-59, never run with real certificates); and `/download` offers the installers (I-60). The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
 and each step is an item in `docs/ISSUES.md` (I-54 to I-67).
 
 - [ ] A downloadable app for Mac and Windows (Electron, loading the live web
       app) — about 1½ to 2½ weeks; the shell, Google sign-in
       and the installer/release build are written (`pnpm --filter desktop dev`);
-      signing certificates, a trial on a Mac and PC, and the Download page are not
+      the Download page is built; signing certificates and a trial on a Mac and PC are not
 - [ ] iPhone and Android apps in the stores (Capacitor, with the web build
       inside) — about 4 to 6 weeks for what the stores require, 5 to 8 with
       push notifications and links that open the app
