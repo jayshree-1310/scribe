@@ -71,57 +71,6 @@ What it runs on:
 
 `docs/DEPLOYMENT.md` explains the deployment service by service.
 
-## 📍 Where the project actually stands
-
-| Area                                                                      | State                                        |
-| ------------------------------------------------------------------------- | -------------------------------------------- |
-| Auth — email signup/login, refresh rotation, logout, Google sign-in       | **Real API**                                 |
-| Passwords & email verification — forgot/reset, change, set, verify        | **Real API**                                 |
-| Account — profile edits, avatar upload, account deletion                  | **Real API**                                 |
-| Catalogue books — discover, filter, detail, related                       | **Real API**                                 |
-| My Library — shelve, update, remove                                       | **Real API**                                 |
-| Stories & chapters — public reading                                       | **Real API**                                 |
-| Author studio — stories, chapters, reorder, publish/unpublish, multimedia | **Real API**                                 |
-| Scheduled chapters — release at a set time, countdown, readers notified   | **Real API**                                 |
-| Highlights & private margin notes; authors see top passages anonymously   | **Real API**                                 |
-| Beta readers — invite link to drafts; feedback only the author sees       | **Real API**                                 |
-| Listen mode — chapter read aloud by the browser, paragraph marked         | Client only (`speechSynthesis`)              |
-| Quote cards — a highlight as a shareable image; authors can opt out       | Client-drawn (`<canvas>`), API flag          |
-| Paragraph comments — public threads beside a paragraph, in a side panel   | **Real API**                                 |
-| Reading lists — curated, public or private, followable; notes per story   | **Real API**                                 |
-| Offline reading — saved stories open with no connection; app installable  | Client (IndexedDB, service worker), API      |
-| Colour themes — Violet, Forest, Ocean or Amber, whole page, light/dark    | Client only (`lib/theme.ts`)                 |
-| Seasonal themes — six festivals, colours and decorations, and a notice    | Client only (`lib/seasons.ts`)               |
-| Birthday theme — the week up to the reader's birthday                     | **Real API** + client                        |
-| Uploads — images (`kind=cover`) and chapter audio/video (`kind=media`)    | **Real API**                                 |
-| Home feed, public profiles & follows, clubs, channels                     | **Real API**                                 |
-| Comments, ratings, reading progress & streak                              | **Real API**                                 |
-| Writing challenges & leaderboard                                          | **Real API**                                 |
-| Author analytics — view / chapter-read events, daily series, per-story    | **Real API**                                 |
-| Badges, reader & author levels                                            | **Real API**                                 |
-| Notifications — fan-out, bell, per-type mutes                             | **Real API**                                 |
-| Moderation — reporting, the queue, hiding content, suspensions            | **Real API**                                 |
-| Onboarding, genre preferences & ranked recommendations                    | **Real API**                                 |
-| Scribble — the GenAI discovery concierge, JSON and streaming              | **Real API**                                 |
-| The rest of the GenAI roadmap (AI 3 – AI 24)                              | **Real API** — see `docs/ai-architecture.md` |
-
-Every row above is served by the API.
-
-**"Real API" is a claim about the mechanism, not about the content.** The mock
-layer that is gone was a fake _transport_: fixtures held in the browser, handed
-back by stub functions behind a fixed 260ms delay, with no request and no
-database. What a development database holds instead is seeded sample content —
-`seed:books`, `seed:stories` and `seed:challenges` below — which is real rows in
-Postgres, read through the real endpoints, paginated and ranked and deletable
-like anything a reader writes. The stories on the home page are those rows.
-
-Two things about them are worth knowing. Their `viewCount` and `likeCount` are
-invented starting values rather than counted events, so a seeded story's "all
-time" figure is a number somebody typed and every increment after it is a real,
-deduplicated view. And no seeded account can be signed into — the authors and
-`seed:books`'s demo reader all carry a password hash that is not a hash of
-anything, so no password can ever match it.
-
 The documents in `docs/`:
 
 - `docs/ISSUES.md` — **everything still open**, numbered so each can be fixed
@@ -1592,42 +1541,9 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 
 ### Phase 5b — Reading and writing features --> Done
 
-- [x] Scheduled chapters, with a countdown and a notification on release
-- [x] Highlights and private margin notes; most highlighted passages for authors
-- [x] Beta readers, by private invite link, with feedback only the author sees
-- [x] Listen mode, read aloud by the browser
-- [x] Quote cards, with an opt-out per story
-- [x] Paragraph comments in a side panel
-- [x] Public reading lists that others can follow
-- [x] Offline reading and an installable app
-
 ### Phase 6 — GenAI --> Done
 
-- [x] AI 0 — provider seam, config, retry/usage policy, fake provider
-- [x] AI 1.5 — Scribble, the discovery concierge
-- [x] AI 2 — streaming (SSE), landed with Scribble
-- [x] AI 3 – AI 6.5 — writing assistant, structured outputs, generation,
-      summaries and recaps, explain this passage
-- [x] AI 9 – AI 10 — Ask This Book and the conversational assistant, with
-      memory
-- [x] AI 18 — the per-user daily token budget, on every provider call
-- [x] AI 7 — embeddings: chunked, hashed, and never embedded twice
-- [x] AI 8 — semantic and hybrid search, "Search by meaning" on Discover
-- [x] AI 11 — a content-similarity term and diversity caps in the recommender
-- [x] AI 12 — automated moderation of new comments, into the existing queue
-- [x] AI 13 — a story bible read from the author's chapters, with evidence
-- [x] AI 14 — a continuity checker that warns, never blocks, and can be dismissed
-- [x] AI 15 – AI 20 — tool calling, evaluation, prompt management, cost,
-      security hardening, and the job queue and ops tooling
-
 ### Phase 6b — after the CopilotKit assessment --> Done
-
-- [x] AI 21 — the editor assistant proposes edits; the author accepts or rejects
-- [x] AI 22 — dialogue and pacing actions in the writing assistant
-- [x] AI 23 — plot twists in the Idea Studio
-- [x] AI 24 — the agent's stream in AG-UI's shape (`POST /api/ai/agent/agui`)
-- [x] AI 25 — a CopilotKit trial on `/ai-lab`; run, judged not worth its
-      weight and removed
 
 ### Phase 7 — Production Readiness
 
