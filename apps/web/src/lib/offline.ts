@@ -715,6 +715,8 @@ let refreshing = false
 export interface RefreshOutcome {
   /** Titles of stories deleted because they can no longer be read. */
   removed: string[]
+  /** Stories that gained chapters the author published since the last check, and how many. */
+  added: { title: string; chapters: number }[]
 }
 
 /**
@@ -729,7 +731,7 @@ export interface RefreshOutcome {
 export async function refreshSavedStories(
   { reconnected = false }: { reconnected?: boolean } = {},
 ): Promise<RefreshOutcome> {
-  const outcome: RefreshOutcome = { removed: [] }
+  const outcome: RefreshOutcome = { removed: [], added: [] }
   const owner = snapshot.owner
   if (!owner || !snapshot.supported || refreshing || !isOnline()) return outcome
   refreshing = true
@@ -740,7 +742,11 @@ export async function refreshSavedStories(
 
     for (const record of stories) {
       if (Date.now() - Date.parse(record.checkedAt) < due) continue
-      const result = await refreshOne(record)
+      const gained = { chapters: 0 }
+      const result = await refreshOne(record, gained)
+      if (gained.chapters > 0) {
+        outcome.added.push({ title: record.story.title, chapters: gained.chapters })
+      }
       if (result === 'unreachable') break
       if (result === 'removed') outcome.removed.push(record.story.title)
     }
@@ -766,7 +772,7 @@ function judge(cause: unknown): 'gone' | 'unreachable' | 'failed' {
   return 'failed'
 }
 
-async function refreshOne(record: SavedStory): Promise<Checked> {
+async function refreshOne(record: SavedStory, gained: { chapters: number }): Promise<Checked> {
   const { owner, storyId } = record
 
   let story: StoryDetail
@@ -844,5 +850,7 @@ async function refreshOne(record: SavedStory): Promise<Checked> {
     dropped,
   )
   await keepHighlightsFor(owner, storyId)
+  // New to the copy, not merely edited: an ongoing story's latest chapters.
+  gained.chapters = fetched.filter((chapter) => !saved.has(chapter.id)).length
   return 'kept'
 }

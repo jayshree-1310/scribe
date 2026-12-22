@@ -315,6 +315,8 @@ describe('keeping a copy current', () => {
     const outcome = await refreshSavedStories()
 
     expect(outcome.removed).toEqual([])
+    // Chapter 2 was only edited; 4 is the one that is new.
+    expect(outcome.added).toEqual([{ title: STORY.title, chapters: 1 }])
     const [record] = await memory.stories(OWNER)
     expect(record!.chapters.map((chapter) => [chapter.id, chapter.number])).toEqual([
       ['chapter-2', 1],

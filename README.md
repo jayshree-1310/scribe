@@ -172,8 +172,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
   on Discover and on profiles
 - **Offline reading** — save up to 20 stories to a device and read them with no
   connection, pictures, audio and video included; reading progress, chapter reads, and the highlights and notes you
-  make offline sync when you are back online, and the app can be installed from
-  the browser
+  make offline sync when you are back online, new chapters of a saved ongoing
+  story are saved automatically, and the app can be installed from the browser
 - **Beta reading** — open an author's invite link to read their drafts before
   they are published and send them private feedback on a passage
 - **Colour themes** — Violet, Forest, Ocean or Amber, each recolouring the
