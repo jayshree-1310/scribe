@@ -7,6 +7,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, fakeApi, type FakeApi } from '../test/fake-api'
+import { savedMediaBlobs } from './offline-media'
 import { createMemoryStorage } from '../test/memory-offline-storage'
 import * as stories from '../data/stories-api'
 import * as highlightsApi from '../data/highlights-api'
@@ -18,12 +19,13 @@ import {
   getOfflineSnapshot,
   isSavedCopy,
   refreshSavedStories,
+  removeSavedStory,
   rememberPosition,
   saveStoryOffline,
   setOfflineOwner,
   setOfflineStorage,
 } from './offline'
-import type { Chapter, ChapterSummary, StoryDetail } from '../types/stories'
+import type { Chapter, ChapterMedia, ChapterSummary, StoryDetail } from '../types/stories'
 
 const OWNER = 'reader-1'
 const LONG_AGO = '2026-01-01T00:00:00.000Z'
@@ -70,7 +72,12 @@ function summary(number: number, overrides: Partial<ChapterSummary> = {}): Chapt
 }
 
 /** What the server has: the story, and its chapter list as the reader sees it. */
-let server: { story: StoryDetail; chapters: ChapterSummary[]; text: Record<string, string> }
+let server: {
+  story: StoryDetail
+  chapters: ChapterSummary[]
+  text: Record<string, string>
+  media: Record<string, ChapterMedia[]>
+}
 let api: FakeApi
 let memory: ReturnType<typeof createMemoryStorage>
 
@@ -78,7 +85,7 @@ function chapterBody(row: ChapterSummary): Chapter {
   return {
     ...row,
     content: server.text[row.id] ?? `The text of ${row.title}.`,
-    multimedia: [],
+    multimedia: server.media[row.id] ?? [],
     previousNumber: null,
     nextNumber: null,
     likeCount: 4,
@@ -103,6 +110,14 @@ function serve() {
         ? { chapter: chapterBody(row) }
         : apiError(404, 'not_found', 'That chapter could not be found.')
     })
+    .on('GET /uploads/:file', ({ params }) =>
+      params.file === 'missing.png'
+        ? new Response('no', { status: 404 })
+        : new Response(new Blob([params.file!.padEnd(params.file === 'big.mp4' ? 50 : 10, 'x')]), {
+            status: 200,
+            headers: params.file === 'big.mp4' ? { 'Content-Length': String(60 * 1024 * 1024) } : {},
+          }),
+    )
     .on('POST /reading/reads', ({ body }) => ({
       recorded: (body as { chapterIds: string[] }).chapterIds.length,
     }))
@@ -157,6 +172,7 @@ beforeEach(async () => {
     // An author's scheduled chapter is in their list, but never saved.
     chapters: [summary(1), summary(2), summary(3, { publishedAt: null })],
     text: {},
+    media: {},
   }
   serverHighlights = []
   serve()
@@ -552,5 +568,81 @@ describe('highlights and notes offline', () => {
   it('does not look at any copy for a story that was never saved', async () => {
     goUnreachable()
     await expect(highlightsApi.listHighlights('some-other-story')).rejects.toThrow()
+  })
+})
+
+describe('pictures, audio and video', () => {
+  const picture = (id: string, file: string, type: ChapterMedia['type'] = 'IMAGE'): ChapterMedia => ({
+    id,
+    type,
+    url: `/uploads/${file}`,
+    displayOrder: 0,
+  })
+
+  it('keeps each file a chapter uses once, and not links', async () => {
+    server.media['chapter-1'] = [
+      picture('m1', 'a.png'),
+      picture('m2', 'b.mp3', 'AUDIO'),
+      { id: 'm3', type: 'LINK', url: 'https://example.com/x', displayOrder: 2 },
+    ]
+    server.media['chapter-2'] = [picture('m4', 'a.png')]
+    serve()
+
+    const record = await saveStoryOffline(STORY.slug)
+
+    const rows = await memory.media(OWNER, STORY.id)
+    expect(rows.map((row) => row.url).sort()).toEqual(['/uploads/a.png', '/uploads/b.mp3'])
+    expect(api.callsTo('GET /uploads/a.png')).toHaveLength(1)
+    const kept = await memory.media(OWNER, STORY.id)
+    expect(record.mediaBytes).toBe(kept.reduce((sum, row) => sum + row.blob.size, 0))
+    expect(record.mediaBytes).toBeGreaterThan(0)
+    expect(record.mediaSkipped).toBe(0)
+    expect(record.bytes).toBeGreaterThan(record.mediaBytes!)
+    const blobs = await savedMediaBlobs({ owner: OWNER, storage: memory }, STORY.id)
+    expect(blobs.get('/uploads/a.png')).toBeInstanceOf(Blob)
+  })
+
+  it('saves the story anyway when a file is missing or too large', async () => {
+    server.media['chapter-1'] = [
+      picture('m1', 'missing.png'),
+      picture('m2', 'big.mp4', 'VIDEO'),
+      picture('m3', 'ok.png'),
+    ]
+    serve()
+
+    const record = await saveStoryOffline(STORY.slug)
+
+    expect(record.chapters).toHaveLength(2)
+    expect(record.mediaSkipped).toBe(2)
+    expect((await memory.media(OWNER, STORY.id)).map((row) => row.url)).toEqual(['/uploads/ok.png'])
+  })
+
+  it('fetches a file added later and deletes one no chapter uses any more', async () => {
+    server.media['chapter-1'] = [picture('m1', 'a.png')]
+    serve()
+    await saveStoryOffline(STORY.slug)
+
+    server.media['chapter-1'] = [picture('m2', 'b.png')]
+    server.chapters = server.chapters.map((row) =>
+      row.id === 'chapter-1' ? { ...row, updatedAt: '2026-06-01T00:00:00.000Z' } : row,
+    )
+    serve()
+    await refreshSavedStories({ reconnected: true })
+    // The check is skipped when the copy was checked a moment ago.
+    const [saved] = await memory.stories(OWNER)
+    await memory.write({ ...saved!, checkedAt: LONG_AGO }, [], [])
+    await refreshSavedStories({ reconnected: true })
+
+    expect((await memory.media(OWNER, STORY.id)).map((row) => row.url)).toEqual(['/uploads/b.png'])
+  })
+
+  it('is deleted with the story', async () => {
+    server.media['chapter-1'] = [picture('m1', 'a.png')]
+    serve()
+    await saveStoryOffline(STORY.slug)
+
+    await removeSavedStory(STORY.id)
+
+    expect(await memory.media(OWNER, STORY.id)).toEqual([])
   })
 })

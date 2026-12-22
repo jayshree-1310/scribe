@@ -14,8 +14,9 @@
  * - **Published chapters of listed stories only.** What anybody can read, and
  *   nothing more: a draft, a scheduled chapter or a beta reader's preview is
  *   not the reader's to carry away.
- * - **Text only.** Chapter images, audio and video are not saved; offline
- *   they fail to load as any picture does, and the reader says so.
+ * - **Pictures, audio and video come along**, up to the limits in
+ *   `lib/offline-media.ts`; what does not fit stays online-only, and the copy
+ *   is still saved. The reader plays them from the device (`useSavedMedia`).
  * - **Highlights come along.** The reader's highlights and notes in a saved
  *   story are kept with it, and can be made, edited and removed offline;
  *   `lib/offline-highlights.ts` holds the rules and sends the changes.
@@ -38,7 +39,7 @@
  * these are (`setOfflineOwner`); components read `useOffline` below.
  */
 
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ApiError } from './api-client'
 import { isOnline } from './network-status'
 import { tourPreviewHeaders } from './tour-preview'
@@ -52,6 +53,7 @@ import {
 } from './offline-db'
 import * as offlineApi from '../data/offline-api'
 import { flushHighlights, keepHighlights, type OfflineContext } from './offline-highlights'
+import { mediaUrls, savedMediaBlobs, syncMedia } from './offline-media'
 import { saveProgress } from '../data/reading-api'
 import type {
   Chapter,
@@ -330,6 +332,7 @@ export async function saveStoryOffline(slugOrId: string): Promise<SavedStory> {
     })
 
     const sizes = Object.fromEntries(chapters.map((chapter) => [chapter.id, sizeOf(chapter)]))
+    const media = await keepMediaFor(owner, story.id, mediaUrls(chapters))
     const now = new Date().toISOString()
     const record: SavedStory = {
       key: storyKey(owner, story.id),
@@ -339,7 +342,9 @@ export async function saveStoryOffline(slugOrId: string): Promise<SavedStory> {
       story,
       chapters: chapters.map(summaryOf),
       sizes,
-      bytes: total(story, sizes),
+      bytes: total(story, sizes) + media.bytes,
+      mediaBytes: media.bytes,
+      mediaSkipped: media.skipped,
       savedAt: previous?.savedAt ?? now,
       checkedAt: now,
       position: previous?.position ?? null,
@@ -359,6 +364,32 @@ export async function saveStoryOffline(slugOrId: string): Promise<SavedStory> {
   }
 }
 
+/** Keeps the story's pictures, audio and video. Never fails the caller. */
+async function keepMediaFor(owner: string, storyId: string, wanted: string[]) {
+  try {
+    return await syncMedia({ owner, storage }, storyId, wanted)
+  } catch {
+    // The story is saved without its files; the next check tries again.
+    return { bytes: 0, skipped: wanted.length }
+  }
+}
+
+/** The files a story's saved chapters use, fetched ones standing in for what is saved. */
+async function wantedMedia(
+  owner: string,
+  storyId: string,
+  chapters: ChapterSummary[],
+  fetched: Chapter[],
+): Promise<string[]> {
+  const fresh = new Map(fetched.map((chapter) => [chapter.id, chapter]))
+  const all: Chapter[] = []
+  for (const summary of chapters) {
+    const chapter = fresh.get(summary.id) ?? (await storage.chapter(owner, storyId, summary.id))?.chapter
+    if (chapter) all.push(chapter)
+  }
+  return mediaUrls(all)
+}
+
 /** Fetches the reader's highlights in a saved story and keeps them with it. Never fails the caller. */
 async function keepHighlightsFor(owner: string, storyId: string): Promise<void> {
   try {
@@ -367,6 +398,43 @@ async function keepHighlightsFor(owner: string, storyId: string): Promise<void> 
     // Highlights are a bonus on the copy; the story is saved without them.
   }
 }
+
+/**
+ * `blob:` addresses for the pictures, audio and video kept with a saved story,
+ * by the address a chapter names them with. Empty while `storyId` is null or
+ * nothing is kept; the reader passes it only when it is reading without the
+ * server, since a live chapter's own addresses work.
+ */
+export function useSavedMedia(storyId: string | null): ReadonlyMap<string, string> {
+  const owner = useOffline().owner
+  const [made, setMade] = useState<{ key: string; urls: Map<string, string> } | null>(null)
+  const key = `${owner}:${storyId}`
+
+  useEffect(() => {
+    if (!owner || !storyId || !snapshot.supported) return
+    let current = true
+    let created: string[] = []
+
+    savedMediaBlobs({ owner, storage }, storyId)
+      .then((blobs) => {
+        if (!current) return
+        const urls = new Map<string, string>()
+        for (const [url, blob] of blobs) urls.set(url, URL.createObjectURL(blob))
+        created = [...urls.values()]
+        setMade({ key, urls })
+      })
+      .catch(() => undefined)
+
+    return () => {
+      current = false
+      for (const url of created) URL.revokeObjectURL(url)
+    }
+  }, [owner, storyId, key])
+
+  return owner && storyId && made?.key === key ? made.urls : NO_MEDIA
+}
+
+const NO_MEDIA: ReadonlyMap<string, string> = new Map()
 
 export async function removeSavedStory(storyId: string): Promise<void> {
   const owner = requireOwner()
@@ -754,6 +822,12 @@ async function refreshOne(record: SavedStory): Promise<Checked> {
   const dropped = record.chapters.map((chapter) => chapter.id).filter((id) => !kept.has(id))
   for (const id of dropped) delete sizes[id]
 
+  const media = await keepMediaFor(
+    owner,
+    storyId,
+    await wantedMedia(owner, storyId, chapters, fetched),
+  )
+
   await storage.write(
     {
       ...record,
@@ -761,7 +835,9 @@ async function refreshOne(record: SavedStory): Promise<Checked> {
       story,
       chapters,
       sizes,
-      bytes: total(story, sizes),
+      bytes: total(story, sizes) + media.bytes,
+      mediaBytes: media.bytes,
+      mediaSkipped: media.skipped,
       checkedAt: new Date().toISOString(),
     },
     fetched,

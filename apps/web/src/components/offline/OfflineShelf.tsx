@@ -169,7 +169,7 @@ export function OfflineShelf() {
           {offline.stories.length} of {MAX_SAVED_STORIES} stories · {formatFileSize(used)} on
           this device. Saved stories stay in this browser only. Pressing Sign out removes them;
           if your sign-in just expires, they come back when you sign in again. Pictures, audio
-          and video in a chapter are not saved.
+          and video in the chapters are saved with each story, except very large files.
         </p>
         {offline.persisted === false ? (
           <InlineNotice>

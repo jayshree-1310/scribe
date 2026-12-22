@@ -62,7 +62,7 @@ import { useNarration } from '../hooks/useNarration'
 import { LISTEN_RATES, firstVisibleBlock, narrationBlocks } from '../lib/narration'
 import { prefersReducedMotion } from '../lib/motion'
 import { useOnline } from '../lib/network-status'
-import { isSavedCopy } from '../lib/offline'
+import { isSavedCopy, useSavedMedia } from '../lib/offline'
 import { SaveOfflineButton } from '../components/offline/SaveOfflineButton'
 import '../components/offline/offline.css'
 import '../components/reader/beta.css'
@@ -194,6 +194,12 @@ export function ReaderPage() {
    * stays closed.
    */
   const canHighlight = live || fromCopy || !online
+  /**
+   * Pictures, audio and video kept with a saved story, drawn in place of the
+   * server's addresses while reading without the server. A live chapter's own
+   * addresses are used as they are.
+   */
+  const savedMedia = useSavedMedia(live ? null : (story.data?.id ?? null))
 
   /**
    * A beta reader: somebody the author invited to read unpublished chapters
@@ -1540,7 +1546,16 @@ export function ReaderPage() {
                 onTouchEnd={onSelect}
                 onClick={onProseClick}
               >
-                {renderChapter(current.content, current.multimedia, hue)}
+                {renderChapter(
+                  current.content,
+                  savedMedia.size === 0
+                    ? current.multimedia
+                    : current.multimedia.map((item) => {
+                        const kept = savedMedia.get(item.url)
+                        return kept ? { ...item, url: kept } : item
+                      }),
+                  hue,
+                )}
               </div>
 
               {/*
@@ -1738,8 +1753,10 @@ export function ReaderPage() {
                     {signedIn
                       ? 'Highlights and notes you make are kept on this device and sent when you reconnect. Comments, likes and Ask this book come back when you reconnect.'
                       : 'Comments and likes come back when you reconnect.'}
-                    {current.multimedia.some((item) => item.type !== 'LINK')
-                      ? ' Pictures, audio and video are not saved for offline reading.'
+                    {current.multimedia.some(
+                      (item) => item.type !== 'LINK' && !savedMedia.has(item.url),
+                    )
+                      ? ' Some pictures, audio or video in this chapter were not saved and may not load.'
                       : ''}
                   </span>
                 </p>

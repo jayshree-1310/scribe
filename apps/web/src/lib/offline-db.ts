@@ -2,7 +2,7 @@
  * Where stories saved for offline reading are kept: IndexedDB, in this
  * browser only.
  *
- * Four object stores, every row tagged with the account that saved it, so
+ * Five object stores, every row tagged with the account that saved it, so
  * two people sharing a browser never see each other's copies and signing out
  * can delete one account's rows without touching the other's:
  *
@@ -11,6 +11,8 @@
  * - `chapters`: one row per saved chapter, with its text.
  * - `highlights`: one row per saved story holding the reader's highlights and
  *   margin notes in it, so they can be read and made with no connection.
+ * - `media`: one row per picture, audio or video file in a saved story's
+ *   chapters, as the file's bytes, so they play and show with no connection.
  * - `pending`: what happened offline and still has to reach the server --
  *   chapter reads, the reader's latest position in a story, and highlight
  *   changes.
@@ -47,8 +49,12 @@ export interface SavedStory {
   chapters: ChapterSummary[]
   /** Bytes of each saved chapter, by id, so a partial refresh can re-total. */
   sizes: Record<string, number>
-  /** The whole copy's size, as stored text. */
+  /** The whole copy's size: its text, plus `mediaBytes`. */
   bytes: number
+  /** Of `bytes`, the pictures, audio and video. Absent on a copy saved before they were. */
+  mediaBytes?: number
+  /** Files in the chapters that were not kept: too large, or could not be fetched. */
+  mediaSkipped?: number
   savedAt: string
   /** When the copy was last confirmed against the server. */
   checkedAt: string
@@ -61,6 +67,18 @@ export interface SavedChapter {
   /** The `SavedStory.key` it belongs to. */
   storyKey: string
   chapter: Chapter
+}
+
+/** One chapter file kept on the device. */
+export interface SavedMedia {
+  /** `${owner}:${storyId}:${url}`. */
+  key: string
+  /** The `SavedStory.key` it belongs to. */
+  storyKey: string
+  owner: string
+  /** The address the chapter names it by, which is what a chapter looks it up with. */
+  url: string
+  blob: Blob
 }
 
 /** A saved story's highlights, as of the last time they were fetched or changed here. */
@@ -115,6 +133,10 @@ export interface OfflineStorage {
   /** Every saved story's highlights for one account. */
   highlights(owner: string): Promise<SavedHighlights[]>
   putHighlights(row: SavedHighlights): Promise<void>
+  /** The files kept for one saved story. */
+  media(owner: string, storyId: string): Promise<SavedMedia[]>
+  /** Keeps and deletes files (by url) for one story, all at once. */
+  writeMedia(owner: string, storyId: string, put: SavedMedia[], remove: string[]): Promise<void>
   /** Deletes a story and its chapters. */
   removeStory(owner: string, storyId: string): Promise<void>
   /** Deletes everything one account saved, its pending work included. */
@@ -129,6 +151,10 @@ export function storyKey(owner: string, storyId: string): string {
   return `${owner}:${storyId}`
 }
 
+export function mediaKey(owner: string, storyId: string, url: string): string {
+  return `${owner}:${storyId}:${url}`
+}
+
 export function chapterKey(owner: string, storyId: string, chapterId: string): string {
   return `${owner}:${storyId}:${chapterId}`
 }
@@ -136,7 +162,7 @@ export function chapterKey(owner: string, storyId: string, chapterId: string): s
 /* IndexedDB ------------------------------------------------------------- */
 
 const DB_NAME = 'scribe-offline'
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 let opening: Promise<IDBDatabase> | null = null
 
@@ -147,7 +173,7 @@ function open(): Promise<IDBDatabase> {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
     request.onupgradeneeded = () => {
       const db = request.result
-      // Version 2 added `highlights`; an upgrade keeps the stores it has.
+      // Version 2 added `highlights` and 3 `media`; an upgrade keeps the stores it has.
       if (!db.objectStoreNames.contains('stories')) {
         db.createObjectStore('stories', { keyPath: 'key' }).createIndex('owner', 'owner')
       }
@@ -156,6 +182,11 @@ function open(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains('pending')) {
         db.createObjectStore('pending', { keyPath: 'key' }).createIndex('owner', 'owner')
+      }
+      if (!db.objectStoreNames.contains('media')) {
+        const media = db.createObjectStore('media', { keyPath: 'key' })
+        media.createIndex('storyKey', 'storyKey')
+        media.createIndex('owner', 'owner')
       }
       if (!db.objectStoreNames.contains('highlights')) {
         db.createObjectStore('highlights', { keyPath: 'key' }).createIndex('owner', 'owner')
@@ -262,10 +293,31 @@ export const indexedDbStorage: OfflineStorage = {
     return done(tx)
   },
 
+  async media(owner, storyId) {
+    const db = await open()
+    return result<SavedMedia[]>(
+      db
+        .transaction('media')
+        .objectStore('media')
+        .index('storyKey')
+        .getAll(storyKey(owner, storyId)),
+    )
+  },
+
+  async writeMedia(owner, storyId, put, remove) {
+    const db = await open()
+    const tx = db.transaction('media', 'readwrite')
+    const store = tx.objectStore('media')
+    for (const row of put) store.put(row)
+    for (const url of remove) store.delete(mediaKey(owner, storyId, url))
+    return done(tx)
+  },
+
   async removeStory(owner, storyId) {
     const db = await open()
-    const tx = db.transaction(['stories', 'chapters', 'highlights'], 'readwrite')
+    const tx = db.transaction(['stories', 'chapters', 'highlights', 'media'], 'readwrite')
     const key = storyKey(owner, storyId)
+    deleteBy(tx.objectStore('media'), 'storyKey', key)
     tx.objectStore('stories').delete(key)
     tx.objectStore('highlights').delete(key)
     deleteBy(tx.objectStore('chapters'), 'storyKey', key)
@@ -274,8 +326,9 @@ export const indexedDbStorage: OfflineStorage = {
 
   async removeOwner(owner) {
     const db = await open()
-    const tx = db.transaction(['stories', 'chapters', 'pending', 'highlights'], 'readwrite')
+    const tx = db.transaction(['stories', 'chapters', 'pending', 'highlights', 'media'], 'readwrite')
     deleteBy(tx.objectStore('highlights'), 'owner', owner)
+    deleteBy(tx.objectStore('media'), 'owner', owner)
     const stories = tx.objectStore('stories')
     const chapters = tx.objectStore('chapters')
     const keys = stories.index('owner').getAllKeys(owner)
