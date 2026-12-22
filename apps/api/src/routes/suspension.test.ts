@@ -85,6 +85,9 @@ const EXEMPT: Record<string, string> = Object.fromEntries(
       "auth-security.ts POST /set-password",
       "auth-security.ts POST /send-verification",
       "auth-security.ts POST /verify-email",
+      // Carrying a signed-in browser session over to the desktop app.
+      "auth-handoff.ts POST /handoff",
+      "auth-handoff.ts POST /handoff/redeem",
     ].map((route) => [route, "sign-in and recovery; a suspension is not a lockout"]),
 
     // The account itself. Nothing here reaches another reader, and leaving is
