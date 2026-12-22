@@ -3,8 +3,8 @@
 # Windows runner. Signing is switched on by the secrets the workflow passes in;
 # with none set, the build still works and is simply unsigned.
 #
-# appId is a placeholder until I-54 settles the domain and app ID. Changing it
-# after people have installed makes the next update install as a second app.
+# appId is settled for now (I-54). Changing it after people have installed makes
+# the next update install as a second app.
 appId: com.scribe.desktop
 productName: Scribe
 copyright: Scribe
