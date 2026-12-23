@@ -68,6 +68,7 @@ import {
 } from '../lib/narration'
 import { prefersReducedMotion } from '../lib/motion'
 import { useOnline } from '../lib/network-status'
+import { startListenSession, type ListenSession } from '../lib/media-session'
 import { isSavedCopy, useSavedMedia } from '../lib/offline'
 import { SaveOfflineButton } from '../components/offline/SaveOfflineButton'
 import '../components/offline/offline.css'
@@ -1036,6 +1037,65 @@ export function ReaderPage() {
     narrator?.stop()
     setListening(false)
   }, [narrator])
+
+  /**
+   * Lock-screen and media-key controls while listening: the browser's speech
+   * has none of its own, so a silent track holds a media session
+   * (`lib/media-session.ts`). Handlers go through a ref, so they always act on
+   * the current narration rather than the one the session started with.
+   */
+  const sessionActions = useRef({ toggle: toggleNarration, close: closeListen })
+  useEffect(() => {
+    sessionActions.current = { toggle: toggleNarration, close: closeListen }
+  }, [toggleNarration, closeListen])
+  const listenSession = useRef<ListenSession | null>(null)
+  const sessionTitle = chapter.data
+    ? `Chapter ${chapter.data.number}: ${chapter.data.title}`
+    : (story.data?.title ?? 'Scribe')
+  const sessionAuthor = story.data ? storyAuthorName(story.data.author) : 'Scribe'
+  const sessionAlbum = story.data?.title ?? 'Scribe'
+  const sessionCover = story.data?.coverUrl ?? null
+  const hasListenSession = listening && narrator !== null
+  useEffect(() => {
+    if (!hasListenSession || !narrator) return
+    const started = startListenSession(
+      {
+        title: sessionTitle,
+        artist: sessionAuthor,
+        album: sessionAlbum,
+        artwork: sessionCover ? [sessionCover] : [],
+      },
+      {
+        // Not playing yet (or finished): the same as pressing play in the player.
+        play: () => {
+          if (narrator.getState().status !== 'playing') sessionActions.current.toggle()
+        },
+        pause: () => narrator.pause(),
+        previous: () => narrator.skip(-1),
+        next: () => narrator.skip(1),
+        stop: () => sessionActions.current.close(),
+      },
+    )
+    listenSession.current = started
+    return () => {
+      started?.end()
+      listenSession.current = null
+    }
+    // A new chapter or story is a new track, updated below without a restart.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasListenSession, narrator])
+  useEffect(() => {
+    listenSession.current?.setDetails({
+      title: sessionTitle,
+      artist: sessionAuthor,
+      album: sessionAlbum,
+      artwork: sessionCover ? [sessionCover] : [],
+    })
+  }, [sessionTitle, sessionAuthor, sessionAlbum, sessionCover])
+  useEffect(() => {
+    if (narrationStatus === 'playing') listenSession.current?.setPlayback('playing')
+    else if (narrationStatus === 'paused') listenSession.current?.setPlayback('paused')
+  }, [narrationStatus, hasListenSession])
 
   /** Scrolls the block being read into the upper part of the window. */
   const followNarration = useCallback((block: HTMLElement) => {
