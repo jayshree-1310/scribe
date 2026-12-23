@@ -1,4 +1,13 @@
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  nativeTheme,
+  screen,
+  shell,
+  Menu,
+} from "electron";
+import fs from "node:fs";
 import path from "node:path";
 import {
   PROTOCOL,
@@ -8,6 +17,8 @@ import {
   resolveWebUrl,
 } from "./links";
 import { SignInCoordinator } from "./signin";
+import { buildMenu } from "./menu";
+import { MIN_SIZE, restoreBounds } from "./window-state";
 import { UPDATE_CHECK_INTERVAL_MS, shouldCheckForUpdates } from "./updates";
 
 const webUrl = resolveWebUrl(process.env.SCRIBE_WEB_URL);
@@ -20,13 +31,43 @@ function openInBrowser(target: string): void {
   if (safe) void shell.openExternal(safe);
 }
 
+const stateFile = () => path.join(app.getPath("userData"), "window-state.json");
+
+function readWindowState(): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(stateFile(), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function saveWindowState(win: BrowserWindow): void {
+  try {
+    const b = win.getNormalBounds();
+    fs.writeFileSync(
+      stateFile(),
+      JSON.stringify({ ...b, maximized: win.isMaximized() }),
+    );
+  } catch {
+    // Not remembering where the window was is not worth an error.
+  }
+}
+
 function createWindow(): void {
+  const restored = restoreBounds(
+    readWindowState(),
+    screen.getAllDisplays().map((d) => d.workArea),
+  );
   const win = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 420,
-    minHeight: 600,
+    ...restored.size,
+    ...restored.position,
+    minWidth: MIN_SIZE.width,
+    minHeight: MIN_SIZE.height,
     title: "Scribe",
+    // Matches the page's own background so there is no white flash while it loads.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0b1610" : "#ebf4ee",
+    // Windows and Linux: the menu bar stays out of sight until Alt is pressed.
+    autoHideMenuBar: true,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -36,7 +77,11 @@ function createWindow(): void {
     },
   });
   mainWindow = win;
-  win.once("ready-to-show", () => win.show());
+  win.once("ready-to-show", () => {
+    if (restored.maximized) win.maximize();
+    win.show();
+  });
+  win.on("close", () => saveWindowState(win));
   win.on("closed", () => {
     mainWindow = null;
   });
@@ -150,6 +195,7 @@ if (!app.requestSingleInstanceLock()) {
       app.setAsDefaultProtocolClient(PROTOCOL);
     }
     registerIpc();
+    Menu.setApplicationMenu(buildMenu(() => mainWindow, webUrl));
     createWindow();
     startUpdates();
     const link = findScribeLink(process.argv);
