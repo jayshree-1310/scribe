@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { DownloadPage } from "./DownloadPage";
@@ -40,11 +40,22 @@ describe("detectDesktopPlatform", () => {
 
 describe("DownloadPage", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     delete (window as { scribeDesktop?: unknown }).scribeDesktop;
   });
 
-  function show() {
+  function show(release: "found" | "none" = "found") {
     fakeApi();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        release === "found"
+          ? new Response(JSON.stringify({ tag_name: "desktop-v0.1.0" }), {
+              status: 200,
+            })
+          : new Response("{}", { status: 404 }),
+      ),
+    );
     const auth = {
       session: null,
       initialising: false,
@@ -69,7 +80,7 @@ describe("DownloadPage", () => {
     const mac = await screen.findByRole("link", { name: /download for mac/i });
     const win = screen.getByRole("link", { name: /download for windows/i });
     expect(mac.getAttribute("href")).toBe(desktopDownloadUrl("mac"));
-    const linux = screen.getByRole("link", { name: /\.deb/i });
+    const linux = screen.getAllByRole("link", { name: /\.deb/i })[0]!;
     expect(linux.getAttribute("href")).toMatch(/Scribe-linux-amd64\.deb$/);
     expect(
       screen.getByRole("link", { name: /appimage/i }).getAttribute("href"),
@@ -78,6 +89,17 @@ describe("DownloadPage", () => {
     expect(desktopDownloadUrl("mac")).toMatch(
       /\/latest\/download\/Scribe-mac-universal\.dmg$/,
     );
+  });
+
+  it("says so, and links nowhere, until a release exists", async () => {
+    show("none");
+    expect(
+      await screen.findByText(/first desktop release is not out yet/i),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /download/i })).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: /not released yet/i }).length,
+    ).toBe(3);
   });
 
   it("does not show itself inside the desktop app", () => {

@@ -7,10 +7,12 @@
  * else if the installers move (for example to a bucket).
  */
 
+import { useEffect, useState } from "react";
+
 export type DesktopPlatform = "mac" | "windows" | "linux";
 
 const DEFAULT_BASE =
-  "https://github.com/jsargusoft/scribe/releases/latest/download";
+  "https://github.com/jayshree-1310/scribe/releases/latest/download";
 
 export const DESKTOP_DOWNLOAD_BASE = (
   (import.meta.env.VITE_DESKTOP_DOWNLOAD_BASE as string | undefined) ||
@@ -48,4 +50,61 @@ export function detectDesktopPlatform(
     return maxTouchPoints > 1 ? null : "mac";
   }
   return null;
+}
+
+/**
+ * What the download page knows about the newest release. "unavailable" means
+ * there is none yet (GitHub answers 404), so the page says so instead of
+ * handing out links that lead to an error page.
+ */
+export type ReleaseStatus =
+  | { state: "checking" }
+  | { state: "available"; version: string | null }
+  | { state: "unavailable" };
+
+/** The GitHub API address for the newest release of the repository the links point at. */
+export function releaseApiUrl(base: string): string | null {
+  const m =
+    /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/latest\/download$/.exec(
+      base,
+    );
+  return m
+    ? `https://api.github.com/repos/${m[1]}/${m[2]}/releases/latest`
+    : null;
+}
+
+export function useDesktopRelease(): ReleaseStatus {
+  const apiUrl = releaseApiUrl(DESKTOP_DOWNLOAD_BASE);
+  const [status, setStatus] = useState<ReleaseStatus>(
+    // Installers hosted somewhere else are taken as being there.
+    apiUrl ? { state: "checking" } : { state: "available", version: null },
+  );
+
+  useEffect(() => {
+    if (!apiUrl) return;
+    const controller = new AbortController();
+    fetch(apiUrl, {
+      signal: controller.signal,
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then(async (res) => {
+        if (res.status === 404) return setStatus({ state: "unavailable" });
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { tag_name?: string };
+        const tag = body.tag_name ?? "";
+        setStatus({
+          state: "available",
+          version: tag.replace(/^desktop-v/, "") || null,
+        });
+      })
+      // Rate-limited or offline: show the links rather than hide them.
+      .catch((err: unknown) => {
+        if ((err as { name?: string }).name !== "AbortError") {
+          setStatus({ state: "available", version: null });
+        }
+      });
+    return () => controller.abort();
+  }, [apiUrl]);
+
+  return status;
 }

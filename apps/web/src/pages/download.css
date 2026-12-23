@@ -1,0 +1,123 @@
+/* The Download page: one clear button for the visitor's own computer, then
+   every system side by side. Built on the site's tokens. */
+
+.download__hero {
+  padding-block: var(--space-12) var(--space-8);
+  text-align: center;
+}
+
+.download__hero .hero__title {
+  max-width: 16ch;
+  margin-inline: auto;
+}
+
+.download__hero .hero__lede {
+  max-width: 38rem;
+  margin-inline: auto;
+}
+
+.download__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+.download__meta {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.download__soon {
+  max-width: 34rem;
+  margin: var(--space-6) auto 0;
+  text-align: left;
+}
+
+.download__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-5);
+}
+
+.download__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+}
+
+.download__card.is-mine {
+  border-color: var(--brand);
+}
+
+.download__card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.download__card-head .writers__icon {
+  margin-bottom: 0;
+}
+
+.download__mine {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.download__req {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.download__steps {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+  list-style: decimal;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.download__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+
+.download__actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.download__perks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.download__perks h3 {
+  font-size: var(--text-base);
+}
+
+.download__perks p {
+  margin-top: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.download__heading {
+  margin-bottom: var(--space-5);
+  font-size: var(--text-xl);
+}

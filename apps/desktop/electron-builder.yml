@@ -68,6 +68,6 @@ deb:
 # a private one needs another host (docs/DESKTOP-APP.md, open questions).
 publish:
   provider: github
-  owner: jsargusoft
+  owner: jayshree-1310
   repo: scribe
   releaseType: release
