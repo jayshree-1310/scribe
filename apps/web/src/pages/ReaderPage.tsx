@@ -47,6 +47,7 @@ import {
   indexText,
   paintHighlights,
   rangeContainsPoint,
+  rangeForOffsets,
   rangeForQuote,
 } from '../lib/highlight-ranges'
 import * as highlightsApi from '../data/highlights-api'
@@ -59,7 +60,12 @@ import { paragraphBlocks } from '../lib/chapter-paragraphs'
 import { QuoteCardDialog } from '../components/reader/QuoteCardDialog'
 import { ListenBar } from '../components/reader/ListenBar'
 import { useNarration } from '../hooks/useNarration'
-import { LISTEN_RATES, firstVisibleBlock, narrationBlocks } from '../lib/narration'
+import {
+  LISTEN_RATES,
+  firstVisibleBlock,
+  narrationBlocks,
+  type SpokenWord,
+} from '../lib/narration'
 import { prefersReducedMotion } from '../lib/motion'
 import { useOnline } from '../lib/network-status'
 import { isSavedCopy, useSavedMedia } from '../lib/offline'
@@ -85,6 +91,16 @@ const CITED_HIGHLIGHT_MS = 4000
 
 /** The pause between the end of one chapter's narration and the next one's. */
 const LISTEN_NEXT_CHAPTER_MS = 1200
+
+/** The `::highlight()` name for the word being read aloud (`listen.css`). */
+const SPOKEN_WORD = 'scribe-spoken-word'
+
+/** Marks the word being read aloud on the page, or clears the mark. */
+function paintSpokenWord(blocks: readonly HTMLElement[], word: SpokenWord | null): void {
+  const block = word ? blocks[word.block] : undefined
+  const range = word && block ? rangeForOffsets(indexText(block), word.start, word.end) : null
+  paintHighlights(SPOKEN_WORD, range ? [range] : [])
+}
 
 /**
  * The part of the window the reader can actually see prose in: below the top
@@ -999,6 +1015,7 @@ export function ReaderPage() {
       const blocks = narrationBlocks(articleRef.current)
       blocksRef.current = blocks
       narrator.load(blocks.map((block) => block.textContent ?? ''))
+      narrator.setWordListener((word) => paintSpokenWord(blocks, word))
       if (blocks.length === 0) return
 
       const { top, bottom } = readingViewport()
@@ -1089,6 +1106,7 @@ export function ReaderPage() {
   useEffect(() => {
     return () => {
       narrator?.stop()
+      paintHighlights(SPOKEN_WORD, [])
       blocksRef.current = []
     }
   }, [chapterId, narrator])

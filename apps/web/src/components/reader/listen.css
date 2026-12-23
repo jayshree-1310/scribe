@@ -131,6 +131,16 @@
   border-radius: var(--radius-sm);
 }
 
+/*
+ * The word being read, where the voice reports words (many do not; then only
+ * the block above is marked). A custom highlight, so nothing is inserted into
+ * the prose and no line moves.
+ */
+::highlight(scribe-spoken-word) {
+  background-color: var(--read-highlight-strong, var(--read-brand-soft));
+  color: inherit;
+}
+
 /* Room below the chapter's last line, so the player never covers it. */
 .reader.is-listening .reader__main {
   padding-block-end: calc(var(--space-16) + 4.5rem);

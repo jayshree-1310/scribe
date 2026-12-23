@@ -114,7 +114,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
   marker in the margin and read in a side panel next to the text; everyone already in a thread is
   notified when somebody replies to it
 - **Listen mode** — the browser reads the chapter aloud and marks the paragraph
-  being read, with a choice of voice and speed
+  being read (and the word, for voices that report words), with a choice of voice
+  and speed
 - **Reading lists** — curated lists, public or private, with a note per story;
   put a list's stories in your own order (newest first by default); follow
   other readers' lists, search them by name, note or story title, browse them

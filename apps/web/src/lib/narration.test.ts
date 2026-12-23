@@ -5,7 +5,9 @@ import {
   Narrator,
   narrationBlocks,
   speechChunks,
+  normalizeWithMap,
   type NarrationState,
+  type SpokenWord,
 } from './narration'
 
 /** An utterance as the narrator uses one: text, settings, and two handlers. */
@@ -17,6 +19,8 @@ class FakeUtterance {
   onstart: (() => void) | null = null
   onend: (() => void) | null = null
   onerror: ((event: { error: string }) => void) | null = null
+  onboundary: ((event: { charIndex: number; charLength?: number; name?: string }) => void) | null =
+    null
   constructor(text: string) {
     this.text = text
   }
@@ -61,14 +65,16 @@ function fakeEngine({ starts = true } = {}) {
 function setup(texts: string[], engineOptions?: { starts?: boolean }) {
   const engine = fakeEngine(engineOptions)
   const states: NarrationState[] = []
+  const words: Array<SpokenWord | null> = []
   const narrator = new Narrator({
     engine,
     makeUtterance: (text) => new FakeUtterance(text) as unknown as SpeechSynthesisUtterance,
     lang: 'en',
     onChange: (state) => states.push(state),
+    onWord: (word) => words.push(word),
   })
   narrator.load(texts)
-  return { engine, narrator, states, last: () => states[states.length - 1] }
+  return { engine, narrator, states, words, last: () => states[states.length - 1] }
 }
 
 describe('speechChunks', () => {
@@ -243,5 +249,78 @@ describe('Narrator', () => {
     narrator.play(1)
     narrator.stop()
     expect(last()).toEqual({ status: 'idle', index: 0, total: 2 })
+  })
+})
+
+describe('normalizeWithMap', () => {
+  it('collapses whitespace and points each character at its place in the original', () => {
+    const { text, map } = normalizeWithMap('  Hello \n  world ')
+    expect(text).toBe('Hello world')
+    expect(map[0]).toBe(2)
+    // The "w" of "world".
+    expect(map[text.indexOf('w')]).toBe(11)
+  })
+})
+
+describe('word by word', () => {
+  const speak = (texts: string[]) => {
+    const rig = setup(texts)
+    rig.narrator.play(0)
+    const utterance = rig.engine.spoken[rig.engine.spoken.length - 1]!
+    const boundary = (charIndex: number, extra: { charLength?: number; name?: string } = {}) =>
+      utterance.onboundary?.({ charIndex, ...extra })
+    return { ...rig, boundary }
+  }
+  const last = (words: Array<SpokenWord | null>) => words[words.length - 1]
+
+  it('reports the word in the block as it is on the page', () => {
+    const { boundary, words } = speak(['  The   quick brown fox.'])
+    boundary(0, { name: 'word' })
+    expect(last(words)).toEqual({ block: 0, start: 2, end: 5 })
+    boundary(4, { name: 'word', charLength: 5 })
+    expect(last(words)).toEqual({ block: 0, start: 8, end: 13 })
+    // The full stop is not part of the word.
+    boundary(16, { name: 'word' })
+    expect(last(words)).toEqual({ block: 0, start: 20, end: 23 })
+  })
+
+  it('works out where a word ends when the voice does not say', () => {
+    const { boundary, words } = speak(['Hello, world'])
+    boundary(0)
+    expect(last(words)).toEqual({ block: 0, start: 0, end: 5 })
+  })
+
+  it('ignores sentence boundaries, events out of order, and ones inside a word', () => {
+    const { boundary, words } = speak(['One two three'])
+    boundary(0, { name: 'sentence' })
+    expect(words.filter((word) => word !== null)).toEqual([])
+    boundary(4, { name: 'word' })
+    const count = words.length
+    boundary(4, { name: 'word' })
+    boundary(2, { name: 'word' })
+    boundary(6, { name: 'word' }) // inside "two"
+    boundary(99, { name: 'word' })
+    expect(words).toHaveLength(count)
+  })
+
+  it('finds a word in a later chunk of the block', () => {
+    const text = Array.from({ length: 20 }, (_, n) => `Alpha beta gamma number${n}.`).join(' ')
+    const { engine, narrator, words } = setup([text])
+    narrator.play(0)
+    const first = engine.spoken[0]!
+    // Finish chunks until the second one is being spoken.
+    engine.finish()
+    const second = engine.spoken[1]!
+    second.onboundary?.({ charIndex: 6, name: 'word' })
+    const at = text.indexOf(second.text) + 6
+    expect(words[words.length - 1]).toEqual({ block: 0, start: at, end: at + 4 })
+    expect(first.text).not.toBe(second.text)
+  })
+
+  it('clears the word when speech is paused or stopped', () => {
+    const { boundary, narrator, words } = speak(['One two'])
+    boundary(0, { name: 'word' })
+    narrator.pause()
+    expect(words[words.length - 1]).toBeNull()
   })
 })

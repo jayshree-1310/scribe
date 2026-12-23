@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderChapter } from './chapter-markdown'
 import { locateInSource } from './chapter-selection'
-import { indexText, rangeForQuote } from './highlight-ranges'
+import { indexText, rangeForOffsets, rangeForQuote } from './highlight-ranges'
 
 /** Renders a chapter the way the reader does and indexes its text. */
 function rendered(source: string) {
@@ -42,5 +42,18 @@ describe('rangeForQuote', () => {
 
   it('returns null for text the page does not show', () => {
     expect(rangeForQuote(rendered('Nothing here.'), 'something else', 0, 13)).toBeNull()
+  })
+})
+
+describe('rangeForOffsets', () => {
+  it('finds a word by its place in a block, across emphasis markup', () => {
+    const { container } = render(<div>{renderChapter('The lamp went **cold** at midnight.', [], 268)}</div>)
+    const block = container.querySelector('p') as HTMLElement
+    const text = block.textContent ?? ''
+    const at = text.indexOf('cold')
+
+    expect(rangeForOffsets(indexText(block), at, at + 4)?.toString()).toBe('cold')
+    expect(rangeForOffsets(indexText(block), 0, 3)?.toString()).toBe('The')
+    expect(rangeForOffsets(indexText(block), 500, 504)).toBeNull()
   })
 })

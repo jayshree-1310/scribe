@@ -107,6 +107,40 @@ export function speechChunks(text: string, max = MAX_CHUNK_LENGTH): string[] {
   return chunks
 }
 
+/**
+ * A block's text as the narrator speaks it -- whitespace collapsed, trimmed --
+ * with where each of its characters sits in the original, so a position in
+ * what was spoken can be found in what is on the page.
+ */
+export function normalizeWithMap(text: string): { text: string; map: number[] } {
+  let out = ''
+  const map: number[] = []
+  let space = false
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at]!
+    if (/\s/.test(char)) {
+      space = out.length > 0
+      continue
+    }
+    if (space) {
+      out += ' '
+      // A collapsed gap points at the first character after it; it is never a word's start.
+      map.push(at)
+      space = false
+    }
+    out += char
+    map.push(at)
+  }
+  return { text: out, map }
+}
+
+/** A word being spoken, as offsets into its block's text on the page. */
+export interface SpokenWord {
+  block: number
+  start: number
+  end: number
+}
+
 export type NarrationStatus = 'idle' | 'playing' | 'paused' | 'finished' | 'error'
 
 /**
@@ -155,6 +189,13 @@ export interface NarratorOptions {
   /** The language to ask for when no voice is chosen. */
   lang?: string
   onChange: (state: NarrationState) => void
+  /**
+   * The word being spoken, or null when none is known (between chunks,
+   * paused, stopped, or a voice that sends no usable word boundaries).
+   * Voices vary: many send no `boundary` events, and some send wrong ones, so
+   * a word is reported only when the event checks out (`trustedWord`).
+   */
+  onWord?: (word: SpokenWord | null) => void
 }
 
 export const IDLE_NARRATION: NarrationState = { status: 'idle', index: 0, total: 0 }
@@ -169,6 +210,8 @@ export const IDLE_NARRATION: NarrationState = { status: 'idle', index: 0, total:
  */
 export class Narrator {
   private blocks: string[][] = []
+  /** Per block: the spoken text, the page offset of each of its characters, and where each chunk starts in it. */
+  private layout: Array<{ text: string; map: number[]; starts: number[] }> = []
   private index = 0
   private chunk = 0
   private status: NarrationStatus = 'idle'
@@ -183,15 +226,27 @@ export class Narrator {
    */
   private current: SpeechSynthesisUtterance | null = null
   private readonly options: NarratorOptions
+  private wordListener: ((word: SpokenWord | null) => void) | undefined
 
   constructor(options: NarratorOptions) {
     this.options = options
+    this.wordListener = options.onWord
   }
 
   /** Replaces what is to be read, and stops reading whatever was. */
   load(texts: readonly string[]): void {
     this.interrupt()
     this.blocks = texts.map((text) => speechChunks(text))
+    this.layout = texts.map((text, index) => {
+      const { text: spoken, map } = normalizeWithMap(text)
+      let from = 0
+      const starts = (this.blocks[index] ?? []).map((chunk) => {
+        const at = spoken.indexOf(chunk, from)
+        if (at >= 0) from = at + chunk.length
+        return at
+      })
+      return { text: spoken, map, starts }
+    })
     this.index = 0
     this.chunk = 0
     this.status = 'idle'
@@ -265,6 +320,11 @@ export class Narrator {
     this.restartChunk()
   }
 
+  /** Where to report the word being spoken; replaces `options.onWord`. */
+  setWordListener(listener: ((word: SpokenWord | null) => void) | undefined): void {
+    this.wordListener = listener
+  }
+
   getState(): NarrationState {
     const state: NarrationState = {
       status: this.status,
@@ -308,6 +368,20 @@ export class Narrator {
       this.current = null
       this.advance()
     }
+    let lastBoundary = -1
+    const chunkIndex = this.chunk
+    const blockIndex = this.index
+    utterance.onboundary = (event) => {
+      if (generation !== this.generation || !this.wordListener) return
+      const { charIndex, charLength, name } = event as SpeechSynthesisEvent
+      // Sentence boundaries, and events from voices that count wrongly, say nothing about words.
+      if (name !== undefined && name !== 'word') return
+      if (typeof charIndex !== 'number' || charIndex <= lastBoundary) return
+      lastBoundary = charIndex
+      const word = this.trustedWord(blockIndex, chunkIndex, charIndex, charLength)
+      // An event that cannot be right leaves the last good mark alone rather than flickering.
+      if (word) this.wordListener(word)
+    }
     utterance.onerror = (event) => {
       if (generation !== this.generation) return
       const error = (event as SpeechSynthesisErrorEvent).error
@@ -331,6 +405,38 @@ export class Narrator {
 
     this.current = utterance
     this.options.engine.speak(utterance)
+  }
+
+  /**
+   * The word an event points at, or null when it cannot be right: outside the
+   * chunk, or not at the start of a word (a voice counting in other units).
+   */
+  private trustedWord(
+    block: number,
+    chunk: number,
+    charIndex: number,
+    charLength: number | undefined,
+  ): SpokenWord | null {
+    const layout = this.layout[block]
+    const text = this.blocks[block]?.[chunk]
+    const chunkStart = layout?.starts[chunk]
+    if (!layout || text === undefined || chunkStart === undefined || chunkStart < 0) return null
+    if (charIndex < 0 || charIndex >= text.length) return null
+    if (charIndex > 0 && /[\p{L}\p{N}]/u.test(text[charIndex - 1]!)) return null
+    if (/\s/.test(text[charIndex]!)) return null
+
+    const length =
+      charLength && charLength > 0
+        ? charLength
+        : (/^[^\s]+/.exec(text.slice(charIndex))?.[0].length ?? 1)
+    const first = layout.map[chunkStart + charIndex]
+    const last = layout.map[chunkStart + Math.min(text.length, charIndex + length) - 1]
+    if (first === undefined || last === undefined) return null
+    // Trailing punctuation is not part of the word being marked.
+    const spoken = text.slice(charIndex, charIndex + length)
+    const trimmed = spoken.replace(/[^\p{L}\p{N}]+$/u, '')
+    const end = trimmed.length > 0 ? layout.map[chunkStart + charIndex + trimmed.length - 1]! : last
+    return { block, start: first, end: end + 1 }
   }
 
   /** Gives up: silences the engine and reports why. */
@@ -365,12 +471,14 @@ export class Narrator {
     }
 
     this.status = 'finished'
+    this.wordListener?.(null)
     this.emit()
   }
 
   /** Silences whatever is being spoken, without reporting a change. */
   private interrupt(): void {
     this.generation += 1
+    this.wordListener?.(null)
     this.clearWatchdog()
     if (this.current !== null) {
       this.current = null

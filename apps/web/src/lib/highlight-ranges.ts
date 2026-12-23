@@ -83,6 +83,17 @@ function pointAt(
   return null
 }
 
+/** The rendered range over characters `start` to `end` of the index's text, or null. */
+export function rangeForOffsets(index: TextIndex, start: number, end: number): Range | null {
+  const from = pointAt(index, start, 'start')
+  const to = pointAt(index, end, 'end')
+  if (!from || !to) return null
+  const range = document.createRange()
+  range.setStart(from.node, from.offset)
+  range.setEnd(to.node, to.offset)
+  return range
+}
+
 /**
  * The rendered range showing `quote`, or null when the page does not show it.
  *
