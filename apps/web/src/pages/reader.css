@@ -178,6 +178,123 @@
 
 /* Article ---------------------------------------------------------------- */
 
+/*
+ * Scroll mode never sees the stage or the page window: they add no box.
+ * Pages mode (`.is-paged`, `usePagedLayout`) turns them into a fixed window
+ * the article is laid out in columns inside, one column to a page. The
+ * window is moved with `scrollLeft`, so focus and `scrollIntoView` turn the
+ * page by themselves.
+ */
+.reader__stage,
+.reader__pages {
+  display: contents;
+}
+
+.reader__page-foot {
+  display: none;
+}
+
+.reader.is-paged {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.reader__main.is-paged {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-block: var(--space-6) var(--space-2);
+}
+
+.reader.is-paged .reader__stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}
+
+.reader.is-paged .reader__pages {
+  display: block;
+  overflow: hidden;
+  flex: none;
+  view-transition-name: reader-page;
+  touch-action: pan-y pinch-zoom;
+  /* The article is a wide strip of columns; this keeps focus from scrolling the window. */
+  overscroll-behavior: contain;
+}
+
+.reader.is-paged .reader__article {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: var(--page-h);
+  margin: 0;
+  column-width: var(--col-w);
+  column-gap: var(--page-gap);
+  column-fill: auto;
+  /* The spine of a spread. */
+  column-rule: 1px solid var(--read-rule);
+}
+
+/* A flex gap no longer spaces the children; margins do, and a column break
+   can fall between them. */
+.reader.is-paged .reader__article > * + * {
+  margin-top: var(--space-3);
+}
+
+.reader.is-paged .reader__prose {
+  margin-top: var(--space-6);
+}
+
+.reader.is-paged .reader__prose :is(h1, h2, h3, h4, h5, h6) {
+  break-after: avoid;
+}
+
+.reader.is-paged .reader__prose :is(figure, img, video, pre, blockquote, table) {
+  break-inside: avoid;
+}
+
+.reader.is-paged .reader__prose :is(img, video, svg, iframe) {
+  max-width: 100%;
+  max-height: calc(var(--page-h) - var(--space-8));
+  object-fit: contain;
+}
+
+.reader.is-paged .reader__prose p {
+  orphans: 2;
+  widows: 2;
+}
+
+.reader.is-paged .reader__page-foot {
+  display: flex;
+  justify-content: center;
+  flex: none;
+  padding-block: var(--space-2) var(--space-1);
+  color: var(--read-ink-soft);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Listen mode's bar sits at the bottom of the window. */
+.reader.is-paged.is-listening .reader__main.is-paged {
+  padding-block-end: var(--space-20, 5rem);
+}
+
+/* Markers in Pages mode are drawn at window coordinates for the current page. */
+.reader__margin-note.is-paged,
+.reader__paragraph-comment.is-paged {
+  position: fixed;
+  inset: auto;
+  translate: none;
+  z-index: 2;
+}
+
+
 .reader__main {
   padding: var(--space-10) var(--space-5) var(--space-16);
   transition:

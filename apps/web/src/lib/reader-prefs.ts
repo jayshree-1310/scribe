@@ -47,7 +47,21 @@ export type FontSize = (typeof FONT_SIZES)[number]
 export const READING_WIDTHS = ['narrow', 'medium', 'wide'] as const
 export type ReadingWidth = (typeof READING_WIDTHS)[number]
 
+/**
+ * How a chapter is laid out: one long page that scrolls, or book pages that
+ * turn (`hooks/usePagedLayout.ts`). Stored values are merged over the
+ * defaults, so a browser that predates this setting gets `scroll`.
+ */
+export const READING_LAYOUTS = ['scroll', 'pages'] as const
+export type ReadingLayout = (typeof READING_LAYOUTS)[number]
+
+export const READING_LAYOUT_LABELS: Record<ReadingLayout, string> = {
+  scroll: 'Scroll',
+  pages: 'Pages',
+}
+
 export interface ReaderPreferences {
+  layout: ReadingLayout
   theme: ReadingTheme
   fontSize: FontSize
   width: ReadingWidth
@@ -93,6 +107,7 @@ export function migrateStoredPreferences(
 }
 
 export const DEFAULT_READER_PREFERENCES: ReaderPreferences = {
+  layout: 'scroll',
   theme: 'auto',
   fontSize: 'md',
   width: 'medium',

@@ -129,7 +129,7 @@ export const TOUR_STEPS: TourStep[] = [
     placement: 'top',
     title: 'Chapter Navigation',
     description:
-      'Move between chapters easily and keep track of where you are in the story. The ← and → keys work too.',
+      'Move between chapters easily and keep track of where you are in the story. The ← and → keys work too: in Pages mode they turn the page.',
   },
   {
     id: 'library',

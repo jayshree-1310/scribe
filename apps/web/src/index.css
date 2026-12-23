@@ -417,12 +417,15 @@ hr {
   perspective: 1800px;
 }
 
-:root[data-page-turn]::view-transition-group(root) {
+:root[data-page-turn]::view-transition-group(root),
+:root[data-page-turn]::view-transition-group(reader-page) {
   animation-duration: var(--dur-page-turn, 640ms);
 }
 
 :root[data-page-turn]::view-transition-old(root),
-:root[data-page-turn]::view-transition-new(root) {
+:root[data-page-turn]::view-transition-old(reader-page),
+:root[data-page-turn]::view-transition-new(root),
+:root[data-page-turn]::view-transition-new(reader-page) {
   animation-duration: var(--dur-page-turn, 640ms);
   animation-timing-function: cubic-bezier(0.55, 0.05, 0.3, 1);
   mix-blend-mode: normal;
@@ -430,22 +433,26 @@ hr {
   backface-visibility: hidden;
 }
 
-:root[data-page-turn='forward']::view-transition-old(root) {
+:root[data-page-turn='forward']::view-transition-old(root),
+:root[data-page-turn='forward']::view-transition-old(reader-page) {
   z-index: 2;
   animation-name: page-turn-away;
 }
 
-:root[data-page-turn='forward']::view-transition-new(root) {
+:root[data-page-turn='forward']::view-transition-new(root),
+:root[data-page-turn='forward']::view-transition-new(reader-page) {
   z-index: 1;
   animation-name: page-turn-under;
 }
 
-:root[data-page-turn='back']::view-transition-old(root) {
+:root[data-page-turn='back']::view-transition-old(root),
+:root[data-page-turn='back']::view-transition-old(reader-page) {
   z-index: 1;
   animation-name: page-turn-under-out;
 }
 
-:root[data-page-turn='back']::view-transition-new(root) {
+:root[data-page-turn='back']::view-transition-new(root),
+:root[data-page-turn='back']::view-transition-new(reader-page) {
   z-index: 2;
   animation-name: page-turn-in;
 }
@@ -474,17 +481,21 @@ hr {
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-page-turn]::view-transition-old(root),
-  :root[data-page-turn]::view-transition-new(root) {
+  :root[data-page-turn]::view-transition-new(root),
+  :root[data-page-turn]::view-transition-old(reader-page),
+  :root[data-page-turn]::view-transition-new(reader-page) {
     animation-name: none;
     animation-duration: var(--dur-theme);
     transform: none;
   }
 
-  :root[data-page-turn]::view-transition-old(root) {
+  :root[data-page-turn]::view-transition-old(root),
+  :root[data-page-turn]::view-transition-old(reader-page) {
     animation: page-turn-fade-out var(--dur-theme) var(--ease) both;
   }
 
-  :root[data-page-turn]::view-transition-new(root) {
+  :root[data-page-turn]::view-transition-new(root),
+  :root[data-page-turn]::view-transition-new(reader-page) {
     animation: page-turn-fade-in var(--dur-theme) var(--ease) both;
   }
 }

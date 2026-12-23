@@ -50,6 +50,8 @@ import {
   FONT_SIZE_LABELS,
   READING_THEMES,
   READING_THEME_LABELS,
+  READING_LAYOUTS,
+  READING_LAYOUT_LABELS,
   READING_WIDTHS,
   READING_WIDTH_LABELS,
   useReaderPrefs,
@@ -1240,6 +1242,17 @@ export function SettingsPage() {
             <>
               <Panel title="Type" description="Applies the next time you open a chapter.">
                 <div className="settings__stack">
+                  <Row label="Layout">
+                    <SegmentedControl
+                      label="Reading layout"
+                      value={preferences.layout}
+                      onChange={(layout) => update({ layout })}
+                      items={READING_LAYOUTS.map((layout) => ({
+                        value: layout,
+                        label: READING_LAYOUT_LABELS[layout],
+                      }))}
+                    />
+                  </Row>
                   <Row label="Font size">
                     <SegmentedControl
                       label="Font size"

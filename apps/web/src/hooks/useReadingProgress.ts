@@ -46,6 +46,13 @@ interface ReadingProgressInput {
    * being applied. Saving carries on as usual from wherever the reader is.
    */
   skipRestore?: boolean
+  /**
+   * In Pages mode the chapter does not scroll, so a place is restored by
+   * turning to the page that holds it. Called with the saved place as a
+   * fraction of the chapter's text; it must keep that place on screen as the
+   * pages are laid out again (`usePagedLayout` does).
+   */
+  restorePaged?: ((fraction: number) => void) | null
 }
 
 /** The saved position, tagged with the story it was loaded for. */
@@ -75,6 +82,7 @@ export function useReadingProgress({
   chapter,
   scrollFraction,
   skipRestore = false,
+  restorePaged = null,
 }: ReadingProgressInput): void {
   const [saved, setSaved] = useState<SavedFor | null>(null)
 
@@ -205,7 +213,9 @@ export function useReadingProgress({
      * render it is still the previous chapter's height, or none at all.
      */
     const frame = requestAnimationFrame(() => {
-      if (target > 0) {
+      if (restorePaged) {
+        if (target > 0) restorePaged(target)
+      } else if (target > 0) {
         apply()
 
         /**
@@ -243,7 +253,7 @@ export function useReadingProgress({
       cancelAnimationFrame(frame)
       stopWatching()
     }
-  }, [chapter, saved, storyId, restoredChapterId, skipRestore])
+  }, [chapter, saved, storyId, restoredChapterId, skipRestore, restorePaged])
 
   /**
    * The scroll fraction as a character offset. Derived rather than stored so

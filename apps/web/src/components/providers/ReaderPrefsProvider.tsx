@@ -4,6 +4,7 @@ import {
   DEFAULT_READER_PREFERENCES,
   READER_PREFS_VERSION,
   READER_STORAGE_KEY,
+  READING_LAYOUTS,
   ReaderPrefsContext,
   migrateStoredPreferences,
   type ReaderPreferences,
@@ -24,6 +25,8 @@ function readStored(): { preferences: ReaderPreferences; migrated: boolean } {
 
     const stored = JSON.parse(raw) as StoredReaderPreferences
     const merged = { ...DEFAULT_READER_PREFERENCES, ...stored }
+    // A stored layout this build does not know is the default, not a blank page.
+    if (!READING_LAYOUTS.includes(merged.layout)) merged.layout = DEFAULT_READER_PREFERENCES.layout
     const migrated = migrateStoredPreferences(merged)
 
     return { preferences: migrated, migrated: migrated !== merged }

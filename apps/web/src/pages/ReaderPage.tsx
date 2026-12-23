@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -9,6 +10,8 @@ import {
 } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAsync } from '../hooks/useAsync'
+import { usePagedLayout } from '../hooks/usePagedLayout'
+import { swipeDirection, tapZone } from '../lib/pages'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useReadingProgress } from '../hooks/useReadingProgress'
 import { cn } from '../lib/cn'
@@ -16,6 +19,8 @@ import { useToast } from '../lib/toast'
 import {
   FONT_SIZES,
   FONT_SIZE_LABELS,
+  READING_LAYOUTS,
+  READING_LAYOUT_LABELS,
   READING_THEMES,
   READING_THEME_LABELS,
   READING_WIDTHS,
@@ -37,6 +42,7 @@ import {
   type ParagraphCommentSummary,
 } from '../types/engagement'
 import { LikeButton } from '../components/engagement/LikeButton'
+import { ReaderPanel } from '../components/reader/ReaderPanel'
 import { SignInPrompt } from '../components/engagement/SignInPrompt'
 import { ReportMenu } from '../components/moderation/ReportMenu'
 import { RecapCard } from '../components/ai/RecapCard'
@@ -118,6 +124,25 @@ function readingViewport(): { top: number; bottom: number } {
   }
 }
 
+/**
+ * Where a rect on screen sits among the columns of the page being shown, for
+ * placing a margin marker beside it: whether it is on this page at all, and
+ * the left and right edges of its column (a spread has two).
+ */
+function pageColumn(
+  viewer: HTMLElement,
+  rect: DOMRect,
+): { visible: boolean; left: number; right: number } {
+  const box = viewer.getBoundingClientRect()
+  const column = Number.parseFloat(viewer.style.getPropertyValue('--col-w')) || box.width
+  const gap = Number.parseFloat(viewer.style.getPropertyValue('--page-gap')) || 0
+  const x = rect.left - box.left
+  const visible = x >= -2 && x < box.width && rect.top >= box.top - 2 && rect.top < box.bottom
+  const second = box.width > column + 1 && x >= column + gap / 2
+  const left = box.left + (second ? column + gap : 0)
+  return { visible, left, right: left + column }
+}
+
 function inReadingViewport(element: HTMLElement): boolean {
   const { top, bottom } = readingViewport()
   const rect = element.getBoundingClientRect()
@@ -145,12 +170,15 @@ type ReaderPanelState =
 interface ParagraphMark {
   start: number
   end: number
-  /** Relative to the prose wrapper. */
+  /** Relative to the prose wrapper; to the window in Pages mode. */
   top: number
   bottom: number
   /** The height of the paragraph's first line, to centre the marker on. */
   line: number
   text: string
+  /** Pages mode: where on the window, and whether it is on the page shown. */
+  left: number
+  visible: boolean
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -272,6 +300,8 @@ export function ReaderPage() {
    * this one is read from its start. Router state, like a citation.
    */
   const listenNext = (location.state as { listen?: unknown } | null)?.listen === true
+  /** Back from the first page of a chapter: this one opens on its last page. */
+  const arrivedAtEnd = (location.state as { lastPage?: unknown } | null)?.lastPage === true
 
   /**
    * A paragraph comment a link points at (`?comment=`), from a notification
@@ -283,6 +313,63 @@ export function ReaderPage() {
   const linkedComment = linkedParam !== null && UUID.test(linkedParam) ? linkedParam : null
 
   /**
+   * The prose element, so a selection can be checked for being *inside* it.
+   * A highlight that began in the chapter and ended in the comment box is not
+   * a passage, and neither is one made in the footer.
+   */
+  const proseRef = useRef<HTMLDivElement | null>(null)
+
+  /**
+   * Pages mode (`hooks/usePagedLayout.ts`): the chapter laid out as book pages
+   * that turn, in place of one long scroll. Off in Scroll mode, where it does
+   * nothing and the page is exactly as it was.
+   */
+  const paged = preferences.layout === 'pages'
+  const pager = usePagedLayout({
+    enabled: paged,
+    chapterKey: chapter.data?.id ?? null,
+    proseRef,
+    relayoutKey: `${preferences.fontSize}:${preferences.width}`,
+  })
+  /** Changes when the page turns or the pages are laid out again, so markers are re-placed. */
+  const pagedKey = paged ? `${pager.page}:${pager.pages}` : ''
+  const { page: currentPage, pageOf, stageRef: pagerStageRef, viewerRef: pagerViewerRef, label: pageLabelText } = pager
+
+  // Back from the first page of a chapter: open this one on its last page.
+  // Before paint, so a page turn between chapters draws it there.
+  const arrivedFor = useRef<string | null>(null)
+  const { goToEnd } = pager
+  const arrivedChapter = chapter.data?.id ?? null
+  useLayoutEffect(() => {
+    if (!paged || !arrivedAtEnd || arrivedChapter === null) return
+    if (arrivedFor.current === location.key) return
+    arrivedFor.current = location.key
+    goToEnd()
+  }, [paged, arrivedAtEnd, arrivedChapter, location.key, goToEnd])
+
+  // Changing layout mid-chapter keeps the place: the text fraction carries over.
+  const wasPaged = useRef(paged)
+  const lastPagedAnchor = useRef(0)
+  const { goToFraction: pagedGoToFraction } = pager
+  useEffect(() => {
+    if (paged) lastPagedAnchor.current = pager.anchor
+  }, [paged, pager.anchor])
+  useEffect(() => {
+    if (wasPaged.current === paged) return
+    wasPaged.current = paged
+    if (paged) {
+      pagedGoToFraction(progress)
+      return
+    }
+    const fraction = lastPagedAnchor.current
+    const frame = requestAnimationFrame(() => {
+      const scrollable = document.body.scrollHeight - window.innerHeight
+      window.scrollTo({ top: fraction * Math.max(0, scrollable) })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [paged, progress, pagedGoToFraction])
+
+  /**
    * Restores the reader's place when a chapter opens and saves it as they
    * scroll, off the same `progress` fraction the bar above is drawn from. A
    * citation is somewhere more specific to be, so it wins over the restore.
@@ -290,9 +377,15 @@ export function ReaderPage() {
   useReadingProgress({
     storyId,
     chapter: betaUnpublished ? null : (chapter.data ?? null),
-    scrollFraction: progress,
+    // In Pages mode the place is the text at the top of the page.
+    scrollFraction: paged ? pager.anchor : progress,
     skipRestore:
-      citedQuote !== null || jumpTo !== null || listenNext || linkedComment !== null,
+      citedQuote !== null ||
+      jumpTo !== null ||
+      listenNext ||
+      linkedComment !== null ||
+      arrivedAtEnd,
+    restorePaged: paged ? pager.goToFraction : null,
   })
 
   const [focusMode, setFocusMode] = useState(false)
@@ -380,7 +473,7 @@ export function ReaderPage() {
   const currentNumber = chapter.data?.number ?? chapterNumber
 
   const goToChapter = useCallback(
-    (next: number | null, state?: { listen: true }) => {
+    (next: number | null, state?: { listen?: true; lastPage?: true }) => {
       if (next === null) return
       const go = () => {
         navigate(`/read/${slug}/${next}`, state ? { state } : undefined)
@@ -428,12 +521,6 @@ export function ReaderPage() {
 
   /* Ask about a passage ------------------------------------------------ */
 
-  /**
-   * The prose element, so a selection can be checked for being *inside* it.
-   * A highlight that began in the chapter and ended in the comment box is not
-   * a passage, and neither is one made in the footer.
-   */
-  const proseRef = useRef<HTMLDivElement | null>(null)
 
   /**
    * Takes the reader to a cited passage and marks it for a moment.
@@ -446,6 +533,8 @@ export function ReaderPage() {
    * Nothing found means nothing happens: the reader is at the right chapter.
    */
   const citedChapterId = chapter.data?.id ?? null
+  /** In Pages mode, brings an element's page into view; null in Scroll mode. */
+  const revealPaged = paged ? pager.reveal : null
   useEffect(() => {
     const prose = proseRef.current
     if (citedQuote === null || citedChapterId === null || prose === null) return
@@ -459,6 +548,11 @@ export function ReaderPage() {
     const place = () => {
       const first = marked[0]
       if (!first) return
+      if (revealPaged) {
+        // Pages mode: turn to the page the passage is on.
+        revealPaged(first)
+        return
+      }
       first.scrollIntoView({ block: 'center' })
       placedAt = window.scrollY
     }
@@ -474,7 +568,7 @@ export function ReaderPage() {
           for (const block of marked) block.classList.remove('is-cited')
         }, CITED_HIGHLIGHT_MS)
 
-        if (typeof ResizeObserver !== 'undefined') {
+        if (!revealPaged && typeof ResizeObserver !== 'undefined') {
           observer = new ResizeObserver(() => {
             if (Math.abs(window.scrollY - placedAt) > 48) {
               observer?.disconnect()
@@ -495,7 +589,7 @@ export function ReaderPage() {
       clearTimeout(fade)
       for (const block of marked) block.classList.remove('is-cited')
     }
-  }, [citedQuote, citedChapterId, location.key])
+  }, [citedQuote, citedChapterId, location.key, revealPaged])
 
   const [selection, setSelection] = useState<ChapterSelection | null>(null)
   const [anchorPoint, setAnchorPoint] = useState({ top: 0, left: 0 })
@@ -506,8 +600,10 @@ export function ReaderPage() {
   /** Opens a panel in place of whichever was open, and drops the selection's offer. */
   const openPanel = useCallback((next: ReaderPanelState) => {
     setSelection(null)
+    // In Pages mode the comments are in this same panel, so another replaces them.
+    setShowComments((open) => (paged ? false : open))
     setPanel(next)
-  }, [])
+  }, [paged])
   /**
    * The highlight a quote card is being made from. Kept after the dialog
    * closes, so the card is still drawn while it animates out.
@@ -642,7 +738,7 @@ export function ReaderPage() {
   /** Each painted highlight's range, for hit-testing a tap and for jumping. */
   const rangesRef = useRef(new Map<string, Range>())
   const proseWrapRef = useRef<HTMLDivElement | null>(null)
-  const [marginNotes, setMarginNotes] = useState<Array<{ id: string; top: number }>>([])
+  const [marginNotes, setMarginNotes] = useState<Array<{ id: string; top: number; left?: number }>>([])
 
   /**
    * Paints this chapter's highlights over the prose, and places a margin
@@ -681,18 +777,25 @@ export function ReaderPage() {
     const noted = chapterHighlights.filter(
       (highlight) => highlight.note !== null && ranges.has(highlight.id),
     )
+    const viewer = pager.viewerRef.current
     const place = () => {
       const origin = wrap.getBoundingClientRect().top
       setMarginNotes(
         noted.flatMap((highlight) => {
           const first = ranges.get(highlight.id)?.getClientRects()[0]
-          return first ? [{ id: highlight.id, top: first.top - origin }] : []
+          if (!first) return []
+          if (!paged || !viewer) return [{ id: highlight.id, top: first.top - origin }]
+          // Pages mode: beside its column, and only on the page being shown.
+          const column = pageColumn(viewer, first)
+          return column.visible
+            ? [{ id: highlight.id, top: first.top, left: column.right + 6 }]
+            : []
         }),
       )
     }
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
-    observer?.observe(wrap)
+    observer?.observe(paged ? (pager.stageRef.current ?? wrap) : wrap)
 
     return () => {
       observer?.disconnect()
@@ -700,7 +803,7 @@ export function ReaderPage() {
       paintHighlights('scribe-highlight', [])
       paintHighlights('scribe-highlight-note', [])
     }
-  }, [chapterHighlights, chapterData])
+  }, [chapterHighlights, chapterData, paged, pagedKey, pager.viewerRef, pager.stageRef])
 
   /** The highlight whose note is open is drawn stronger, so it is clear which. */
   const noteId = panel?.kind === 'note' ? panel.id : null
@@ -721,8 +824,12 @@ export function ReaderPage() {
       if (!range) return
 
       if (options.scroll) {
-        const rect = range.getBoundingClientRect()
-        window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight * 0.3 })
+        if (revealPaged) {
+          revealPaged(range, true)
+        } else {
+          const rect = range.getBoundingClientRect()
+          window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight * 0.3 })
+        }
       }
 
       if (!chapterData) return
@@ -733,7 +840,7 @@ export function ReaderPage() {
         autoFocus: options.autoFocus ?? false,
       })
     },
-    [chapterData, openPanel],
+    [chapterData, openPanel, revealPaged],
   )
 
   /**
@@ -917,33 +1024,54 @@ export function ReaderPage() {
     const blocks = paragraphBlocks(prose, chapterData.content)
     paragraphElementsRef.current = new Map(blocks.map((block) => [block.start, block.element]))
 
+    const viewer = pager.viewerRef.current
     const place = () => {
       const origin = wrap.getBoundingClientRect().top
       setParagraphMarks({
         chapterId: chapterData.id,
         items: blocks.map((block) => {
-          const rect = block.element.getBoundingClientRect()
           const line = Number.parseFloat(getComputedStyle(block.element).lineHeight)
-          return {
+          const base = {
             start: block.start,
             end: block.end,
-            top: rect.top - origin,
-            bottom: rect.bottom - origin,
             line: Number.isFinite(line) ? line : 0,
             text: block.element.textContent ?? '',
+          }
+          if (paged && viewer) {
+            // Pages mode: where its first line is on the window, if that is
+            // on the page shown. A paragraph split over two pages is marked
+            // where it starts.
+            const first = block.element.getClientRects()[0] ?? block.element.getBoundingClientRect()
+            const column = pageColumn(viewer, first)
+            const gutter = column.left - 40
+            return {
+              ...base,
+              top: first.top,
+              bottom: first.bottom,
+              left: gutter >= 4 ? gutter : column.right - 14,
+              visible: column.visible,
+            }
+          }
+          const rect = block.element.getBoundingClientRect()
+          return {
+            ...base,
+            top: rect.top - origin,
+            bottom: rect.bottom - origin,
+            left: 0,
+            visible: true,
           }
         }),
       })
     }
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
-    observer?.observe(wrap)
+    observer?.observe(paged ? (pager.stageRef.current ?? wrap) : wrap)
 
     return () => {
       observer?.disconnect()
       paragraphElementsRef.current = new Map()
     }
-  }, [chapterData, paragraphCommentsOn])
+  }, [chapterData, paragraphCommentsOn, paged, pagedKey, pager.viewerRef, pager.stageRef])
 
   const marks =
     paragraphCommentsOn && paragraphMarks?.chapterId === chapterData.id
@@ -961,10 +1089,12 @@ export function ReaderPage() {
     (event: React.MouseEvent) => {
       const wrap = proseWrapRef.current
       if (!wrap || !canHover || marks.length === 0) return
-      const rect = wrap.getBoundingClientRect()
+      const rect = (paged ? pager.viewerRef.current : null)?.getBoundingClientRect() ??
+        wrap.getBoundingClientRect()
       const inside =
         event.clientX >= rect.left - MARKER_REACH_PX && event.clientX <= rect.right + 24
-      const y = event.clientY - rect.top
+      // Pages mode measures its markers on the window, not from the prose.
+      const y = paged ? event.clientY : event.clientY - rect.top
       // Half a paragraph gap either side, so the marker does not flicker
       // off between two paragraphs.
       const over = inside
@@ -972,7 +1102,7 @@ export function ReaderPage() {
         : undefined
       setHoveredParagraph(over?.start ?? null)
     },
-    [canHover, marks],
+    [canHover, marks, paged, pager.viewerRef],
   )
 
   const openParagraph =
@@ -1016,13 +1146,16 @@ export function ReaderPage() {
       linkedFor.current = location.key
       openPanel({ kind: 'paragraph', chapterId: chapterData.id, start: focus })
       // After the text has slid over, which moves the paragraph.
-      settle = setTimeout(() => element.scrollIntoView({ block: 'center' }), 260)
+      settle = setTimeout(
+        () => (revealPaged ? revealPaged(element) : element.scrollIntoView({ block: 'center' })),
+        260,
+      )
     })
     return () => {
       cancelAnimationFrame(frame)
       clearTimeout(settle)
     }
-  }, [paragraphSummary, marksPlacedFor, chapterData, location.key, openPanel])
+  }, [paragraphSummary, marksPlacedFor, chapterData, location.key, openPanel, revealPaged])
 
   /**
    * The top bar's height, for the side panel to dock below it. Measured
@@ -1076,9 +1209,16 @@ export function ReaderPage() {
 
       const { top, bottom } = readingViewport()
       setAway(false)
-      narrator.play(from === 'visible' ? firstVisibleBlock(blocks, top, bottom) : from)
+      const visible = paged
+        ? // Pages mode: the first block that reaches the page being shown.
+          Math.max(
+            0,
+            blocks.findIndex((block) => (pageOf(block, 'end') ?? 0) >= currentPage),
+          )
+        : firstVisibleBlock(blocks, top, bottom)
+      narrator.play(from === 'visible' ? visible : from)
     },
-    [narrator],
+    [narrator, paged, pageOf, currentPage],
   )
 
   const toggleNarration = useCallback(() => {
@@ -1153,14 +1293,34 @@ export function ReaderPage() {
   }, [narrationStatus, hasListenSession])
 
   /** Scrolls the block being read into the upper part of the window. */
-  const followNarration = useCallback((block: HTMLElement) => {
-    const { top, bottom } = readingViewport()
-    const rect = block.getBoundingClientRect()
-    window.scrollTo({
-      top: window.scrollY + rect.top - top - (bottom - top) * 0.2,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    })
-  }, [])
+  const followNarration = useCallback(
+    (block: HTMLElement) => {
+      if (paged) {
+        // Pages mode: turn to the page the block starts on.
+        pager.reveal(block, true)
+        return
+      }
+      const { top, bottom } = readingViewport()
+      const rect = block.getBoundingClientRect()
+      window.scrollTo({
+        top: window.scrollY + rect.top - top - (bottom - top) * 0.2,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      })
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `reveal` is stable
+    [paged, pager.reveal],
+  )
+
+  /** Whether any of a block is on screen: in the window, or on the page shown. */
+  const inView = useCallback(
+    (block: HTMLElement): boolean => {
+      if (!paged) return inReadingViewport(block)
+      const first = pageOf(block)
+      const last = pageOf(block, 'end')
+      return first !== null && last !== null && first <= currentPage && currentPage <= last
+    },
+    [paged, pageOf, currentPage],
+  )
 
   const narrating =
     listening && (narrationStatus === 'playing' || narrationStatus === 'paused')
@@ -1184,15 +1344,20 @@ export function ReaderPage() {
 
     const previous = followedRef.current
     followedRef.current = block
-    if (previous !== block && (previous === null || inReadingViewport(previous))) {
-      const { top, bottom } = readingViewport()
-      const rect = block.getBoundingClientRect()
-      const roomy = rect.top >= top && rect.bottom <= bottom - (bottom - top) * 0.15
-      if (!roomy) followNarration(block)
+    if (previous !== block && (previous === null || inView(previous))) {
+      if (paged) {
+        // A page is either on screen or not: turn when the block is not on it.
+        if (pageOf(block) !== currentPage) followNarration(block)
+      } else {
+        const { top, bottom } = readingViewport()
+        const rect = block.getBoundingClientRect()
+        const roomy = rect.top >= top && rect.bottom <= bottom - (bottom - top) * 0.15
+        if (!roomy) followNarration(block)
+      }
     }
 
     return () => block.classList.remove('is-narrating')
-  }, [narrating, narrationIndex, followNarration])
+  }, [narrating, narrationIndex, followNarration, inView, paged, pageOf, currentPage])
 
   /** Notices the reader scrolling away from the narration, and back. */
   useEffect(() => {
@@ -1203,7 +1368,7 @@ export function ReaderPage() {
       clearTimeout(timer)
       timer = setTimeout(() => {
         const block = blocksRef.current[narrationIndex]
-        setAway(block ? !inReadingViewport(block) : false)
+        setAway(block ? !inView(block) : false)
       }, 250)
     }
     window.addEventListener('scroll', check, { passive: true })
@@ -1212,7 +1377,7 @@ export function ReaderPage() {
       clearTimeout(timer)
       window.removeEventListener('scroll', check)
     }
-  }, [narrating, narrationIndex])
+  }, [narrating, narrationIndex, inView])
 
   /**
    * Another chapter is another text: whatever was being read stops. Turning
@@ -1247,8 +1412,12 @@ export function ReaderPage() {
     return () => cancelAnimationFrame(frame)
   }, [listenNext, chapterId, location.key, startNarration])
 
+  // Pages mode: the bar counts pages.
+  const pageProgress = pager.pages > 1 ? pager.page / (pager.pages - 1) : 1
+
   // Scroll-linked reading progress.
   useEffect(() => {
+    if (paged) return
     let frame = 0
     function onScroll() {
       cancelAnimationFrame(frame)
@@ -1263,13 +1432,56 @@ export function ReaderPage() {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
     }
-  }, [chapterNumber])
+  }, [chapterNumber, paged])
 
-  // Keyboard navigation: arrows move chapters, F toggles focus mode.
+  /**
+   * Turns one page. Past the last page comes the next chapter, and back from
+   * the first the previous one, opened on its last page.
+   */
+  const { turn: turnWithin } = pager
+  const turnPage = useCallback(
+    (delta: 1 | -1) => {
+      if (turnWithin(delta)) return
+      if (delta === 1) goToChapter(nextNumber)
+      else goToChapter(previousNumber, { lastPage: true })
+    },
+    [turnWithin, goToChapter, nextNumber, previousNumber],
+  )
+
+  // Keyboard navigation: arrows move chapters (pages, in Pages mode), F toggles focus mode.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+
+      if (paged && !event.defaultPrevented && !settingsOpen) {
+        // Pages mode: the arrows, Page Up and Down and Space turn pages; past
+        // either end, they turn to the next or the previous chapter. Space on
+        // a button or a link is that control's own.
+        const plain = !event.ctrlKey && !event.metaKey && !event.altKey
+        const control = target && /^(BUTTON|A)$/.test(target.tagName)
+        if (plain && (event.key === 'ArrowRight' || event.key === 'PageDown')) {
+          event.preventDefault()
+          turnPage(1)
+          return
+        }
+        if (plain && (event.key === 'ArrowLeft' || event.key === 'PageUp')) {
+          event.preventDefault()
+          turnPage(-1)
+          return
+        }
+        if (plain && event.key === ' ' && !control) {
+          event.preventDefault()
+          turnPage(event.shiftKey ? -1 : 1)
+          return
+        }
+      }
+
+      if (paged) {
+        if (event.key.toLowerCase() === 'f') setFocusMode((current) => !current)
+        else if (event.key === 'Escape') setFocusMode(false)
+        return
+      }
 
       if (event.key === 'ArrowRight') goToChapter(nextNumber)
       else if (event.key === 'ArrowLeft') goToChapter(previousNumber)
@@ -1279,7 +1491,47 @@ export function ReaderPage() {
 
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [goToChapter, nextNumber, previousNumber])
+  }, [goToChapter, nextNumber, previousNumber, paged, settingsOpen, turnPage])
+
+  /* Pages mode: taps and swipes ------------------------------------------ */
+
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const onPagesTouchStart = useCallback((event: React.TouchEvent) => {
+    const touch = event.touches[0]
+    touchStart.current = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null
+  }, [])
+  const onPagesTouchEnd = useCallback(
+    (event: React.TouchEvent) => {
+      const start = touchStart.current
+      const touch = event.changedTouches[0]
+      touchStart.current = null
+      // A long press that selected text is not a swipe.
+      if (!start || !touch || window.getSelection()?.toString()) return
+      const direction = swipeDirection(touch.clientX - start.x, touch.clientY - start.y)
+      if (direction) turnPage(direction === 'forward' ? 1 : -1)
+    },
+    [turnPage],
+  )
+  const onPagesClick = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      if (event.detail > 1) return
+      const target = event.target as HTMLElement
+      // Links, buttons, media controls and a passage with a note are theirs.
+      if (target.closest('a, button, input, textarea, select, summary, audio, video, [role="button"]')) {
+        return
+      }
+      // A selection, or the click that ends one, is not a turn.
+      if (window.getSelection()?.toString()) return
+      for (const range of rangesRef.current.values()) {
+        if (rangeContainsPoint(range, event.clientX, event.clientY)) return
+      }
+      const box = event.currentTarget.getBoundingClientRect()
+      const zone = tapZone(event.clientX - box.left, box.width)
+      if (zone === 'forward') turnPage(1)
+      else if (zone === 'back') turnPage(-1)
+    },
+    [turnPage],
+  )
 
   if (story.status === 'error' || chapter.status === 'error') {
     return (
@@ -1319,6 +1571,115 @@ export function ReaderPage() {
     current !== null &&
     current !== undefined &&
     current.publishedAt !== null
+
+  /**
+   * The chapter's comments: below the text in Scroll mode, and in the side
+   * panel in Pages mode, where there is no "below the text".
+   */
+  const commentsSection = current ? (
+              <section className="reader__comments" aria-label="Chapter comments">
+                <header className="reader__comments-head">
+                  <h2>Comments on this chapter</h2>
+                  <p>Only what readers have said about chapter {current.number}.</p>
+                </header>
+
+                {signedIn ? (
+                  <form className="reader__comment-form" onSubmit={postComment}>
+                    <TextField
+                      multiline
+                      hideLabel
+                      label="Add a comment on this chapter"
+                      placeholder="Share what you thought — no spoilers past this chapter."
+                      rows={3}
+                      value={commentBody}
+                      error={commentError}
+                      maxLength={COMMENT_MAX_LENGTH}
+                      disabled={posting}
+                      onChange={(event) => {
+                        setCommentBody(event.target.value)
+                        setCommentError(undefined)
+                      }}
+                    />
+                    <div className="reader__comment-actions">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        type="submit"
+                        loading={posting}
+                        startIcon={<Icon name="send" size="0.95em" />}
+                      >
+                        Post comment
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <SignInPrompt action="comment on this chapter" />
+                )}
+
+                {comments.status === 'error' ? (
+                  <p className="reader__no-comments">{comments.error}</p>
+                ) : comments.status === 'loading' ? (
+                  <Skeleton height="5rem" radius="var(--radius-md)" />
+                ) : (comments.data?.items.length ?? 0) === 0 ? (
+                  <EmptyState
+                    icon="comment"
+                    size="sm"
+                    title="No comments on this chapter yet"
+                    description="Be the first to say something."
+                  />
+                ) : (
+                  <ul className="reader__comment-list">
+                    {comments.data?.items.map((comment) => (
+                      <li key={comment.id}>
+                        <Avatar user={comment.user} size="sm" />
+                        <div className="reader__comment-body">
+                          <p className="reader__comment-head">
+                            <strong>{commentUserName(comment.user)}</strong>
+                            <span>{formatRelative(comment.createdAt)}</span>
+                          </p>
+                          <p className="reader__comment-text">
+                            {comment.content}
+                          </p>
+
+                          <div className="reader__comment-actions-row">
+                            <LikeButton
+                              subject="comment"
+                              subjectId={comment.id}
+                              likeCount={comment.likeCount}
+                              likedByMe={comment.likedByMe}
+                              noun="this comment"
+                              readOnly={!signedIn}
+                            />
+                            {/*
+                              The reply count is shown and not acted on: the
+                              panel stays flat, and the link below is where a
+                              conversation is had. A count with no way to open
+                              it still tells a reader there is more there.
+                            */}
+                            {comment.replyCount > 0 ? (
+                              <span className="reader__comment-replies">
+                                <Icon name="comment" size="0.9em" />
+                                {comment.replyCount}{' '}
+                                {comment.replyCount === 1 ? 'reply' : 'replies'}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {/*
+                  Replies live on the story page. The panel deliberately stays
+                  a flat, chapter-scoped list: a thread expanded mid-chapter
+                  pushes the text the reader is in the middle of off-screen.
+                */}
+                <ButtonLink to={`/story/${slug}`} variant="ghost">
+                  See all comments on the story page
+                </ButtonLink>
+              </section>
+  ) : null
 
   /** The open panel, drawn; null when there is none, or it is not for this chapter. */
   let panelNode: ReactNode = null
@@ -1433,6 +1794,21 @@ export function ReaderPage() {
       }
     }
   }
+
+  // Pages mode: the comments take the side panel, when no other panel has it.
+  if (paged && showComments && panelNode === null && current && live && !betaUnpublished) {
+    panelNode = (
+      <ReaderPanel
+        label="Chapter comments"
+        icon="comment"
+        title="Comments"
+        onClose={() => setShowComments(false)}
+      >
+        <div className="explain-sheet__body">{commentsSection}</div>
+      </ReaderPanel>
+    )
+  }
+
   /**
    * The listen bar keeps the bottom of the window; while a panel is open it
    * steps aside -- the narration carries on -- and comes back when it closes.
@@ -1454,6 +1830,7 @@ export function ReaderPage() {
         'reader',
         focusMode && 'is-focus',
         listening && 'is-listening',
+        paged && 'is-paged',
         otherSheetOpen && 'has-panel',
       )}
       style={{ '--reader-bar-height': `${barHeight}px` } as CSSProperties}
@@ -1470,7 +1847,7 @@ export function ReaderPage() {
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <span style={{ transform: `scaleX(${progress})` }} />
+        <span style={{ transform: `scaleX(${paged ? pageProgress : progress})` }} />
       </div>
 
       {/* Top bar -------------------------------------------------------- */}
@@ -1594,7 +1971,7 @@ export function ReaderPage() {
 
       {/* Chapter -------------------------------------------------------- */}
       <main
-        className="reader__main"
+        className={cn('reader__main', paged && 'is-paged')}
         id="main"
         onMouseMove={onReaderPointer}
         onMouseLeave={() => setHoveredParagraph(null)}
@@ -1608,6 +1985,20 @@ export function ReaderPage() {
             ))}
           </div>
         ) : (
+          <>
+          {/*
+            Pages mode: the stage is the room, the window is one page (or a
+            spread) of it, and the article is laid out in columns inside. In
+            Scroll mode both are `display: contents` and change nothing.
+          */}
+          <div className="reader__stage" ref={pagerStageRef}>
+          <div
+            className="reader__pages"
+            ref={pagerViewerRef}
+            onClick={paged ? onPagesClick : undefined}
+            onTouchStart={paged ? onPagesTouchStart : undefined}
+            onTouchEnd={paged ? onPagesTouchEnd : undefined}
+          >
           <article className="reader__article" ref={articleRef}>
             {/*
               The returning reader's catch-up, above chapter two and later.
@@ -1698,8 +2089,11 @@ export function ReaderPage() {
                 <button
                   key={marker.id}
                   type="button"
-                  className="reader__margin-note"
-                  style={{ top: `${marker.top}px` }}
+                  className={cn('reader__margin-note', paged && 'is-paged')}
+                  style={{
+                    top: `${marker.top}px`,
+                    ...(marker.left === undefined ? {} : { left: `${marker.left}px` }),
+                  }}
                   aria-label="Open your note on this passage"
                   title="Your note"
                   onClick={() => openNote(marker.id, { scroll: false })}
@@ -1714,6 +2108,7 @@ export function ReaderPage() {
                 the margin notes are.
               */}
               {marks.map((mark) => {
+                if (!mark.visible) return null
                 const count = paragraphCounts.get(mark.start) ?? 0
                 const active = openParagraph === mark.start
                 if (canHover && count === 0 && !active && hoveredParagraph !== mark.start) {
@@ -1730,12 +2125,14 @@ export function ReaderPage() {
                     type="button"
                     className={cn(
                       'reader__paragraph-comment',
+                      paged && 'is-paged',
                       count > 0 && 'has-comments',
                       active && 'is-active',
                     )}
                     style={
                       {
                         top: `${mark.top}px`,
+                        ...(paged ? { left: `${mark.left}px` } : {}),
                         ...(mark.line > 0 ? { '--pc-line': `${mark.line}px` } : {}),
                       } as CSSProperties
                     }
@@ -1855,7 +2252,10 @@ export function ReaderPage() {
                         showComments && 'is-open',
                       )}
                       aria-expanded={showComments}
-                      onClick={() => setShowComments((open) => !open)}
+                      onClick={() => {
+                        if (paged && !showComments) setPanel(null)
+                        setShowComments((open) => !open)
+                      }}
                     >
                       <Icon name="comment" size="1em" />
                       <span>
@@ -1940,117 +2340,27 @@ export function ReaderPage() {
               </nav>
 
               <p className="reader__hint">
-                Tip: use ← and → to move between chapters, and F for
-                distraction-free reading.
+                {paged
+                  ? 'Tip: use ← and → to turn pages, and F for distraction-free reading.'
+                  : 'Tip: use ← and → to move between chapters, and F for distraction-free reading.'}
               </p>
             </footer>
 
             {/* Comments ------------------------------------------------- */}
-            {showComments && !betaUnpublished && live ? (
-              <section className="reader__comments" aria-label="Chapter comments">
-                <header className="reader__comments-head">
-                  <h2>Comments on this chapter</h2>
-                  <p>Only what readers have said about chapter {current.number}.</p>
-                </header>
-
-                {signedIn ? (
-                  <form className="reader__comment-form" onSubmit={postComment}>
-                    <TextField
-                      multiline
-                      hideLabel
-                      label="Add a comment on this chapter"
-                      placeholder="Share what you thought — no spoilers past this chapter."
-                      rows={3}
-                      value={commentBody}
-                      error={commentError}
-                      maxLength={COMMENT_MAX_LENGTH}
-                      disabled={posting}
-                      onChange={(event) => {
-                        setCommentBody(event.target.value)
-                        setCommentError(undefined)
-                      }}
-                    />
-                    <div className="reader__comment-actions">
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        type="submit"
-                        loading={posting}
-                        startIcon={<Icon name="send" size="0.95em" />}
-                      >
-                        Post comment
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <SignInPrompt action="comment on this chapter" />
-                )}
-
-                {comments.status === 'error' ? (
-                  <p className="reader__no-comments">{comments.error}</p>
-                ) : comments.status === 'loading' ? (
-                  <Skeleton height="5rem" radius="var(--radius-md)" />
-                ) : (comments.data?.items.length ?? 0) === 0 ? (
-                  <EmptyState
-                    icon="comment"
-                    size="sm"
-                    title="No comments on this chapter yet"
-                    description="Be the first to say something."
-                  />
-                ) : (
-                  <ul className="reader__comment-list">
-                    {comments.data?.items.map((comment) => (
-                      <li key={comment.id}>
-                        <Avatar user={comment.user} size="sm" />
-                        <div className="reader__comment-body">
-                          <p className="reader__comment-head">
-                            <strong>{commentUserName(comment.user)}</strong>
-                            <span>{formatRelative(comment.createdAt)}</span>
-                          </p>
-                          <p className="reader__comment-text">
-                            {comment.content}
-                          </p>
-
-                          <div className="reader__comment-actions-row">
-                            <LikeButton
-                              subject="comment"
-                              subjectId={comment.id}
-                              likeCount={comment.likeCount}
-                              likedByMe={comment.likedByMe}
-                              noun="this comment"
-                              readOnly={!signedIn}
-                            />
-                            {/*
-                              The reply count is shown and not acted on: the
-                              panel stays flat, and the link below is where a
-                              conversation is had. A count with no way to open
-                              it still tells a reader there is more there.
-                            */}
-                            {comment.replyCount > 0 ? (
-                              <span className="reader__comment-replies">
-                                <Icon name="comment" size="0.9em" />
-                                {comment.replyCount}{' '}
-                                {comment.replyCount === 1 ? 'reply' : 'replies'}
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {/*
-                  Replies live on the story page. The panel deliberately stays
-                  a flat, chapter-scoped list: a thread expanded mid-chapter
-                  pushes the text the reader is in the middle of off-screen.
-                */}
-                <ButtonLink to={`/story/${slug}`} variant="ghost">
-                  See all comments on the story page
-                </ButtonLink>
-              </section>
-            ) : null}
+            {!paged && showComments && !betaUnpublished && live ? commentsSection : null}
           </article>
+          </div>
+          </div>
+          {paged ? (
+            <div className="reader__page-foot">
+              <span aria-hidden="true">{pageLabelText}</span>
+              {/* Said once per turn, not on every layout. */}
+              <span className="visually-hidden" role="status" aria-live="polite">
+                Page {pageLabelText}
+              </span>
+            </div>
+          ) : null}
+          </>
         )}
       </main>
 
@@ -2106,6 +2416,19 @@ export function ReaderPage() {
               items={READING_THEMES.map((theme) => ({
                 value: theme,
                 label: READING_THEME_LABELS[theme],
+              }))}
+            />
+          </div>
+
+          <div className="reader-settings__group">
+            <p className="reader-settings__label">Layout</p>
+            <SegmentedControl
+              label="Reading layout"
+              value={preferences.layout}
+              onChange={(layout) => update({ layout })}
+              items={READING_LAYOUTS.map((layout) => ({
+                value: layout,
+                label: READING_LAYOUT_LABELS[layout],
               }))}
             />
           </div>

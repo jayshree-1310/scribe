@@ -190,70 +190,9 @@ festivals (I-72) on 2026-12-10 (see [Done](#done)).
 Asked for on 2026-12-07: a book-flip effect when turning pages, both between
 chapters and inside a chapter. Today a chapter is one long scrolling page, so
 moving between chapters is the only page turn there is. All of it can be done
-in the web app; nothing on the server changes. Build in order: I-80 uses
-I-79's flip, and I-81 is optional.
+in the web app; nothing on the server changes. I-79 and I-80 are done;
+I-81 is optional and builds on them.
 
-- **I-80** · **Paged reading mode.** _About 4–6 days._
-  - _Should be:_ Reading settings, in the reader and in Settings → Reading,
-    gain **Scroll | Pages**, with Scroll the default. In Pages the chapter is
-    laid out as book pages: one page on a phone, and a two-page spread with
-    a spine on a wide screen, with "12 of 30" at the foot. A page turns over
-    when the reader clicks or taps the outer third of it, swipes, or presses
-    ←, →, Page Up, Page Down or Space. Past the last page comes the next
-    chapter, with I-79's flip, and going back from the first page opens the
-    previous chapter on its last page. The chapter title opens the first
-    page, after the recap card and the beta note. The likes, the chapter
-    pager and Report go on the last page. Chapter comments open in the side
-    panel (`components/reader/ReaderPanel.tsx`), since in Pages there is no
-    "below the text".
-  - _How:_ CSS multi-column layout on the prose. Each column is one page
-    wide and as tall as the space between the top bar and the page number,
-    and the columns are slid sideways by the page index. A
-    `ResizeObserver` re-measures the page count when the font size, the
-    width, the side panel or a loading image changes it. The flip is a View
-    Transition again. On a spread the right page folds to the spine and the
-    new left page unfolds from it; on a single page, the page lifts away
-    around its left edge. Highlights need no change: they are painted with
-    the CSS Custom Highlight API (`CSS.highlights`), which follows the text
-    into columns.
-  - _What has to change with it._ Each of these assumes the window scrolls:
-    - **Reading progress** (`hooks/useReadingProgress.ts`) restores and saves
-      from `window.scrollY` and `document.body.scrollHeight`. In Pages it
-      saves the same character offset, that of the first character on the
-      page, so the place survives a change of mode or font size. After a
-      re-measure, the page holding that character stays on screen.
-    - **The progress bar** (the scroll listener in `ReaderPage.tsx`) counts
-      pages instead.
-    - **Margin markers.** Highlight notes and paragraph comments are placed
-      by `top` alone. In columns they need a horizontal position too, and
-      only the current page's markers are drawn. A paragraph split across
-      two pages has its marker where it starts.
-    - **Everything that scrolls to a place** must turn to its page instead:
-      an Ask This Book citation (`scrollIntoView`), a highlight opened from
-      the list (`openNote`), a linked paragraph comment, and listen mode
-      following the paragraph being read (`followNarration`, the `away`
-      check, and `readingViewport` with `firstVisibleBlock` for "start from
-      what's on screen"). One `reveal(element)` helper that works in both
-      modes keeps these in one place.
-    - **← and → move between chapters today.** In Pages they turn pages, so
-      update the tip under the pager and the "Chapter Navigation" tour step
-      (`components/tour/tour-config.ts`).
-    - **Selection comes first.** Don't turn the page while text is selected,
-      or when the tap lands on a link, a highlight, a marker or a button. A
-      long press to select text is not a swipe.
-    - **Media:** pictures and video fit a page (`max-height` set to the page
-      height, `break-inside: avoid`).
-    - **Focus mode:** the pages don't reflow when the top bar slides away.
-    - **Accessibility:** when keyboard focus moves to a link on another page,
-      that page turns into view. A polite live region announces
-      "Page 12 of 30". The document order is unchanged, so screen readers
-      still read the chapter straight through.
-  - _Stored:_ a new `layout: 'scroll' | 'pages'` in `ReaderPreferences`
-    (`lib/reader-prefs.ts`). It needs no version bump: the provider merges
-    stored values over the defaults, so an existing browser gets `scroll`.
-  - _Tests:_ unit tests for the page-from-offset and offset-from-page maths,
-    and a headless Chrome check of turning pages, the restore and the
-    markers.
 - **I-81** · **The page follows your finger.** _Optional, about 2 days,
   after I-80._
   - _Should be:_ on a touch screen, dragging a page lifts it and bends it
@@ -449,6 +388,7 @@ rather than judging by eye.
 | I-21        | Listen mode marks the word being read, where the voice reports words. The narrator now listens to the speech engine's `boundary` events and marks a word only when the event checks out: a word event (not sentence), moving forward within the chunk, landing at the start of a word and inside the chunk; anything else is ignored and the last good mark stays. Offsets are mapped back through the whitespace the narrator collapses, then painted over the page with the CSS Custom Highlight API (`::highlight(scribe-spoken-word)`), so nothing is inserted into the prose and no line moves. A voice that sends no usable boundaries (many network voices) simply keeps the block mark it had; there is no estimated highlight, because a guess that drifts is worse than none. Cleared on pause, stop, skip and chapter change. No API change. (`lib/narration.ts`, `lib/highlight-ranges.ts`, `ReaderPage.tsx`, `listen.css`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 2026-12-23             |
 | I-22        | Listen mode has lock-screen and media-key controls. Browser speech is not a media session, so while the player is open a silent looping track plays and the Media Session API is told the chapter (title "Chapter N: …", the author, the story as album, the cover as artwork) and what the buttons do: play, pause, previous and next block, and stop (closes the player). The state follows the narration and the details follow the chapter, including the automatic move to the next one. Everything is a no-op where the browser has no media session, and a refused `play()` is swallowed, so listening is unchanged there. Not done: making speech keep going with the screen locked, which is the browser's decision. No API change. (`lib/media-session.ts`, `ReaderPage.tsx`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 2026-12-23             |
 | I-79        | Changing chapter turns the page. Next, Previous, the chapter picker, ← and →, and listen mode moving on at the end of a chapter now swing the old page over its left edge with a soft shadow, the new chapter underneath; going back swings the new page in from the other side. It uses the View Transitions API (`transitionPage` in `lib/motion.ts`, keyframes in `index.css`); reduced motion gets a plain cross-fade, and where the API is missing the page changes as before. The page is frozen while a transition waits, so a turn starts only when the next chapter is already in hand: while a signed-in reader reads, the chapters either side are fetched ahead (`lib/chapter-prefetch.ts`, held two minutes, taken once). Those fetches carry `X-Scribe-Offline` so no read is counted for a chapter never opened, and the read is recorded with `recordReads` when the chapter is shown. A chapter not fetched ahead (the picker, a citation, a highlight in another chapter) and every turn for a signed-out reader change the page as today, since `recordReads` needs sign-in. Not browser-checked with a real window. No API change. (`ReaderPage.tsx`.)                                                                                                                                                                                                                                                                                                                                                                                                      | 2026-12-23             |
+| I-80        | Paged reading mode. Reading settings, in the reader and in Settings → Reading, have Scroll | Pages (Scroll stays the default). In Pages the chapter is laid out as book pages: one on a phone and a two-page spread with a spine from 1000 px, with "12 of 30" at the foot. A page turns on a tap of the outer third, a swipe, ← →, PageUp, PageDown or Space, with I-79's flip; past the last page comes the next chapter, and back from the first page opens the previous one on its last page. Your place is kept as a share of the text, so a change of font size, width or layout keeps the paragraph you are on. Markers show only for the current page, citations, notes and listen mode turn to their page, chapter comments open in the side panel, and a polite live region says the page. Not done: the whole spread flips at once, not one leaf; a signed-in restore after reload was not browser-checked. | 2026-12-23             |
 | I-12        | The quote card dialog has a _Copy image_ button that puts the card on the clipboard as a PNG, for pasting into a post or chat. Offered only where the browser can write an image to the clipboard (`ClipboardItem` with `image/png`), so it is absent rather than broken elsewhere; a toast confirms or reports failure. (`canCopyImage`, `copyCardImage` in `lib/quote-card.ts`, `QuoteCardDialog.tsx`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | 2026-12-18             |
 | I-11        | The link on a quote card now opens the chapter at the passage and marks it for a moment. The link carries the passage's opening words (`?quote=`, up to 40 words, markers dropped) because it is opened by people who never made the highlight, and a highlight is private. The reader feeds it to the same finder as an Ask This Book citation, so the saved reading position is skipped. The address printed on the card stays the plain chapter address. (`quoteCardLink` in `lib/quote-card.ts`, `ReaderPage.tsx`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 2026-12-18             |
 | I-10        | Headings take paragraph comments like any other line. The API's `commentableParagraphs` and the web's copy (`lib/chapter-paragraphs.ts`) now count `#` and `##` lines, and the reader pairs `h2`/`h3` blocks with them; only attachments are left out. Existing threads are unaffected (each thread is re-found by its text, as before), and the analytics list shows a heading without its `#`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 2026-12-18             |

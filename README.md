@@ -119,6 +119,9 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - **Page turns** — changing chapter swings the old page over like a book page
   (a cross-fade with reduced motion); the next chapter is fetched ahead for
   signed-in readers so the turn never waits
+- **Pages mode** — a Scroll | Pages setting lays the chapter out as book pages (a
+  two-page spread on a wide screen) that turn on a tap, swipe or key, and keep
+  your place across font size, width and layout changes
 - **Reading lists** — curated lists, public or private, with a note per story;
   put a list's stories in your own order (newest first by default); follow
   other readers' lists, search them by name, note or story title, browse them
