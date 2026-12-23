@@ -4,6 +4,8 @@ import './index.css'
 import './styles/themes.css'
 import './components/ui/ui.css'
 import './components/story/story.css'
+import './styles/desktop.css'
+import { installDesktopChrome } from './lib/desktop'
 import App from './App.tsx'
 
 /**
@@ -20,6 +22,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     })
   })
 }
+
+installDesktopChrome()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

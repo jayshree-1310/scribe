@@ -18,6 +18,7 @@ import {
 } from "./links";
 import { SignInCoordinator } from "./signin";
 import { buildMenu } from "./menu";
+import { TITLEBAR_HEIGHT, parseTitleBarColors } from "./titlebar";
 import { MIN_SIZE, restoreBounds } from "./window-state";
 import { UPDATE_CHECK_INTERVAL_MS, shouldCheckForUpdates } from "./updates";
 
@@ -71,6 +72,21 @@ function createWindow(): void {
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#0b1610" : "#ebf4ee",
     // Windows and Linux: the menu bar stays out of sight until Alt is pressed.
     autoHideMenuBar: true,
+    // No system title bar: the page draws its own (apps/web styles/desktop.css).
+    // A Mac keeps its traffic-light buttons, set in from the corner; Windows and
+    // Linux get their buttons drawn over the right end of the page's bar.
+    ...(process.platform === "darwin"
+      ? { titleBarStyle: "hiddenInset" as const }
+      : {
+          titleBarStyle: "hidden" as const,
+          titleBarOverlay: {
+            color: "#00000000",
+            symbolColor: nativeTheme.shouldUseDarkColors
+              ? "#e8efe9"
+              : "#1a2a20",
+            height: TITLEBAR_HEIGHT,
+          },
+        }),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -125,6 +141,15 @@ function handleScribeLink(link: string): void {
 // Google refuses to sign anyone in inside an app window, so the page asks for
 // the person's own browser. The only message the page can send is this one.
 function registerIpc(): void {
+  // The page tells the window which colours its title bar buttons sit on.
+  ipcMain.on("scribe:title-bar-colors", (event, colors: unknown) => {
+    if (!isInternalUrl(event.senderFrame?.url ?? "", webUrl)) return;
+    const parsed = parseTitleBarColors(colors);
+    if (!parsed || !mainWindow || process.platform === "darwin") return;
+    mainWindow.setTitleBarOverlay({ ...parsed, height: TITLEBAR_HEIGHT });
+    mainWindow.setBackgroundColor(parsed.color);
+  });
+
   ipcMain.handle("scribe:open-sign-in", (event) => {
     // Only the web app's own pages may start a sign-in.
     if (!isInternalUrl(event.senderFrame?.url ?? "", webUrl)) {
@@ -146,6 +171,7 @@ function startUpdates(): void {
       isPackaged: app.isPackaged,
       platform: process.platform,
       disabled: process.env.SCRIBE_DISABLE_UPDATES,
+      appImage: process.env.APPIMAGE,
     })
   ) {
     return;

@@ -1,0 +1,66 @@
+/*
+ * The desktop app's window has no system title bar, so the top 40px of the page
+ * is the title bar: it moves the window when dragged, and the Windows/Linux
+ * buttons are drawn over its right end. Everything here is inside
+ * `.is-desktop`, which only the app sets (`installDesktopChrome`), so the
+ * website is untouched.
+ */
+
+:root {
+  --desktop-titlebar: 40px;
+}
+
+/* The strip that moves the window. Anything clickable inside it opts out below. */
+.is-desktop::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--desktop-titlebar);
+  -webkit-app-region: drag;
+  pointer-events: none;
+}
+
+.is-desktop a,
+.is-desktop button,
+.is-desktop input,
+.is-desktop select,
+.is-desktop textarea,
+.is-desktop summary,
+.is-desktop label,
+.is-desktop [role="button"],
+.is-desktop [role="menuitem"],
+.is-desktop [role="tab"],
+.is-desktop [role="dialog"],
+.is-desktop [contenteditable="true"] {
+  -webkit-app-region: no-drag;
+}
+
+/* Windows and Linux: keep the page's own controls clear of the window buttons.
+   The buttons occupy whatever the overlay does not, which the system reports. */
+.is-desktop-overlay .topbar,
+.is-desktop-overlay .public__header-inner {
+  padding-right: calc(
+    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) +
+      var(--space-4)
+  );
+}
+
+/* A Mac: the traffic-light buttons sit at the top left. With the sidebar they
+   are above its logo; without it, they are in front of the menu button. */
+.is-desktop-mac .sidebar__brand {
+  padding-top: 1.75rem;
+}
+
+@media (max-width: 63.999rem) {
+  .is-desktop-mac .topbar,
+  .is-desktop-mac .public__header-inner {
+    padding-left: 5.5rem;
+  }
+}
+
+/* Selecting text in the chrome is never what dragging there means. */
+.is-desktop .topbar,
+.is-desktop .sidebar,
+.is-desktop .public__header {
+  user-select: none;
+}

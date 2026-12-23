@@ -1,4 +1,4 @@
-# Builds the desktop app on a Mac and a Windows runner and publishes it to a
+# Builds the desktop app on a Mac, a Windows and a Linux runner and publishes it to a
 # GitHub Release, where the app's updater and the Download page (I-60) look.
 # Started by pushing a tag such as `desktop-v0.2.0` (the number must match
 # `version` in apps/desktop/package.json), or by hand to try a build: a manual
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
 
@@ -73,7 +73,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           # Without a certificate, say so and build unsigned rather than fail.
-          if [ -z "$CSC_LINK" ]; then
+          if [ -z "$CSC_LINK" ] && [ "${{ matrix.os }}" != "ubuntu-latest" ]; then
             echo "::warning::No signing certificate for ${{ matrix.os }}: building UNSIGNED."
             export CSC_IDENTITY_AUTO_DISCOVERY=false
             extra="-c.mac.notarize=false"
@@ -88,5 +88,7 @@ jobs:
             apps/desktop/release/*.dmg
             apps/desktop/release/*.zip
             apps/desktop/release/*.exe
+            apps/desktop/release/*.deb
+            apps/desktop/release/*.AppImage
             apps/desktop/release/latest*.yml
           if-no-files-found: error

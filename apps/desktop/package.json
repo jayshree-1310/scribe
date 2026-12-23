@@ -2,7 +2,7 @@
   "name": "desktop",
   "private": true,
   "version": "0.1.0",
-  "description": "Scribe for Mac and Windows: a window onto the live web app",
+  "description": "Scribe: read, write and share stories",
   "main": "dist/main.js",
   "scripts": {
     "dev": "tsc -p tsconfig.build.json && electron .",
@@ -23,5 +23,7 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
-  }
+  },
+  "homepage": "https://scribe-web-7mpz.onrender.com",
+  "author": "Scribe <support@example.com>"
 }

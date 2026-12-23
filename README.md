@@ -1566,7 +1566,7 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 
 ### Phase 8 — Desktop and mobile apps --> Planned
 
-Started: the Electron shell (I-57) runs, loading the live site; Google sign-in goes through the browser (I-58); the installers, updates and release build are written (I-59, never run with real certificates); and `/download` offers the installers (I-60). The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
+Started: the Electron shell (I-57) runs, loading the live site; Google sign-in goes through the browser (I-58); the installers, updates and release build are written (I-59, never run with real certificates); and `/download` offers the installers (I-60), with a custom title bar and Linux packages (I-85). The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
 and each step is an item in `docs/ISSUES.md` (I-54 to I-67).
 
 - [ ] A downloadable app for Mac and Windows (Electron, loading the live web

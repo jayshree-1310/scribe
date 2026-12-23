@@ -19,7 +19,19 @@ describe("detectDesktopPlatform", () => {
     expect(detectDesktopPlatform(MAC)).toBe("mac");
     expect(detectDesktopPlatform(WIN)).toBe("windows");
     expect(detectDesktopPlatform(IPHONE, 5)).toBeNull();
-    expect(detectDesktopPlatform("Mozilla/5.0 (X11; Linux x86_64)")).toBeNull();
+    expect(
+      detectDesktopPlatform(
+        "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) Chrome/130",
+      ),
+    ).toBe("linux");
+    expect(
+      detectDesktopPlatform(
+        "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/130",
+      ),
+    ).toBeNull();
+    expect(
+      detectDesktopPlatform("Mozilla/5.0 (Linux; Android 14) Mobile"),
+    ).toBeNull();
   });
   it("does not take an iPad that calls itself a Mac for a Mac", () => {
     expect(detectDesktopPlatform(MAC, 5)).toBeNull();
@@ -57,6 +69,11 @@ describe("DownloadPage", () => {
     const mac = await screen.findByRole("link", { name: /download for mac/i });
     const win = screen.getByRole("link", { name: /download for windows/i });
     expect(mac.getAttribute("href")).toBe(desktopDownloadUrl("mac"));
+    const linux = screen.getByRole("link", { name: /\.deb/i });
+    expect(linux.getAttribute("href")).toMatch(/Scribe-linux-amd64\.deb$/);
+    expect(
+      screen.getByRole("link", { name: /appimage/i }).getAttribute("href"),
+    ).toMatch(/Scribe-linux-x64\.AppImage$/);
     expect(win.getAttribute("href")).toBe(desktopDownloadUrl("windows"));
     expect(desktopDownloadUrl("mac")).toMatch(
       /\/latest\/download\/Scribe-mac-universal\.dmg$/,

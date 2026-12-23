@@ -218,8 +218,7 @@ downloaded from the Download page:
 - **Where installers are published.** GitHub Releases is simplest, but only
   if the repository is public. A private repository needs another place, for
   example the S3-compatible bucket that already holds uploads.
-- **Linux.** The same build tool can make an AppImage for little extra work.
-  It was not asked for.
+- **Linux.** Built since I-85: a `.deb` and an AppImage.
 - **System notifications.** The desktop app could show a system notification
   when a new row arrives in the bell while it is open. That is a small
   addition once the app exists. Notifications while it is closed need web push,

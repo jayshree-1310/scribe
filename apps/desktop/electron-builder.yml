@@ -45,6 +45,25 @@ nsis:
   perMachine: false
   deleteAppDataOnUninstall: false
 
+linux:
+  category: Network
+  # A .deb for Ubuntu and Debian, which registers the scribe:// link that Google
+  # sign-in comes back through; an AppImage for everything else.
+  target:
+    - target: deb
+      arch: [x64]
+    - target: AppImage
+      arch: [x64]
+  maintainer: Scribe <support@example.com>
+  synopsis: Read, write and share stories
+  executableName: scribe
+
+appImage:
+  artifactName: Scribe-linux-x64.AppImage
+deb:
+  packageName: scribe
+  artifactName: Scribe-linux-amd64.deb
+
 # Updates come from GitHub Releases. That works while the repository is public;
 # a private one needs another host (docs/DESKTOP-APP.md, open questions).
 publish:

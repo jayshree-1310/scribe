@@ -5,6 +5,8 @@ import { Card } from "../components/ui/Card";
 import { Icon } from "../components/ui/Icon";
 import { getDesktop } from "../lib/desktop";
 import {
+  DESKTOP_DOWNLOAD_BASE,
+  DESKTOP_LINUX_APPIMAGE,
   desktopDownloadUrl,
   detectDesktopPlatform,
   type DesktopPlatform,
@@ -29,6 +31,12 @@ const PLATFORMS: Array<{
     name: "Windows",
     requirement: "Windows 10 or later · 64-bit",
     note: "Run the download. Scribe installs itself and starts.",
+  },
+  {
+    id: "linux",
+    name: "Linux",
+    requirement: "64-bit · Ubuntu, Debian and most other distributions",
+    note: "On Ubuntu or Debian, open the .deb and install it. Elsewhere, use the AppImage: make it executable, then run it. Signing in with Google works best from the .deb.",
   },
 ];
 
@@ -65,8 +73,8 @@ export function DownloadPage() {
 
             {mine === null ? (
               <p className="hero__lede" data-testid="download-other">
-                The desktop app is for Mac and Windows computers. On a phone,
-                use Scribe in your browser.
+                The desktop app is for Mac, Windows and Linux computers. On a
+                phone, use Scribe in your browser.
               </p>
             ) : null}
           </div>
@@ -89,8 +97,20 @@ export function DownloadPage() {
                 href={desktopDownloadUrl(platform.id)}
                 startIcon={<Icon name="download" />}
               >
-                Download for {platform.name}
+                {platform.id === "linux"
+                  ? "Download .deb (Ubuntu, Debian)"
+                  : `Download for ${platform.name}`}
               </ButtonAnchor>
+              {platform.id === "linux" ? (
+                <ButtonAnchor
+                  variant="secondary"
+                  size="lg"
+                  href={`${DESKTOP_DOWNLOAD_BASE}/${DESKTOP_LINUX_APPIMAGE}`}
+                  startIcon={<Icon name="download" />}
+                >
+                  Download AppImage
+                </ButtonAnchor>
+              ) : null}
             </Card>
           ))}
         </div>
