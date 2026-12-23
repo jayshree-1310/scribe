@@ -64,6 +64,9 @@ function createWindow(): void {
     minWidth: MIN_SIZE.width,
     minHeight: MIN_SIZE.height,
     title: "Scribe",
+    // Linux takes the dock/taskbar icon from the window (the packaged .deb also
+    // installs it); Mac and Windows get theirs from the installer.
+    icon: path.join(__dirname, "..", "resources", "icon.png"),
     // Matches the page's own background so there is no white flash while it loads.
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#0b1610" : "#ebf4ee",
     // Windows and Linux: the menu bar stays out of sight until Alt is pressed.
@@ -184,6 +187,9 @@ if (!app.requestSingleInstanceLock()) {
     if (!mainWindow) createWindow();
   });
 
+  // Name shown in the dock and window switcher (otherwise the package name,
+  // "desktop", when run from source).
+  app.setName("Scribe");
   void app.whenReady().then(() => {
     // In development the app is started as `electron .`, which needs the script
     // path to register the scheme.

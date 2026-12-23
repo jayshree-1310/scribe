@@ -13,6 +13,7 @@ directories:
   output: release
 files:
   - dist/**
+  - resources/icon.png
   - package.json
 artifactName: Scribe-${os}-${arch}.${ext}
 # The scribe:// scheme is also written into the installed app's metadata.
