@@ -406,3 +406,88 @@ hr {
     transition-duration: 1ms !important;
   }
 }
+
+/*
+ * Page turn (`transitionPage` in lib/motion.ts): the old chapter swings over
+ * its left edge with a soft shadow, and the new one waits underneath. A turn
+ * back swings the new page in from the other side. Reduced motion gets the
+ * browser's plain cross-fade.
+ */
+:root[data-page-turn] {
+  perspective: 1800px;
+}
+
+:root[data-page-turn]::view-transition-group(root) {
+  animation-duration: var(--dur-page-turn, 640ms);
+}
+
+:root[data-page-turn]::view-transition-old(root),
+:root[data-page-turn]::view-transition-new(root) {
+  animation-duration: var(--dur-page-turn, 640ms);
+  animation-timing-function: cubic-bezier(0.55, 0.05, 0.3, 1);
+  mix-blend-mode: normal;
+  transform-origin: left center;
+  backface-visibility: hidden;
+}
+
+:root[data-page-turn='forward']::view-transition-old(root) {
+  z-index: 2;
+  animation-name: page-turn-away;
+}
+
+:root[data-page-turn='forward']::view-transition-new(root) {
+  z-index: 1;
+  animation-name: page-turn-under;
+}
+
+:root[data-page-turn='back']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: page-turn-under-out;
+}
+
+:root[data-page-turn='back']::view-transition-new(root) {
+  z-index: 2;
+  animation-name: page-turn-in;
+}
+
+@keyframes page-turn-away {
+  from { transform: rotateY(0); box-shadow: 0 0 0 rgb(0 0 0 / 0); }
+  40% { box-shadow: 14px 0 38px rgb(0 0 0 / 0.28); }
+  to { transform: rotateY(-100deg); box-shadow: 0 0 0 rgb(0 0 0 / 0); opacity: 0.4; }
+}
+
+@keyframes page-turn-under {
+  from { opacity: 0.55; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes page-turn-in {
+  from { transform: rotateY(-100deg); opacity: 0.4; box-shadow: 0 0 0 rgb(0 0 0 / 0); }
+  60% { box-shadow: 14px 0 38px rgb(0 0 0 / 0.28); }
+  to { transform: rotateY(0); box-shadow: 0 0 0 rgb(0 0 0 / 0); }
+}
+
+@keyframes page-turn-under-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0.55; transform: scale(0.985); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-page-turn]::view-transition-old(root),
+  :root[data-page-turn]::view-transition-new(root) {
+    animation-name: none;
+    animation-duration: var(--dur-theme);
+    transform: none;
+  }
+
+  :root[data-page-turn]::view-transition-old(root) {
+    animation: page-turn-fade-out var(--dur-theme) var(--ease) both;
+  }
+
+  :root[data-page-turn]::view-transition-new(root) {
+    animation: page-turn-fade-in var(--dur-theme) var(--ease) both;
+  }
+}
+
+@keyframes page-turn-fade-out { to { opacity: 0; } }
+@keyframes page-turn-fade-in { from { opacity: 0; } }

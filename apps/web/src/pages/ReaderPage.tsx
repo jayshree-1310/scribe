@@ -66,7 +66,9 @@ import {
   narrationBlocks,
   type SpokenWord,
 } from '../lib/narration'
-import { prefersReducedMotion } from '../lib/motion'
+import { canTurnPage, prefersReducedMotion, transitionPage } from '../lib/motion'
+import { hasPrefetched, prefetchChapter, takePrefetched } from '../lib/chapter-prefetch'
+import { recordReads } from '../data/offline-api'
 import { useOnline } from '../lib/network-status'
 import { startListenSession, type ListenSession } from '../lib/media-session'
 import { isSavedCopy, useSavedMedia } from '../lib/offline'
@@ -187,11 +189,16 @@ export function ReaderPage() {
     () => (storyId ? stories.getChapters(storyId) : Promise.resolve([])),
     [storyId],
   )
-  const chapter = useAsync(
-    () =>
-      storyId ? stories.getChapter(storyId, chapterNumber) : Promise.resolve(null),
-    [storyId, chapterNumber],
-  )
+  const chapter = useAsync(() => {
+    if (!storyId) return Promise.resolve(null)
+    // A page turn fetched this chapter ahead of time, uncounted; count it now.
+    const ahead = takePrefetched(storyId, chapterNumber)
+    if (ahead) {
+      recordReads([ahead.id]).catch(() => undefined)
+      return Promise.resolve(ahead)
+    }
+    return stories.getChapter(storyId, chapterNumber)
+  }, [storyId, chapterNumber])
 
   /**
    * Reading without the server: the browser is offline, or this chapter came
@@ -362,14 +369,62 @@ export function ReaderPage() {
   const previousNumber = chapter.data?.previousNumber ?? null
   const nextNumber = chapter.data?.nextNumber ?? null
 
+  /*
+   * Changing chapter turns the page when the next one is already in hand
+   * (`lib/chapter-prefetch.ts`) and the browser can draw it. Otherwise -- no
+   * View Transitions, a chapter reached from the picker that was never
+   * fetched ahead, a slow connection -- the page changes at once, as it
+   * always did.
+   */
+  const turnWaiter = useRef<{ number: number; resolve: () => void } | null>(null)
+  const currentNumber = chapter.data?.number ?? chapterNumber
+
   const goToChapter = useCallback(
-    (next: number | null) => {
+    (next: number | null, state?: { listen: true }) => {
       if (next === null) return
-      navigate(`/read/${slug}/${next}`)
-      window.scrollTo({ top: 0 })
+      const go = () => {
+        navigate(`/read/${slug}/${next}`, state ? { state } : undefined)
+        window.scrollTo({ top: 0 })
+      }
+      if (
+        storyId &&
+        signedIn &&
+        next !== currentNumber &&
+        hasPrefetched(storyId, next) &&
+        canTurnPage()
+      ) {
+        transitionPage(
+          next > currentNumber ? 'forward' : 'back',
+          () =>
+            new Promise<void>((resolve) => {
+              turnWaiter.current = { number: next, resolve }
+              go()
+            }),
+        )
+        return
+      }
+      go()
     },
-    [navigate, slug],
+    [navigate, slug, storyId, signedIn, currentNumber],
   )
+
+  // The new chapter is on screen: let a waiting page turn draw it.
+  const shownNumber = chapter.data?.number
+  useEffect(() => {
+    const waiting = turnWaiter.current
+    if (!waiting || waiting.number !== shownNumber) return
+    turnWaiter.current = null
+    window.scrollTo({ top: 0 })
+    waiting.resolve()
+  }, [shownNumber])
+
+  // While the reader reads, fetch the chapters either side, so turning is instant.
+  useEffect(() => {
+    if (!storyId || !signedIn || !live || !chapter.data) return
+    for (const number of [nextNumber, previousNumber]) {
+      if (number !== null) void prefetchChapter(storyId, number)
+    }
+  }, [storyId, signedIn, live, chapter.data, nextNumber, previousNumber])
 
   /* Ask about a passage ------------------------------------------------ */
 
@@ -1175,11 +1230,10 @@ export function ReaderPage() {
   useEffect(() => {
     if (!listening || narrationStatus !== 'finished' || nextNumber === null) return
     const timer = setTimeout(() => {
-      navigate(`/read/${slug}/${nextNumber}`, { state: { listen: true } })
-      window.scrollTo({ top: 0 })
+      goToChapter(nextNumber, { listen: true })
     }, LISTEN_NEXT_CHAPTER_MS)
     return () => clearTimeout(timer)
-  }, [listening, narrationStatus, nextNumber, navigate, slug])
+  }, [listening, narrationStatus, nextNumber, goToChapter])
 
   /** Arriving from that page turn: read this chapter from the top, once. */
   const continuedFor = useRef<string | null>(null)

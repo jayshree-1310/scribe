@@ -116,6 +116,9 @@ retired on 2026-12-03, once everything in them had landed or moved to
 - **Listen mode** — the browser reads the chapter aloud and marks the paragraph
   being read (and the word, for voices that report words), with a choice of voice
   and speed, and lock-screen and media-key controls
+- **Page turns** — changing chapter swings the old page over like a book page
+  (a cross-fade with reduced motion); the next chapter is fetched ahead for
+  signed-in readers so the turn never waits
 - **Reading lists** — curated lists, public or private, with a note per story;
   put a list's stories in your own order (newest first by default); follow
   other readers' lists, search them by name, note or story title, browse them

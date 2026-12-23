@@ -106,3 +106,52 @@ export function transitionTheme(update: () => void, origin?: WipeOrigin): void {
     motionToken('--dur-theme', 360),
   )
 }
+
+/* Page turns ---------------------------------------------------------------- */
+
+export type TurnDirection = 'forward' | 'back'
+
+const TURN_ATTRIBUTE = 'data-page-turn'
+/** The longest a turn waits for the new page to be drawn before it flips anyway. */
+const TURN_RENDER_WAIT_MS = 1500
+
+/**
+ * Whether a page turn can be drawn at all. Reduced motion still turns, as a
+ * plain cross-fade (reader.css), so only the missing API rules it out.
+ */
+export function canTurnPage(): boolean {
+  return typeof document !== 'undefined' && typeof document.startViewTransition === 'function'
+}
+
+/**
+ * Runs `update` as a page turn: the old page swings over its spine and the new
+ * one shows underneath. `update` must start the change (a navigation) and
+ * return a promise for the new page being on screen, which the browser waits
+ * for before it draws the new snapshot. Callers should have the new content
+ * already in hand: the page is frozen while this waits, so the wait is capped.
+ *
+ * Returns false, doing nothing, where View Transitions are missing; the caller
+ * then changes the page as it would have.
+ */
+export function transitionPage(
+  direction: TurnDirection,
+  update: () => Promise<void> | void,
+): boolean {
+  if (!canTurnPage()) return false
+
+  const root = document.documentElement
+  root.setAttribute(TURN_ATTRIBUTE, direction)
+  const transition = document.startViewTransition(async () => {
+    const drawn = Promise.resolve(update())
+    await Promise.race([
+      drawn,
+      new Promise<void>((resolve) => window.setTimeout(resolve, TURN_RENDER_WAIT_MS)),
+    ])
+  })
+  transition.finished
+    .catch(() => {
+      // Skipped by another transition: the update has still run.
+    })
+    .finally(() => root.removeAttribute(TURN_ATTRIBUTE))
+  return true
+}
