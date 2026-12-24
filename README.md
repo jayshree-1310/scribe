@@ -143,7 +143,7 @@ retired on 2026-12-03, once everything in them had landed or moved to
   splash; comment hearts fill and pop
 - **Search** — widens while you type on desktop; on phones it folds into an
   icon and opens across the top bar
-- **Seasonal themes** — Lunar New Year, Eid, Halloween, Diwali, Christmas and
+- **Seasonal themes** — Lunar New Year, Eid (al-Fitr and al-Adha), Halloween, Diwali, Christmas and
   New Year, each offered in the same picker only for a few days around its
   date, and on only if you pick one; it lasts until its last day. A banner
   says when one is ready ("The Diwali theme is here, until 10 November"),

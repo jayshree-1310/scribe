@@ -151,9 +151,29 @@ describe('the other festivals', () => {
     expect(run && runKey({ id: 'eid' }, run)).toBe('eid:1448')
   })
 
-  it('gives each of the two Eids in 2033 its own name', () => {
+  it('gives each of the two Eid al-Fitrs in 2033 its own name', () => {
     const eid = SEASONS.find((season) => season.id === 'eid')!
-    expect(eid.runs(2033).map((run) => runKey(eid, run))).toEqual(['eid:1454', 'eid:1455'])
+    const fitr = eid.runs(2033).filter((run) => !run.part)
+    expect(fitr.map((run) => runKey(eid, run))).toEqual(['eid:1454', 'eid:1455'])
+  })
+
+  it('offers Eid again around Eid al-Adha, named apart from the Fitr of its Hijri year', () => {
+    // 2027: 17 May, 10 Dhul Hijjah 1448 — the same Hijri year as the March Eid.
+    expect(offered(on(2027, 5, 14))).toEqual([])
+    expect(offered(on(2027, 5, 15))).toEqual(['eid'])
+    expect(offered(on(2027, 5, 20))).toEqual(['eid'])
+    expect(offered(on(2027, 5, 21))).toEqual([])
+    const run = offeredRun(on(2027, 5, 17), 'eid')
+    expect(run && runKey({ id: 'eid' }, run)).toBe('eid:1448-adha')
+  })
+
+  it('reads a pick or a told list that names an Adha run', () => {
+    expect(parseSeasonPick('eid:1448-adha|2027-05-16')).toEqual({
+      id: 'eid',
+      run: 'eid:1448-adha',
+      since: '2027-05-16',
+    })
+    expect(parseSeasonTold('eid:1448 eid:1448-adha')).toEqual(['eid:1448', 'eid:1448-adha'])
   })
 
   it('keeps every Diwali and Lunar New Year inside its usual weeks', () => {

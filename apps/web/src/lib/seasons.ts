@@ -59,6 +59,12 @@ export interface SeasonRun {
    * 23 December), so it is named `eid:1454` and `eid:1455`.
    */
   year?: number
+  /**
+   * Tells apart two runs of one season that share a year: Eid al-Adha falls
+   * in the same Hijri year as the Eid al-Fitr before it, so it is named
+   * `eid:1448-adha` beside `eid:1448`.
+   */
+  part?: string
 }
 
 /** Local midnight on a calendar day. `month` is 1-12. */
@@ -83,7 +89,12 @@ function fixed(month: number, date: number, before: number, after: number) {
  * offered from `before` days ahead to `after` days after. Each entry may name
  * its run's year (see `SeasonRun.year`).
  */
-function listed(dates: readonly (string | readonly [string, number])[], before: number, after: number) {
+function listed(
+  dates: readonly (string | readonly [string, number])[],
+  before: number,
+  after: number,
+  part?: string,
+) {
   return (year: number): SeasonRun[] =>
     dates.flatMap((entry) => {
       const [date, named] = typeof entry === 'string' ? [entry, undefined] : entry
@@ -91,7 +102,8 @@ function listed(dates: readonly (string | readonly [string, number])[], before: 
       if (y !== year) return []
       const peak = day(y, m, d)
       const run: SeasonRun = { start: addDays(peak, -before), peak, end: addDays(peak, after) }
-      return named ? [{ ...run, year: named }] : [run]
+      const named_ = named ? { ...run, year: named } : run
+      return [part ? { ...named_, part } : named_]
     })
 }
 
@@ -146,6 +158,23 @@ const EID_AL_FITR = [
   ['2035-12-01', 1457],
 ] as const
 
+/** Eid al-Adha (10 Dhul Hijjah), expected dates, with the Hijri year of each. */
+const EID_AL_ADHA = [
+  ['2026-05-27', 1447],
+  ['2027-05-17', 1448],
+  ['2028-05-05', 1449],
+  ['2029-04-24', 1450],
+  ['2030-04-13', 1451],
+  ['2031-04-02', 1452],
+  ['2032-03-22', 1453],
+  ['2033-03-11', 1454],
+  ['2034-03-01', 1455],
+  ['2035-02-18', 1456],
+] as const
+
+const eidAlFitr = listed(EID_AL_FITR, 2, 2)
+const eidAlAdha = listed(EID_AL_ADHA, 2, 3, 'adha')
+
 /** The festivals, in the order they come in a year. */
 export const SEASONS: readonly CalendarSeason[] = [
   {
@@ -161,8 +190,9 @@ export const SEASONS: readonly CalendarSeason[] = [
     name: 'Eid',
     greeting: 'Eid Mubarak from Scribe',
     themeColor: '#0b6b4f',
-    // From the last days of Ramadan through the three days of Eid.
-    runs: listed(EID_AL_FITR, 2, 2),
+    // Eid al-Fitr: from the last days of Ramadan through the three days of Eid.
+    // Eid al-Adha: from the day before Arafah through the days of sacrifice.
+    runs: (year) => [...eidAlFitr(year), ...eidAlAdha(year)],
   },
   {
     id: 'halloween',
@@ -260,7 +290,7 @@ export function nextSeason(
 
 /** Names one run of one season: `christmas:2026`, `birthday:2027`, `eid:1448`. */
 export function runKey(season: Pick<Season, 'id'>, run: SeasonRun): string {
-  return `${season.id}:${run.year ?? run.peak.getFullYear()}`
+  return `${season.id}:${run.year ?? run.peak.getFullYear()}${run.part ? `-${run.part}` : ''}`
 }
 
 /** The next local midnight after `now`, when the season may change. */
@@ -350,7 +380,7 @@ export interface SeasonPick {
 }
 
 export function parseSeasonPick(value: string | null): SeasonPick | null {
-  const match = /^([a-z]+):(\d{4})\|(\d{4}-\d{2}-\d{2})$/.exec(value ?? '')
+  const match = /^([a-z]+):(\d{4}(?:-[a-z]+)?)\|(\d{4}-\d{2}-\d{2})$/.exec(value ?? '')
   if (!match) return null
   const season = SEASONS.find((entry) => entry.id === match[1])
   if (!season) return null
@@ -498,7 +528,7 @@ export const SEASON_TOLD_KEY = 'scribe:season-told'
 const TOLD_KEPT = 16
 
 export function parseSeasonTold(value: string | null): string[] {
-  return (value ?? '').split(' ').filter((key) => /^[a-z]+:\d{4}$/.test(key))
+  return (value ?? '').split(' ').filter((key) => /^[a-z]+:\d{4}(?:-[a-z]+)?$/.test(key))
 }
 
 export function readSeasonTold(): string[] {
