@@ -11,6 +11,7 @@ import {
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAsync } from '../hooks/useAsync'
 import { usePagedLayout } from '../hooks/usePagedLayout'
+import { dragAngle, dragProgress, shouldCommit, startsDrag, type DragDirection } from '../lib/page-drag'
 import { swipeDirection, tapZone } from '../lib/pages'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useReadingProgress } from '../hooks/useReadingProgress'
@@ -1495,22 +1496,88 @@ export function ReaderPage() {
 
   /* Pages mode: taps and swipes ------------------------------------------ */
 
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const touchStart = useRef<{ x: number; y: number; at: number } | null>(null)
+  /** A page being dragged with a finger: which way, and how far it has gone. */
+  const dragging = useRef<{ direction: DragDirection; progress: number; velocity: number } | null>(null)
+  const { goTo: pagerGoTo, pages: pagerPages } = pager
   const onPagesTouchStart = useCallback((event: React.TouchEvent) => {
     const touch = event.touches[0]
-    touchStart.current = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null
+    dragging.current = null
+    touchStart.current =
+      event.touches.length === 1 && touch
+        ? { x: touch.clientX, y: touch.clientY, at: Date.now() }
+        : null
   }, [])
+  const onPagesTouchMove = useCallback(
+    (event: React.TouchEvent<HTMLElement>) => {
+      const start = touchStart.current
+      const touch = event.touches[0]
+      const viewer = event.currentTarget
+      if (!start || !touch || prefersReducedMotion()) return
+      const dx = touch.clientX - start.x
+      const dy = touch.clientY - start.y
+      let drag = dragging.current
+      if (!drag) {
+        const direction = startsDrag(dx, dy)
+        // A turn to another chapter has no leaf to lift; the swipe does it on release.
+        if (!direction || window.getSelection()?.toString()) return
+        const target = currentPage + (direction === 'forward' ? 1 : -1)
+        if (target < 0 || target >= pagerPages) return
+        drag = { direction, progress: 0, velocity: 0 }
+        dragging.current = drag
+        viewer.style.transition = 'none'
+        viewer.style.willChange = 'transform'
+        viewer.style.transformOrigin = direction === 'forward' ? 'left center' : 'right center'
+      }
+      const progress = dragProgress(dx, viewer.clientWidth, drag.direction)
+      const elapsed = Math.max(1, Date.now() - start.at)
+      dragging.current = { direction: drag.direction, progress, velocity: Math.abs(dx) / elapsed }
+      const angle = dragAngle(progress) * (drag.direction === 'forward' ? -1 : 1)
+      viewer.style.transform = `perspective(1800px) rotateY(${angle}deg)`
+      viewer.style.boxShadow = `${drag.direction === 'forward' ? 14 : -14}px 0 38px rgb(0 0 0 / ${(0.3 * Math.sin(progress * Math.PI)).toFixed(3)})`
+    },
+    [currentPage, pagerPages],
+  )
   const onPagesTouchEnd = useCallback(
-    (event: React.TouchEvent) => {
+    (event: React.TouchEvent<HTMLElement>) => {
       const start = touchStart.current
       const touch = event.changedTouches[0]
+      const drag = dragging.current
+      const viewer = event.currentTarget
       touchStart.current = null
+      dragging.current = null
+      if (drag) {
+        const commit = shouldCommit(drag.progress, drag.velocity)
+        const reset = () => {
+          viewer.style.transition = ''
+          viewer.style.transform = ''
+          viewer.style.boxShadow = ''
+          viewer.style.willChange = ''
+          viewer.style.transformOrigin = ''
+        }
+        viewer.style.transition = 'transform 180ms ease-out, box-shadow 180ms ease-out'
+        if (commit) {
+          const sign = drag.direction === 'forward' ? -1 : 1
+          viewer.style.transform = `perspective(1800px) rotateY(${sign * 100}deg)`
+          window.setTimeout(() => {
+            reset()
+            // The leaf is gone: show the next page without a second flip.
+            pagerGoTo(currentPage + (drag.direction === 'forward' ? 1 : -1), false)
+            viewer.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 180 })
+          }, 190)
+        } else {
+          viewer.style.transform = ''
+          viewer.style.boxShadow = ''
+          window.setTimeout(reset, 190)
+        }
+        return
+      }
       // A long press that selected text is not a swipe.
       if (!start || !touch || window.getSelection()?.toString()) return
       const direction = swipeDirection(touch.clientX - start.x, touch.clientY - start.y)
       if (direction) turnPage(direction === 'forward' ? 1 : -1)
     },
-    [turnPage],
+    [turnPage, pagerGoTo, currentPage],
   )
   const onPagesClick = useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
@@ -1997,7 +2064,9 @@ export function ReaderPage() {
             ref={pagerViewerRef}
             onClick={paged ? onPagesClick : undefined}
             onTouchStart={paged ? onPagesTouchStart : undefined}
+            onTouchMove={paged ? onPagesTouchMove : undefined}
             onTouchEnd={paged ? onPagesTouchEnd : undefined}
+            onTouchCancel={paged ? onPagesTouchEnd : undefined}
           >
           <article className="reader__article" ref={articleRef}>
             {/*

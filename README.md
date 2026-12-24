@@ -121,7 +121,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
   signed-in readers so the turn never waits
 - **Pages mode** — a Scroll | Pages setting lays the chapter out as book pages (a
   two-page spread on a wide screen) that turn on a tap, swipe or key, and keep
-  your place across font size, width and layout changes
+  your place across font size, width and layout changes; on touch screens the
+  page follows your finger as you drag
 - **Reading lists** — curated lists, public or private, with a note per story;
   put a list's stories in your own order (newest first by default); follow
   other readers' lists, search them by name, note or story title, browse them
