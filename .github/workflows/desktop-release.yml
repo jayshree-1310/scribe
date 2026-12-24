@@ -78,6 +78,11 @@ jobs:
             export CSC_IDENTITY_AUTO_DISCOVERY=false
             extra="-c.mac.notarize=false"
           fi
+          # An unset secret arrives as an empty string, which electron-builder reads
+          # as a file path ("apps/desktop not a file"). Remove empty ones entirely.
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -z "${!v}" ] && unset "$v"
+          done
           pnpm build
           npx electron-builder --publish "$PUBLISH" $extra
 
