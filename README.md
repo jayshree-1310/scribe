@@ -1570,7 +1570,7 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 - [x] CI — GitHub Actions on every push and pull request; deploys are not
       gated on it yet
 - [ ] Performance optimization
-- [ ] Security hardening review
+- [x] Security hardening review — `docs/ISSUES.md` (2026-12-24); a CSP is still to do
 - [ ] Monitoring
 - [ ] Email delivery in production (Resend) — `docs/ISSUES.md` I-2
 

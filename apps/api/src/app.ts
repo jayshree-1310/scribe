@@ -68,20 +68,31 @@ if (process.env.TRUST_PROXY) {
 }
 
 /**
- * `CORS_ORIGIN` takes a comma-separated allowlist. Left unset, every origin is
- * allowed — the same behaviour this app shipped with, and what the Vite dev
- * proxy expects.
+ * `CORS_ORIGIN` takes a comma-separated allowlist. Left unset outside
+ * production, every origin is allowed — what the Vite dev proxy expects. Left
+ * unset in production, no cross-origin caller is: the refresh cookie is
+ * `SameSite=None` there, so an open policy is one forgotten variable away from
+ * any website being able to call the API as a signed-in reader. Same-origin
+ * deployments (nginx in `docker-compose.prod.yml`) need no CORS at all.
  */
 const corsOrigins = process.env.CORS_ORIGIN?.split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+if (!corsOrigins?.length && process.env.NODE_ENV === "production") {
+  logger.warn(
+    "CORS_ORIGIN is not set: cross-origin browser requests to the API are refused",
+  );
+}
 
 app.use(helmet());
 app.use(
   cors(
     corsOrigins?.length
       ? { origin: corsOrigins, credentials: true }
-      : undefined,
+      : process.env.NODE_ENV === "production"
+        ? { origin: false }
+        : undefined,
   ),
 );
 app.use(express.json({ limit: "256kb" }));

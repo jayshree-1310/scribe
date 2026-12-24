@@ -232,6 +232,21 @@ services:
       - key: VITE_GOOGLE_CLIENT_ID
         sync: false
     headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
       # The service worker (built by apps/web/vite.config.ts) must never be
       # cached: the browser compares it byte for byte to notice a release, so
       # a cached copy would keep readers on the old app indefinitely. Its
