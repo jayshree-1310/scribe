@@ -143,3 +143,18 @@ usable: reading, writing, publishing, comments, clubs, search. What changes:
 | `AI_RESULT_CACHE_SECONDS` | `86400` | How long explanations are reused |
 | `AI_LOG_CONTENT` | `off` | Debug-only prompt logging; ignored in production |
 | `AI_INPUT_USD_PER_MTOK`, `AI_OUTPUT_USD_PER_MTOK` | — | Prices, for spend in dollars |
+
+## Turning a festival theme off
+
+Seasonal themes have the same kind of switch (a Redis set, read with a 10 s
+cache, everything on if Redis is away):
+
+```bash
+pnpm --filter api seasons:ops status
+pnpm --filter api seasons:ops off christmas   # halloween diwali christmas newyear lunarnewyear eid
+pnpm --filter api seasons:ops on christmas
+```
+
+An administrator can also call `PUT /api/seasons/switches` with
+`{"season": "eid", "enabled": false}`. The web app reads `GET /api/seasons` once
+per page load. The birthday theme has no switch.

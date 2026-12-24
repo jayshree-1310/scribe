@@ -18,6 +18,8 @@
  * Seasons follow the viewer's own local date, since that is when the festival
  * happens for them. Everyone sees the same calendar.
  */
+import { seasonsOff } from './seasons-off'
+
 
 export const SEASON_IDS = [
   'halloween',
@@ -254,6 +256,12 @@ function runsAround(today: Date, seasons: readonly CalendarSeason[]) {
   )
 }
 
+/** The festivals not switched off by an administrator (`lib/seasons-off.ts`). */
+function activeSeasons(): readonly CalendarSeason[] {
+  const off = seasonsOff()
+  return off.length === 0 ? SEASONS : SEASONS.filter((season) => !off.includes(season.id))
+}
+
 const covers = (run: SeasonRun, today: number) =>
   run.start.getTime() <= today && today <= run.end.getTime()
 
@@ -263,7 +271,7 @@ const covers = (run: SeasonRun, today: number) =>
  */
 export function seasonsOffered(
   now: Date,
-  seasons: readonly CalendarSeason[] = SEASONS,
+  seasons: readonly CalendarSeason[] = activeSeasons(),
 ): { season: CalendarSeason; run: SeasonRun }[] {
   const today = startOfDay(now).getTime()
   return runsAround(startOfDay(now), seasons)
@@ -279,7 +287,7 @@ export function offeredRun(now: Date, id: SeasonId): SeasonRun | null {
 /** The next festival to be offered after `now`'s local date. */
 export function nextSeason(
   now: Date,
-  seasons: readonly CalendarSeason[] = SEASONS,
+  seasons: readonly CalendarSeason[] = activeSeasons(),
 ): { season: CalendarSeason; run: SeasonRun } | null {
   const today = startOfDay(now).getTime()
   const upcoming = runsAround(startOfDay(now), seasons)

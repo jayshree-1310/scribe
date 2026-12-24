@@ -186,6 +186,7 @@ const EXEMPT: Record<string, string> = Object.fromEntries(
       "moderation.ts POST /moderation/users/:id/reinstate",
       "ai.ts POST /admin/jobs/:id/retry",
       "ai.ts PUT /admin/switches",
+      "seasons.ts PUT /switches",
     ].map((route) => [route, "administrators only; `assertSuspendable` refuses to suspend one"]),
 
     // Generation for the caller alone; nothing it returns is published by it.

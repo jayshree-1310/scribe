@@ -31,6 +31,7 @@ import {
   type SeasonId,
   type SeasonRun,
 } from '../../lib/seasons'
+import { loadSeasonsOff, useSeasonsOff } from '../../lib/seasons-off'
 import {
   ACCENT_STORAGE_KEY,
   DEFAULT_ACCENT,
@@ -135,9 +136,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     for (const key of RETIRED_SEASON_KEYS) store(key, null)
   }, [])
 
+  // Festivals an administrator has switched off (I-74); read once per load.
+  const seasonsOff = useSeasonsOff()
+  useEffect(() => {
+    void loadSeasonsOff()
+  }, [])
+
   const showing = useMemo(
     () => resolveSeason(now, { preview, pick: seasonPick, birthday, birthdaySkip }),
-    [now, preview, seasonPick, birthday, birthdaySkip],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `seasonsOff` changes what `resolveSeason` reads
+    [now, preview, seasonPick, birthday, birthdaySkip, seasonsOff],
   )
   const season = showing?.season ?? null
   const seasonSource = showing?.source ?? null
@@ -148,9 +156,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       ...(birthdayRun ? [{ season: BIRTHDAY_SEASON, run: birthdayRun }] : []),
       ...seasonsOffered(now),
     ],
-    [now, birthdayRun],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see `showing`
+    [now, birthdayRun, seasonsOff],
   )
-  const upcomingSeason = useMemo(() => nextSeason(now), [now])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- see `showing`
+  const upcomingSeason = useMemo(() => nextSeason(now), [now, seasonsOff])
 
   // Before paint, so the first frame React draws already has the season's
   // colours. (Before React, the inline script in `index.html` has painted the
@@ -252,7 +262,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setSeasonPick(pick)
       })
     },
-    [now, birthdayRun, markTold],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `offeredRun` reads `seasonsOff`
+    [now, birthdayRun, markTold, seasonsOff],
   )
 
   const value = useMemo(

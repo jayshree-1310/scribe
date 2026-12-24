@@ -7,6 +7,7 @@ import { formatCount, formatDate, formatRating } from '../lib/format'
 import * as books from '../data/books-api'
 import * as storiesApi from '../data/stories-api'
 import * as listsApi from '../data/reading-lists-api'
+import { useSeasonsOff } from '../lib/seasons-off'
 import { SEASON_SHELF_ID, shelfOn } from '../lib/season-shelves'
 import {
   BOOK_SORTS,
@@ -236,7 +237,9 @@ function StoryRail({
  * season's popover links here by `#season-shelf`.
  */
 function SeasonShelf() {
-  const offered = useMemo(() => shelfOn(new Date()), [])
+  const seasonsOff = useSeasonsOff()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `shelfOn` reads `seasonsOff`
+  const offered = useMemo(() => shelfOn(new Date()), [seasonsOff])
   const { hash } = useLocation()
   const genre = offered?.shelf.genre
   const found = useAsync(async () => {
