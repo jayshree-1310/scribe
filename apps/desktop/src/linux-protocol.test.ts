@@ -16,7 +16,9 @@ describe("linux scribe:// registration", () => {
     expect(entry).toContain(
       'Exec="/opt/electron" "/home/me/scribe/apps/desktop" %U',
     );
-    expect(entry).toContain("NoDisplay=true");
+    expect(entry).toContain("Icon=scribe");
+    expect(entry).toContain("StartupWMClass=scribe");
+    expect(entry).not.toContain("NoDisplay");
   });
   it("quotes paths with spaces and special characters", () => {
     expect(quoteExecArg("/home/a b/Scribe.AppImage")).toBe(

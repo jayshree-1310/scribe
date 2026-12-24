@@ -22,6 +22,7 @@ import { SignInCoordinator } from "./signin";
 import { buildMenu } from "./menu";
 import {
   DESKTOP_FILE_NAME,
+  OLD_DESKTOP_FILE_NAME,
   desktopEntry,
   isSystemInstall,
   launchCommand,
@@ -211,6 +212,21 @@ function registerLinuxLinkHandler(): void {
       "applications",
     );
     fs.mkdirSync(dir, { recursive: true });
+    // Desktop shells cannot read inside the app archive, so the icon is copied
+    // out to the user's icon folder, where the entry names it as "scribe".
+    const iconDir = path.join(
+      path.dirname(dir),
+      "icons",
+      "hicolor",
+      "512x512",
+      "apps",
+    );
+    fs.mkdirSync(iconDir, { recursive: true });
+    fs.copyFileSync(
+      path.join(__dirname, "..", "resources", "icon.png"),
+      path.join(iconDir, "scribe.png"),
+    );
+    fs.rmSync(path.join(dir, OLD_DESKTOP_FILE_NAME), { force: true });
     const file = path.join(dir, DESKTOP_FILE_NAME);
     const entry = desktopEntry(
       launchCommand({
@@ -243,6 +259,9 @@ function registerLinuxLinkHandler(): void {
 
 // One copy at a time. A second launch, or a scribe:// link on Windows and
 // Linux, lands in the copy that is already open.
+// Wayland and X11 identify the window by this name; it must match scribe.desktop.
+if (process.platform === "linux") app.setDesktopName("scribe.desktop");
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

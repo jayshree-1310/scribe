@@ -3,7 +3,10 @@
 // an AppImage does not, and Electron's setAsDefaultProtocolClient does nothing
 // useful without one. So the app writes its own, in the user's own folder.
 
-export const DESKTOP_FILE_NAME = "scribe-link-handler.desktop";
+// Named after the window class (`scribe`) so the dock and taskbar match the
+// window to this entry and show its icon instead of a generic one.
+export const DESKTOP_FILE_NAME = "scribe.desktop";
+export const OLD_DESKTOP_FILE_NAME = "scribe-link-handler.desktop";
 
 // The Exec line is parsed by the desktop environment, so each word is quoted
 // and the characters that are special inside quotes are escaped.
@@ -11,15 +14,17 @@ export function quoteExecArg(arg: string): string {
   return `"${arg.replace(/(["`$\\])/g, "\\$1").replace(/%/g, "%%")}"`;
 }
 
-export function desktopEntry(command: string[]): string {
+export function desktopEntry(command: string[], icon = "scribe"): string {
   return [
     "[Desktop Entry]",
     "Type=Application",
     "Name=Scribe",
-    "Comment=Opens scribe:// links in Scribe",
+    "Comment=Read, write and share stories",
+    `Icon=${icon}`,
+    "StartupWMClass=scribe",
+    "Categories=Office;Literature;",
     `Exec=${[...command.map(quoteExecArg), "%U"].join(" ")}`,
     "Terminal=false",
-    "NoDisplay=true",
     "MimeType=x-scheme-handler/scribe;",
     "",
   ].join("\n");
