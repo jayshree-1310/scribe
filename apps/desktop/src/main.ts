@@ -8,6 +8,8 @@ import {
   Menu,
 } from "electron";
 import fs from "node:fs";
+import os from "node:os";
+import { execFile } from "node:child_process";
 import path from "node:path";
 import {
   PROTOCOL,
@@ -18,6 +20,12 @@ import {
 } from "./links";
 import { SignInCoordinator } from "./signin";
 import { buildMenu } from "./menu";
+import {
+  DESKTOP_FILE_NAME,
+  desktopEntry,
+  isSystemInstall,
+  launchCommand,
+} from "./linux-protocol";
 import { TITLEBAR_HEIGHT, parseTitleBarColors } from "./titlebar";
 import { MIN_SIZE, restoreBounds } from "./window-state";
 import { UPDATE_CHECK_INTERVAL_MS, shouldCheckForUpdates } from "./updates";
@@ -134,6 +142,8 @@ function focusWindow(): void {
 // scribe:// links arrive here. The sign-in handoff takes the ones it is
 // waiting for; any other link only brings the window forward.
 function handleScribeLink(link: string): void {
+  if (process.env.SCRIBE_DEBUG_LINKS)
+    console.log("scribe link received:", link.slice(0, 40));
   signIn.accept(link);
   focusWindow();
 }
@@ -189,6 +199,48 @@ function startUpdates(): void {
   setInterval(check, UPDATE_CHECK_INTERVAL_MS).unref();
 }
 
+// Linux: tell the desktop that this app opens scribe:// links, unless the .deb
+// already did. Without it Google sign-in finishes in the browser and goes nowhere.
+function registerLinuxLinkHandler(): void {
+  if (process.platform !== "linux") return;
+  const appImage = process.env.APPIMAGE;
+  if (!appImage && isSystemInstall(process.execPath)) return; // the .deb's own entry handles links
+  try {
+    const dir = path.join(
+      process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"),
+      "applications",
+    );
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, DESKTOP_FILE_NAME);
+    const entry = desktopEntry(
+      launchCommand({
+        appImage,
+        execPath: process.execPath,
+        appPath:
+          process.defaultApp && process.argv[1]
+            ? path.resolve(process.argv[1])
+            : undefined,
+        argv: process.argv,
+      }),
+    );
+    let current = "";
+    try {
+      current = fs.readFileSync(file, "utf8");
+    } catch {
+      // first run
+    }
+    if (current !== entry) fs.writeFileSync(file, entry);
+    execFile(
+      "xdg-mime",
+      ["default", DESKTOP_FILE_NAME, `x-scheme-handler/${PROTOCOL}`],
+      () => {},
+    );
+    execFile("update-desktop-database", [dir], () => {});
+  } catch (err) {
+    console.warn("Could not register scribe:// links:", err);
+  }
+}
+
 // One copy at a time. A second launch, or a scribe:// link on Windows and
 // Linux, lands in the copy that is already open.
 if (!app.requestSingleInstanceLock()) {
@@ -226,6 +278,7 @@ if (!app.requestSingleInstanceLock()) {
     } else {
       app.setAsDefaultProtocolClient(PROTOCOL);
     }
+    registerLinuxLinkHandler();
     registerIpc();
     Menu.setApplicationMenu(buildMenu(() => mainWindow, webUrl));
     createWindow();
