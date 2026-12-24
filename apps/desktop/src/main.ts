@@ -222,9 +222,10 @@ function registerLinuxLinkHandler(): void {
       "apps",
     );
     fs.mkdirSync(iconDir, { recursive: true });
+    const iconFile = path.join(iconDir, "scribe.png");
     fs.copyFileSync(
       path.join(__dirname, "..", "resources", "icon.png"),
-      path.join(iconDir, "scribe.png"),
+      iconFile,
     );
     fs.rmSync(path.join(dir, OLD_DESKTOP_FILE_NAME), { force: true });
     const file = path.join(dir, DESKTOP_FILE_NAME);
@@ -238,6 +239,7 @@ function registerLinuxLinkHandler(): void {
             : undefined,
         argv: process.argv,
       }),
+      iconFile, // a file path, so no icon-theme lookup or cache is involved
     );
     let current = "";
     try {
