@@ -326,9 +326,9 @@ const PALETTES: Record<QuoteCardStyle, Palette> = {
 const SERIF = "Newsreader, 'Iowan Old Style', Georgia, serif"
 const SANS = "Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
 
-/** The bookmark from `ScribeMark`, in its 24-unit box. */
+/** The bookmark-nib from `ScribeMark`, in its 24-unit box. */
 const MARK_PATH =
-  'M6.6 4.6A1.9 1.9 0 0 1 8.5 2.7h7A1.9 1.9 0 0 1 17.4 4.6v16.1c0 .9-1 1.4-1.7.9L12 18.7l-3.7 2.9c-.7.5-1.7 0-1.7-.9z'
+  'M7.1 6.15a2.25 2.25 0 0 1 2.25-2.25h5.3a2.25 2.25 0 0 1 2.25 2.25v5.6c0 3.15-2.5 5.25-4.9 8.4C9.6 17.3 7.1 15.7 7.1 11.75z M12 9a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 12 9z M11.55 11.7h.9v7.5h-.9z'
 
 /**
  * Where everything sits, per shape, in card pixels.
@@ -624,7 +624,7 @@ function paint(
   context.translate(tileX + 9 * k, padY + 9 * k)
   context.scale((tileSize - 18 * k) / 24, (tileSize - 18 * k) / 24)
   context.fillStyle = palette.mark
-  context.fill(new Path2D(MARK_PATH))
+  context.fill(new Path2D(MARK_PATH), 'evenodd')
   context.restore()
   context.fillStyle = palette.ink
   context.fillText('Scribe', g.width - padX - wordWidth, padY + 41 * k)

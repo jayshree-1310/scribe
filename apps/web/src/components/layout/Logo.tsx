@@ -17,7 +17,8 @@ interface LogoProps {
 }
 
 /**
- * The Scribe mark: a bookmark, drawn as one solid shape.
+ * The Scribe mark: a bookmark that ends in a pen nib, drawn as one solid shape
+ * with the nib's breather hole and slit cut out.
  *
  * It is deliberately a single bold silhouette with no interior detail — the
  * mark has to survive a 16px favicon and a monochrome print, and thin strokes
@@ -37,7 +38,8 @@ export function ScribeMark({ className }: { className?: string }) {
     >
       <path
         fill="currentColor"
-        d="M6.6 4.6A1.9 1.9 0 0 1 8.5 2.7h7A1.9 1.9 0 0 1 17.4 4.6v16.1c0 .9-1 1.4-1.7.9L12 18.7l-3.7 2.9c-.7.5-1.7 0-1.7-.9z"
+        fillRule="evenodd"
+        d="M7.1 6.15a2.25 2.25 0 0 1 2.25-2.25h5.3a2.25 2.25 0 0 1 2.25 2.25v5.6c0 3.15-2.5 5.25-4.9 8.4C9.6 17.3 7.1 15.7 7.1 11.75z M12 9a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 12 9z M11.55 11.7h.9v7.5h-.9z"
       />
     </svg>
   )
