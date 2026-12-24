@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useAsync } from '../hooks/useAsync'
 import { useAuth } from '../lib/auth'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
@@ -7,6 +7,7 @@ import { formatCount, formatDate, formatRating } from '../lib/format'
 import * as books from '../data/books-api'
 import * as storiesApi from '../data/stories-api'
 import * as listsApi from '../data/reading-lists-api'
+import { SEASON_SHELF_ID, shelfOn } from '../lib/season-shelves'
 import {
   BOOK_SORTS,
   BOOK_SORT_LABELS,
@@ -223,6 +224,53 @@ function StoryRail({
                 <StoryCard story={story} />
               </li>
             ))}
+      </StoryShelf>
+    </section>
+  )
+}
+
+/**
+ * The festival's shelf (`lib/season-shelves.ts`): public stories of a genre
+ * chosen for the season, while the season is offered. Nothing at all when
+ * there is no festival, the genre is missing, or it has no story yet. The
+ * season's popover links here by `#season-shelf`.
+ */
+function SeasonShelf() {
+  const offered = useMemo(() => shelfOn(new Date()), [])
+  const { hash } = useLocation()
+  const genre = offered?.shelf.genre
+  const found = useAsync(async () => {
+    if (!genre) return null
+    const genres = await storiesApi.getGenres()
+    const match = genres.find((entry) => entry.name.toLowerCase() === genre.toLowerCase())
+    if (!match || match.storyCount === 0) return null
+    return (await storiesApi.listStories({ genreId: match.id, sort: 'trending', limit: 10 })).items
+  }, [genre])
+
+  const stories = found.data
+  const ready = found.status === 'ready' && stories && stories.length > 0
+  useEffect(() => {
+    if (ready && hash === `#${SEASON_SHELF_ID}`) {
+      document.getElementById(SEASON_SHELF_ID)?.scrollIntoView({ block: 'start' })
+    }
+  }, [ready, hash])
+
+  if (!offered || !ready) return null
+
+  return (
+    <section className="rail" id={SEASON_SHELF_ID} aria-labelledby={`${SEASON_SHELF_ID}-title`}>
+      <header className="rail__head">
+        <h2 className="rail__title" id={`${SEASON_SHELF_ID}-title`}>
+          {offered.shelf.title}
+        </h2>
+        <p className="rail__desc">{offered.shelf.description}</p>
+      </header>
+      <StoryShelf label={offered.shelf.title}>
+        {stories.map((story) => (
+          <li key={story.id}>
+            <StoryCard story={story} />
+          </li>
+        ))}
       </StoryShelf>
     </section>
   )
@@ -534,6 +582,8 @@ export function DiscoverPage() {
               stories={stories.data}
               onRetry={stories.reload}
             />
+
+            <SeasonShelf />
 
             <ListRail />
 

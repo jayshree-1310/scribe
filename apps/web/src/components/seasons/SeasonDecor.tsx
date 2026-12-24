@@ -14,6 +14,7 @@ import { findAccent, useTheme } from '../../lib/theme'
 import { useToast } from '../../lib/toast'
 import { DropdownMenu, MenuItem, MenuSeparator } from '../ui/DropdownMenu'
 import { Icon } from '../ui/Icon'
+import { SEASON_SHELVES, SEASON_SHELF_PATH } from '../../lib/season-shelves'
 import {
   SEASON_ART,
   SeasonDecorContext,
@@ -128,6 +129,8 @@ export function SeasonMark() {
     ? birthdayGreeting(new Date(), seasonRun, birthdayName(session?.user ?? null))
     : season.greeting
   const colour = findAccent(accent)?.name ?? 'your colour'
+  // Only while the festival is really on: a preview has no shelf to show.
+  const shelf = seasonRun && !isBirthday ? SEASON_SHELVES[season.id] : undefined
 
   return (
     <span className="season-mark" data-season-art={season.id}>
@@ -153,6 +156,14 @@ export function SeasonMark() {
           </p>
         </div>
         <MenuSeparator />
+        {shelf ? (
+          <MenuItem
+            icon={<Icon name="book-open" size="1rem" />}
+            onSelect={() => navigate(SEASON_SHELF_PATH)}
+          >
+            {shelf.title}
+          </MenuItem>
+        ) : null}
         <MenuItem
           icon={<Icon name="settings" size="1rem" />}
           onSelect={() => navigate('/settings?section=appearance')}

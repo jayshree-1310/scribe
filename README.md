@@ -154,7 +154,8 @@ retired on 2026-12-03, once everything in them had landed or moved to
   bats, a drifting ghost and jack-o'-lanterns; Diwali has diyas, rangoli and
   rising sky lanterns; Lunar New Year has red lanterns and falling plum
   blossom; Eid has a crescent moon, stars and lanterns. Never in the reader
-  or the editor
+  or the editor. While a festival is on, Discover also shows a seasonal shelf
+  of stories of a fitting genre ("Spooky reads"), linked from the logo's mark
 - **Birthday theme** — add your birthday (day and month, private) in
   Settings → Account, and for the week up to it Scribe dresses up for you:
   balloons, a cake, a party hat on the logo, "Happy birthday, {name}" and
