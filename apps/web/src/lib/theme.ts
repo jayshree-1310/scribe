@@ -2,7 +2,7 @@
  * Theme preference: light, dark, or follow the system.
  *
  * The resolved value is stamped on `<html data-theme>` so the whole stylesheet
- * switches at once. `index.html` applies the stored value before first paint,
+ * switches at once. `public/theme-init.js` applies the stored value before first paint,
  * which is why there is no flash of the wrong theme on load.
  *
  * The colour theme (Violet, Forest, Ocean, Amber) is stamped beside it as
@@ -25,7 +25,7 @@ export const ACCENT_STORAGE_KEY = 'scribe:accent'
  * The colour themes. Violet is what `index.css` already says; each of the
  * others is a block in `styles/themes.css` that recolours the whole app.
  * `themeColor` is the installed app's title bar (the light brand colour,
- * which `themes.test.ts` checks). The inline script in `index.html` lists
+ * which `themes.test.ts` checks). The script in `public/theme-init.js` lists
  * the ids again.
  */
 export const ACCENTS = [

@@ -423,7 +423,7 @@ export function readBirthdaySkip(): string | null {
 
 /**
  * The season showing when the reader was last here, as `id|last day`
- * (`christmas|2026-12-26`). The inline script in `index.html` reads it so the
+ * (`christmas|2026-12-26`). The script in `public/theme-init.js` reads it so the
  * page paints in the season's colours before React starts, and ignores it
  * after the last day. Only a hint: the provider decides again.
  */

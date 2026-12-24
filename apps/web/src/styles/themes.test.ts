@@ -199,8 +199,8 @@ describe.each(OTHER_ACCENTS)('the $name colour theme', (accent) => {
   })
 })
 
-it('lists every colour theme and season in the inline script that applies it before paint', async () => {
-  const html = (await import('../../index.html?raw')).default
+it('lists every colour theme and season in the script that applies it before paint', async () => {
+  const html = (await import('../../public/theme-init.js?raw')).default
   for (const accent of OTHER_ACCENTS) {
     expect(html, accent.id).toContain(`accent === '${accent.id}'`)
   }

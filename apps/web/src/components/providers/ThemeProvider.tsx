@@ -163,7 +163,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const upcomingSeason = useMemo(() => nextSeason(now), [now, seasonsOff])
 
   // Before paint, so the first frame React draws already has the season's
-  // colours. (Before React, the inline script in `index.html` has painted the
+  // colours. (Before React, the script in `public/theme-init.js` has painted the
   // page from the hint below.)
   useLayoutEffect(() => {
     const root = document.documentElement
