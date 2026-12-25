@@ -117,8 +117,8 @@ stream responses, and Scribble's answers are streamed.
   - revoking the Apple sign-in when an account is deleted, which Apple
     requires (`DELETE /api/account/me`, `apps/api/src/routes/account.ts:136`);
   - registering Scribe's sending domain with Apple's email relay, because a
-    person can hide their address behind it. Mail is not sent at all yet
-    (I-2).
+    person can hide their address behind it. Mail goes through Brevo with no
+    domain of our own yet, so this needs one first.
 - **Sign in with Apple on the website too.** Someone who joins on an iPhone
   with Apple has no password and no Google account. Without the Apple button
   on the website, they could not sign in there.
