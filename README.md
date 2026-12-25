@@ -249,6 +249,9 @@ question from the chat box to the answer, stage by stage.
 
 - Email/password signup and login, with Argon2id password hashing
 - Google sign-in (ID-token verification against a shared OAuth client id)
+- Optional two-step sign-in with an authenticator app and one-time recovery
+  codes, for password and Google sign-in alike; `pnpm --filter api 2fa:reset
+  <email>` for somebody who has lost both
 - Short-lived JWT access tokens; refresh tokens rotated and tracked in Redis,
   so a stolen refresh token can be revoked
 - `logout` and `logout-all` (every session for the user)
@@ -1499,8 +1502,8 @@ docker compose exec api pnpm --filter api test
 docker compose exec api pnpm --filter api test routes/authoring
 ```
 
-Covered today, across 70 test files: auth (incl. Google and the password/email
-flows), account, books, library, stories, authoring and scheduled chapters,
+Covered today, across 75 test files: auth (incl. Google, two-step sign-in and
+the password/email flows), account, books, library, stories, authoring and scheduled chapters,
 uploads, storage, reading progress, highlights, clubs, channels, comments,
 paragraph comments and ratings, public profiles and follows, beta readers,
 reading lists, writing challenges, author analytics, badges, notifications,
@@ -1520,7 +1523,7 @@ The web app's tests (`pnpm --filter web test`) run in jsdom with Testing
 Library, against a fake `fetch` (`apps/web/src/test/fake-api.ts`) rather than
 mocked data modules, so each one drives the real API client — the session
 bootstrap, the refresh-and-replay, the error messages — and the real data
-module above it. Covered so far (9 files): `lib/api-client.ts`; the
+module above it. Covered so far (21 files) includes `lib/api-client.ts`; the
 notifications page and its rows, including optimistic writes rolling back;
 the offline store and sync (`lib/offline.ts`); listen mode's narration;
 quote-card drawing; highlight ranges and chapter paragraphs; and the sign-in,
@@ -1572,18 +1575,17 @@ tree) and `pnpm lint` at the root (the API has no ESLint config).
 - [ ] Performance optimization
 - [x] Security hardening review — `docs/ISSUES.md` (2026-12-24); includes a CSP
 - [ ] Monitoring
-- [ ] Email delivery in production (Resend) — `docs/ISSUES.md` I-2
+- [ ] Email delivery in production (Brevo or Resend) — `docs/ISSUES.md` I-2
 
 ### Phase 8 — Desktop and mobile apps --> In progress (desktop built, mobile not started)
 
-Desktop: built and checked on Linux only. The Electron shell (I-57) runs, loading the live site; Google sign-in goes through the browser (I-58); the installers, updates and release build are written (I-59, never run with real certificates); `/download` offers the installers (I-60); and the app has its own menu, window memory, custom title bar, Linux packages and `scribe://` handler, and the new icon (I-84, I-85, I-87, I-88). Mobile (I-61 to I-67) is not started. The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
+Desktop: version 0.1.0 is on GitHub Releases (2026-12-24) for Mac, Windows and Linux; checked on Linux only. The Electron shell (I-57) runs, loading the live site; Google sign-in goes through the browser (I-58); the installers, updates and release build are written (I-59; signing not confirmed); `/download` offers the installers (I-60); and the app has its own menu, window memory, custom title bar, Linux packages and `scribe://` handler, and the new icon (I-84, I-85, I-87, I-88, I-89). Mobile (I-61 to I-67) is not started. The plans are in `docs/DESKTOP-APP.md` and `docs/MOBILE-APP.md`,
 and each step is an item in `docs/ISSUES.md` (I-54 to I-67).
 
 - [ ] A downloadable app for Mac and Windows (Electron, loading the live web
-      app) — about 1½ to 2½ weeks; the shell, Google sign-in
-      and the installer/release build are written (`pnpm --filter desktop dev`);
-      the Download page is built; still needed: the domain and app ID (I-54),
-      signing certificates, a first release, and a trial on a Mac and Windows PC
+      app). Built and released as 0.1.0 (`pnpm --filter desktop dev`); still
+      needed: the domain and app ID (I-54), signing certificates, and a trial on
+      a Mac and Windows PC
 - [ ] iPhone and Android apps in the stores (Capacitor, with the web build
       inside) — about 4 to 6 weeks for what the stores require, 5 to 8 with
       push notifications and links that open the app

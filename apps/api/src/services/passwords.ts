@@ -20,6 +20,7 @@ import {
   revokeOneTimeToken,
 } from "../lib/one-time-token.js";
 import { revokeAllSessions } from "../lib/sessions.js";
+import { removeTwoFactor } from "./two-factor.js";
 
 /** Matches `routes/auth.ts` and the web form (`apps/web/src/lib/auth.ts`). */
 export const PASSWORD_MIN = 8;
@@ -61,7 +62,7 @@ async function loadCredentials(userId: string): Promise<Credentials> {
  * 500 on the change-password route where a plain "that password is not right"
  * is both true and safe.
  */
-async function passwordMatches(hash: string, candidate: string): Promise<boolean> {
+export async function passwordMatches(hash: string, candidate: string): Promise<boolean> {
   try {
     return await argon2.verify(hash, candidate);
   } catch {
@@ -242,11 +243,19 @@ export async function resetPassword(
 
   if (!consumed) throw expired();
 
-  const user = await db.orm.auth.User.select("id", "email")
+  const user = await db.orm.auth.User.select("id", "email", "emailVerified")
     .where((u) => u.id.eq(consumed.userId))
     .first();
 
   if (!user || user.email !== consumed.payload["email"]) throw expired();
+
+  /**
+   * On an address nobody had verified, a second factor may belong to whoever
+   * registered it before its owner did, and would lock the owner out for
+   * good. A verified account keeps its second factor through a reset, so a
+   * stolen inbox is not enough to get in.
+   */
+  if (!user.emailVerified) await removeTwoFactor(user.id);
 
   await writePassword(user.id, newPassword);
 

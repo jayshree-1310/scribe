@@ -188,6 +188,14 @@
       "model": "StoryView",
       "namespace": "engagement"
     },
+    "twoFactor": {
+      "model": "TwoFactor",
+      "namespace": "auth"
+    },
+    "twoFactorRecoveryCode": {
+      "model": "TwoFactorRecoveryCode",
+      "namespace": "auth"
+    },
     "upload": {
       "model": "Upload",
       "namespace": "content"
@@ -2497,6 +2505,140 @@
               "table": "notificationMute"
             }
           },
+          "TwoFactor": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "enabledAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastUsedStep": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "secret": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "enabledAt": {
+                  "column": "enabledAt"
+                },
+                "lastUsedStep": {
+                  "column": "lastUsedStep"
+                },
+                "secret": {
+                  "column": "secret"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "auth",
+              "table": "twoFactor"
+            }
+          },
+          "TwoFactorRecoveryCode": {
+            "fields": {
+              "codeHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "codeHash": {
+                  "column": "codeHash"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "auth",
+              "table": "twoFactorRecoveryCode"
+            }
+          },
           "User": {
             "fields": {
               "announcedAuthorLevel": {
@@ -2991,6 +3133,21 @@
                   "namespace": "engagement"
                 }
               },
+              "recoveryCodes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "TwoFactorRecoveryCode",
+                  "namespace": "auth"
+                }
+              },
               "reportsFiled": {
                 "cardinality": "1:N",
                 "on": {
@@ -3049,6 +3206,21 @@
                 "to": {
                   "model": "ChannelSubscriber",
                   "namespace": "channels"
+                }
+              },
+              "twoFactor": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "TwoFactor",
+                  "namespace": "auth"
                 }
               }
             },
@@ -9917,6 +10089,128 @@
               },
               "uniques": []
             },
+            "twoFactor": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "enabledAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "lastUsedStep": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "secret": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "twoFactor"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "userId"
+                ]
+              },
+              "uniques": []
+            },
+            "twoFactorRecoveryCode": {
+              "columns": {
+                "codeHash": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "twoFactorRecoveryCode"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "twoFactorRecoveryCode_userId_idx_a489d58a",
+                  "prefix": "twoFactorRecoveryCode_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "userId",
+                  "codeHash"
+                ]
+              },
+              "uniques": []
+            },
             "user": {
               "columns": {
                 "announcedAuthorLevel": {
@@ -14355,7 +14649,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b4b6a11aa6e093ca00fb148ef070a2f07b2f5a741b00a72521770d6c04fcc149"
+    "storageHash": "2eecd33ca122707669459135cbada7dfd14000ec8e55160e5847054f7741c92f"
   },
   "execution": {
     "executionHash": "ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a",

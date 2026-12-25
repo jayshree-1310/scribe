@@ -1910,3 +1910,32 @@
   cursor: default;
   opacity: 0.5;
 }
+
+/* Two-step sign-in ------------------------------------------------------- */
+
+/* Black on white in every theme: phone cameras need the contrast. */
+.two-factor__qr {
+  align-self: flex-start;
+  width: 12rem;
+  height: 12rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: #fff;
+  color: #000;
+}
+
+.two-factor__secret {
+  font-family: var(--font-mono, monospace);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.two-factor__codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+  font-family: var(--font-mono, monospace);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}

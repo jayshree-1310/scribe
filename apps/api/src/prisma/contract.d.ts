@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'b4b6a11aa6e093ca00fb148ef070a2f07b2f5a741b00a72521770d6c04fcc149'>;
+  StorageHashBase<'2eecd33ca122707669459135cbada7dfd14000ec8e55160e5847054f7741c92f'>;
 export type ExecutionHash =
   ExecutionHashBase<'ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a'>;
 export type ProfileHash =
@@ -464,6 +464,18 @@ export type FieldOutputTypes = {
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly TwoFactor: {
+      readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly secret: CodecTypes['pg/text@1']['output'];
+      readonly enabledAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly lastUsedStep: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly TwoFactorRecoveryCode: {
+      readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly codeHash: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly User: {
@@ -1094,6 +1106,18 @@ export type FieldInputTypes = {
         | 'STORY_ADDED_TO_LIST';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
+    readonly TwoFactor: {
+      readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly secret: CodecTypes['pg/text@1']['input'];
+      readonly enabledAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly lastUsedStep: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly TwoFactorRecoveryCode: {
+      readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly codeHash: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
     readonly User: {
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly username: CodecTypes['pg/text@1']['input'];
@@ -1722,6 +1746,18 @@ export type StorageColumnTypes = {
         | 'STORY_ADDED_TO_LIST';
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
+    readonly twoFactor: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly enabledAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly lastUsedStep: CodecTypes['pg/int4@1']['output'];
+      readonly secret: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'];
+    };
+    readonly twoFactorRecoveryCode: {
+      readonly codeHash: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'];
+    };
     readonly user: {
       readonly announcedAuthorLevel: CodecTypes['pg/int4@1']['output'];
       readonly announcedReaderLevel: CodecTypes['pg/int4@1']['output'];
@@ -2348,6 +2384,18 @@ export type StorageColumnInputTypes = {
         | 'LIST_ADDITION'
         | 'LIST_FOLLOW'
         | 'STORY_ADDED_TO_LIST';
+      readonly userId: CodecTypes['pg/text@1']['input'];
+    };
+    readonly twoFactor: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly enabledAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly lastUsedStep: CodecTypes['pg/int4@1']['input'];
+      readonly secret: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/text@1']['input'];
+    };
+    readonly twoFactorRecoveryCode: {
+      readonly codeHash: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
     };
     readonly user: {
@@ -4309,6 +4357,101 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'auth' & NamespaceId;
                     readonly tableName: 'notificationMute';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly twoFactor: {
+              columns: {
+                readonly userId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly secret: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly enabledAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly lastUsedStep: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'twoFactor';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly twoFactorRecoveryCode: {
+              columns: {
+                readonly userId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly codeHash: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId', 'codeHash'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'twoFactorRecoveryCode_userId_idx_a489d58a';
+                  readonly prefix: 'twoFactorRecoveryCode_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'twoFactorRecoveryCode';
                     readonly columns: readonly ['userId'];
                   };
                   readonly target: {
@@ -7678,6 +7821,11 @@ type ContractBase = Omit<
       readonly namespace: 'auth' & NamespaceId;
       readonly model: 'UserPreference';
     };
+    readonly twoFactor: { readonly namespace: 'auth' & NamespaceId; readonly model: 'TwoFactor' };
+    readonly twoFactorRecoveryCode: {
+      readonly namespace: 'auth' & NamespaceId;
+      readonly model: 'TwoFactorRecoveryCode';
+    };
     readonly genrePreference: {
       readonly namespace: 'auth' & NamespaceId;
       readonly model: 'GenrePreference';
@@ -9218,6 +9366,95 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly TwoFactor: {
+            readonly fields: {
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly secret: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly enabledAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly lastUsedStep: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'auth' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'twoFactor';
+              readonly namespaceId: 'auth';
+              readonly fields: {
+                readonly userId: { readonly column: 'userId' };
+                readonly secret: { readonly column: 'secret' };
+                readonly enabledAt: { readonly column: 'enabledAt' };
+                readonly lastUsedStep: { readonly column: 'lastUsedStep' };
+                readonly createdAt: { readonly column: 'createdAt' };
+              };
+            };
+          };
+          readonly TwoFactorRecoveryCode: {
+            readonly fields: {
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly codeHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'auth' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'twoFactorRecoveryCode';
+              readonly namespaceId: 'auth';
+              readonly fields: {
+                readonly userId: { readonly column: 'userId' };
+                readonly codeHash: { readonly column: 'codeHash' };
+                readonly createdAt: { readonly column: 'createdAt' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly id: {
@@ -9568,6 +9805,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly recoveryCodes: {
+                readonly to: {
+                  readonly namespace: 'auth' & NamespaceId;
+                  readonly model: 'TwoFactorRecoveryCode';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly reportsFiled: {
                 readonly to: {
                   readonly namespace: 'moderation' & NamespaceId;
@@ -9607,6 +9855,17 @@ type ContractBase = Omit<
                   readonly model: 'ChannelSubscriber';
                 };
                 readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly twoFactor: {
+                readonly to: {
+                  readonly namespace: 'auth' & NamespaceId;
+                  readonly model: 'TwoFactor';
+                };
+                readonly cardinality: '1:1';
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];

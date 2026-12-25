@@ -58,6 +58,7 @@ import {
 } from '../lib/reader-prefs'
 import { PASSWORD_MIN, isValidEmail, isValidUsername, passwordStrength } from '../lib/auth'
 import { AvatarField, type PendingAvatar } from '../components/settings/AvatarField'
+import { TwoFactorSettings } from '../components/settings/TwoFactorSettings'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Dialog } from '../components/ui/Dialog'
@@ -1075,6 +1076,13 @@ export function SettingsPage() {
                       </Button>
                     </div>
                   </form>
+                </Panel>
+
+                <Panel
+                  title="Two-step sign-in"
+                  description="Optional. Signing in then needs a code from an authenticator app as well as your password or Google."
+                >
+                  <TwoFactorSettings hasPassword={hasPassword} />
                 </Panel>
 
                 <Panel

@@ -34,7 +34,24 @@ interface AuthResponse {
   user: AuthUser
 }
 
-function adopt(response: AuthResponse): AuthResult {
+/**
+ * The credentials were right, but the account has two-factor sign-in on: no
+ * session exists until `challenge` is answered with a code.
+ */
+export class TwoFactorRequiredError extends Error {
+  readonly challenge: string
+
+  constructor(challenge: string) {
+    super('Enter the code from your authenticator app.')
+    this.name = 'TwoFactorRequiredError'
+    this.challenge = challenge
+  }
+}
+
+type SignInResponse = AuthResponse | { twoFactorRequired: true; challenge: string }
+
+function adopt(response: SignInResponse): AuthResult {
+  if ('twoFactorRequired' in response) throw new TwoFactorRequiredError(response.challenge)
   setAccessToken(response.accessToken)
   return { user: response.user, created: response.created ?? false }
 }
@@ -47,7 +64,7 @@ export async function signInWithPassword(input: {
   rememberMe?: boolean
 }): Promise<AuthResult> {
   return adopt(
-    await request<AuthResponse>('/auth/login', {
+    await request<SignInResponse>('/auth/login', {
       method: 'POST',
       body: input,
     }),
@@ -78,7 +95,7 @@ export async function registerWithPassword(input: {
 /** Exchanges a Google ID token for a Scribe session. */
 export async function signInWithGoogleIdToken(idToken: string): Promise<AuthResult> {
   return adopt(
-    await request<AuthResponse>('/auth/google', {
+    await request<SignInResponse>('/auth/google', {
       method: 'POST',
       body: { idToken },
     }),
@@ -232,4 +249,61 @@ export async function redeemDesktopHandoff(code: string, state: string): Promise
       body: { code, state },
     }),
   )
+}
+
+/* Two-factor sign-in ----------------------------------------------------- */
+
+export interface TwoFactorStatus {
+  enabled: boolean
+  recoveryCodesRemaining: number
+}
+
+/** Answers a sign-in challenge with an authenticator or recovery code. */
+export async function verifyTwoFactor(challenge: string, code: string): Promise<AuthResult> {
+  return adopt(
+    await request<AuthResponse>('/auth/2fa/verify', {
+      method: 'POST',
+      body: { challenge, code },
+    }),
+  )
+}
+
+export function getTwoFactorStatus(): Promise<TwoFactorStatus> {
+  return request('/auth/2fa')
+}
+
+/** The secret to put into an authenticator app. Nothing is on until enabled. */
+export function setupTwoFactor(
+  password?: string,
+): Promise<{ secret: string; otpauthUri: string }> {
+  return request('/auth/2fa/setup', { method: 'POST', body: { password } })
+}
+
+/**
+ * Turns it on. Every other device is signed out, so this session is replaced
+ * too, as after a password change.
+ */
+export async function enableTwoFactor(code: string): Promise<string[]> {
+  const response = await request<{ recoveryCodes: string[]; accessToken: string }>(
+    '/auth/2fa/enable',
+    { method: 'POST', body: { code } },
+  )
+
+  setAccessToken(response.accessToken)
+  return response.recoveryCodes
+}
+
+export async function disableTwoFactor(input: {
+  code: string
+  password?: string
+}): Promise<void> {
+  await request('/auth/2fa/disable', { method: 'POST', body: input })
+}
+
+export async function regenerateRecoveryCodes(code: string): Promise<string[]> {
+  const response = await request<{ recoveryCodes: string[] }>('/auth/2fa/recovery-codes', {
+    method: 'POST',
+    body: { code },
+  })
+  return response.recoveryCodes
 }

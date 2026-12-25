@@ -152,14 +152,36 @@ Both URLs exist now, so fill in the two that reference each other. On
 | `PUBLIC_UPLOAD_BASE_URL` | `https://scribe-new.onrender.com` |
 
 Email (password reset and verification) needs a transport, or the API sends
-nothing — `/health` shows `mail.transport: "log"` while that is so. With a
-Resend account and a verified sending domain, add:
+nothing — `/health` shows `mail.transport: "log"` while that is so.
+
+**Without a domain, use Brevo.** Create an account, confirm one sender address
+under Senders, and create an API key (it starts `xkeysib-`; an SMTP key does
+not work here). Then add:
+
+| Key | Value |
+| --- | --- |
+| `MAIL_TRANSPORT` | `brevo` |
+| `BREVO_API_KEY` | the Brevo API key |
+| `MAIL_FROM` | `Scribe <the-confirmed-address>` |
+
+- Brevo replaces a Gmail or Yahoo sender with an address on its own domain, so
+  mail can look unfamiliar or land in spam. Authenticating a domain fixes it.
+- Brevo can block API calls from IP addresses it has not seen, and Render's
+  can change. If mail stops with a 401, look at Settings → Security →
+  Authorized IPs in Brevo: add Render's outbound addresses, or turn blocking off.
+
+**With a verified domain, Resend also works:**
 
 | Key | Value |
 | --- | --- |
 | `MAIL_TRANSPORT` | `resend` |
 | `RESEND_API_KEY` | the Resend API key |
 | `MAIL_FROM` | `Scribe <no-reply@your-domain>` |
+
+Two-step sign-in secrets are encrypted with `JWT_REFRESH_SECRET`, unless
+`TWO_FACTOR_SECRET` is set. Changing whichever is in use locks those accounts
+out of their authenticator codes; to rotate the JWT secret safely, first set
+`TWO_FACTOR_SECRET` to its current value.
 
 Links in those emails point at `WEB_APP_URL`, or at `CORS_ORIGIN` when it is
 unset, so nothing else is needed for them.

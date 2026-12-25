@@ -24,7 +24,8 @@ export type RateLimitScope =
   | "reset"
   | "password"
   | "verify"
-  | "handoff";
+  | "handoff"
+  | "twofactor";
 
 /**
  * `req.ip` reports IPv4 callers as IPv4-mapped IPv6 (`::ffff:127.0.0.1`) on a

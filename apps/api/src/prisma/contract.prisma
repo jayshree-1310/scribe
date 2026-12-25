@@ -362,6 +362,9 @@ namespace auth {
     reportsResolved  moderation.Report[] @relation("ReportResolver")
     /// Absent until the reader answers something. See `UserPreference`.
     preference       UserPreference?
+    /// Present once two-factor setup has begun; see `TwoFactor`.
+    twoFactor        TwoFactor?
+    recoveryCodes    TwoFactorRecoveryCode[]
     genrePreferences GenrePreference[]
     notificationMutes NotificationMute[]
     /// Ask This Book conversations this reader started; see `ai.Conversation`.
@@ -430,6 +433,42 @@ namespace auth {
 
     user auth.User
       @relation(fields: [userId], references: [id])
+  }
+
+  /// A reader's authenticator-app second factor (`services/two-factor.ts`).
+  ///
+  /// Optional: no row means sign-in asks for nothing more. A row with no
+  /// `enabledAt` is a setup that was started and never confirmed, and counts
+  /// for nothing at sign-in.
+  model TwoFactor {
+    userId String @id
+
+    /// The TOTP secret, encrypted. It cannot be hashed like a password,
+    /// because checking a code means computing it from the secret.
+    secret    String
+    enabledAt DateTime?
+
+    /// The 30-second time step of the last code accepted, so that a code
+    /// somebody watched being typed cannot be used a second time.
+    lastUsedStep Int @default(0)
+
+    createdAt DateTime @default(now())
+
+    user auth.User
+      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  }
+
+  /// A one-time code for signing in without the authenticator. Hashed, and
+  /// the row is deleted when it is spent.
+  model TwoFactorRecoveryCode {
+    userId    String
+    codeHash  String
+    createdAt DateTime @default(now())
+
+    user auth.User
+      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@id([userId, codeHash])
   }
 
   /// A genre the reader said they like.

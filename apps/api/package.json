@@ -23,6 +23,7 @@
     "ai:prune-usage": "tsx src/scripts/prune-ai-usage.ts",
     "ai:ops": "tsx src/scripts/ai-ops.ts",
     "seasons:ops": "tsx src/scripts/seasons-ops.ts",
+    "2fa:reset": "tsx src/scripts/reset-two-factor.ts",
     "load:test": "tsx src/scripts/load-test.ts"
   },
   "keywords": [],

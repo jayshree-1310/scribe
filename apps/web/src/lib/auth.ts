@@ -64,6 +64,8 @@ export interface AuthContextValue {
     password: string
   }) => Promise<SessionUser>
   signInWithGoogle: () => Promise<GoogleSignInResult>
+  /** Finishes a sign-in that stopped for a two-factor code. */
+  completeTwoFactor: (challenge: string, code: string) => Promise<SessionUser>
   /**
    * Records locally that the flow is finished, once the API has been told.
    *

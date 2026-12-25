@@ -35,6 +35,7 @@ function renderPage(url: string, session: Session | null) {
     signIn: async () => user,
     register: async () => user,
     signInWithGoogle: async () => ({ user, created: false }),
+    completeTwoFactor: async () => user,
     completeOnboarding: () => {},
     adoptProfile: () => {},
     signOut: () => {},

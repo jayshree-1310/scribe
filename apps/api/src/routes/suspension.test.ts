@@ -88,6 +88,11 @@ const EXEMPT: Record<string, string> = Object.fromEntries(
       // Carrying a signed-in browser session over to the desktop app.
       "auth-handoff.ts POST /handoff",
       "auth-handoff.ts POST /handoff/redeem",
+      "two-factor.ts POST /2fa/verify",
+      "two-factor.ts POST /2fa/setup",
+      "two-factor.ts POST /2fa/enable",
+      "two-factor.ts POST /2fa/disable",
+      "two-factor.ts POST /2fa/recovery-codes",
     ].map((route) => [route, "sign-in and recovery; a suspension is not a lockout"]),
 
     // The account itself. Nothing here reaches another reader, and leaving is

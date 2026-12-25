@@ -44,6 +44,10 @@ import {
   startSession,
   userSessionsKey,
 } from "../lib/sessions.js";
+import {
+  challengeIfEnabled,
+  removeTwoFactor,
+} from "../services/two-factor.js";
 
 const router = Router();
 
@@ -128,6 +132,14 @@ router.post("/login", async (req, res) => {
     await chargeRateLimit(req, "login");
 
     throw HttpError.unauthorized("Invalid email or password.");
+  }
+
+  // With two-factor on, the password earns a challenge rather than a session.
+  const challenge = await challengeIfEnabled(user, rememberMe);
+
+  if (challenge) {
+    res.status(200).json({ twoFactorRequired: true, challenge });
+    return;
   }
 
   const accessToken = await startSession(res, user.id, rememberMe);
@@ -464,6 +476,8 @@ router.post("/google", async (req, res) => {
       });
 
       await revokeAllSessions(byEmail.id);
+      // A squatter's second factor goes with their password.
+      if (!byEmail.emailVerified) await removeTwoFactor(byEmail.id);
 
       user = await db.orm.auth.User.where((u) => u.id.eq(byEmail.id)).first();
     } else {
@@ -505,6 +519,13 @@ router.post("/google", async (req, res) => {
       "internal_error",
       "Could not create your account. Please try again.",
     );
+  }
+
+  const challenge = await challengeIfEnabled(user, true);
+
+  if (challenge) {
+    res.status(200).json({ twoFactorRequired: true, challenge });
+    return;
   }
 
   const accessToken = await startSession(res, user.id);

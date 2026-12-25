@@ -51,6 +51,7 @@ function FakeAuth({ children, google = false }: { children: ReactNode; google?: 
         setSession({ user, onboarded: !google })
         return { user, created: google }
       },
+      completeTwoFactor: async () => user,
       completeOnboarding: () =>
         setSession((current) => (current ? { ...current, onboarded: true } : current)),
       adoptProfile: () => {},

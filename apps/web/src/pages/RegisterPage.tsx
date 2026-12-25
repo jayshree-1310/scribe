@@ -6,6 +6,7 @@ import {
   passwordStrength,
   useAuth,
 } from '../lib/auth'
+import { TwoFactorRequiredError } from '../data/auth-api'
 import { carryReturn, returnPathFrom } from '../lib/return-path'
 import { Button } from '../components/ui/Button'
 import { Checkbox } from '../components/ui/Checkbox'
@@ -100,6 +101,14 @@ export function RegisterPage() {
       if (created) navigate('/onboarding', { replace: true, state: returnState })
       else navigate(returnPathFrom(location.state) ?? '/home', { replace: true })
     } catch (error) {
+      // An existing account with two-factor on: the sign-in page asks for it.
+      if (error instanceof TwoFactorRequiredError) {
+        navigate('/login', {
+          replace: true,
+          state: { ...returnState, challenge: error.challenge },
+        })
+        return
+      }
       setFormError(
         error instanceof Error
           ? error.message

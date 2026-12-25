@@ -14,6 +14,7 @@ import {
   signInWithGoogleIdToken,
   signInWithPassword,
   signOutRequest,
+  verifyTwoFactor,
 } from '../../data/auth-api'
 import { getDesktop } from '../../lib/desktop'
 import { requestGoogleIdToken } from '../../lib/google-identity'
@@ -204,6 +205,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { user: profile, created }
   }, [start])
 
+  const completeTwoFactor = useCallback(
+    async (challenge: string, code: string) => {
+      await verifyTwoFactor(challenge, code)
+
+      const profile = await getMyAccount()
+      start(profile, profile.onboardingComplete)
+      return profile
+    },
+    [start],
+  )
+
   /**
    * Called by `OnboardingPage` after the API has been told, so the redirect
    * out of the flow does not bounce off `RequireAuth` while the next
@@ -239,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       register,
       signInWithGoogle,
+      completeTwoFactor,
       completeOnboarding,
       adoptProfile,
       signOut,
@@ -249,6 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       register,
       signInWithGoogle,
+      completeTwoFactor,
       completeOnboarding,
       adoptProfile,
       signOut,
