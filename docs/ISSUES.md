@@ -260,6 +260,10 @@ so it is not a surprise when it is needed.
   `day`. It runs at most once per 30-second read-cache window per API
   instance. An index on `day`, or a longer cache for `GET /api/stats`, when
   the table is large.
+- **I-91** · **The API has no OpenAPI document.** `docs/API.md` lists the
+  endpoints by hand; the routers and their tests are the contract.
+- **I-92** · **Production has no monitoring.** Nothing reports an outage or a
+  rise in errors; somebody has to look at `/health` or the Render logs.
 
 ---
 
