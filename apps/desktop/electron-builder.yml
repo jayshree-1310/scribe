@@ -54,7 +54,7 @@ linux:
       arch: [x64]
     - target: AppImage
       arch: [x64]
-  maintainer: Scribe <support@example.com>
+  maintainer: Scribe <scribe.support26@gmail.com>
   synopsis: Read, write and share stories
   executableName: scribe
 

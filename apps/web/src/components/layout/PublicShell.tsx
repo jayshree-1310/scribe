@@ -5,6 +5,7 @@ import { cn } from "../../lib/cn";
 import { useAuth } from "../../lib/auth";
 import { useTheme } from "../../lib/theme";
 import { getDesktop } from "../../lib/desktop";
+import { SUPPORT_EMAIL } from "../../lib/support";
 import { wipeOriginOf } from "../../lib/motion";
 import { Button, ButtonLink } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -111,6 +112,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
               <Link to="/register">Create account</Link>
               <Link to="/settings">Settings</Link>
               {getDesktop() ? null : <Link to="/download">Get the app</Link>}
+              {getDesktop() ? null : (
+                <a href={`mailto:${SUPPORT_EMAIL}`}>Contact support</a>
+              )}
             </div>
           </nav>
         </div>

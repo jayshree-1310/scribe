@@ -11,6 +11,8 @@
  * the text can be swapped — or later fetched from a CMS — on its own.
  */
 
+import { SUPPORT_EMAIL } from '../lib/support'
+
 export interface LegalSection {
   /** Anchor id, also used by the contents list. */
   id: string
@@ -28,7 +30,7 @@ export interface LegalDocument {
   sections: LegalSection[]
 }
 
-const CONTACT = 'legal@scribe.example'
+const CONTACT = SUPPORT_EMAIL
 
 export const TERMS: LegalDocument = {
   title: 'Terms of Service',

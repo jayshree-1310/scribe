@@ -5,6 +5,9 @@ import { useAuth } from '../../lib/auth'
 import { useTheme } from '../../lib/theme'
 import { wipeOriginOf } from '../../lib/motion'
 import { useTour } from '../../lib/tour'
+import { getDesktop } from '../../lib/desktop'
+import { SUPPORT_EMAIL } from '../../lib/support'
+import { useToast } from '../../lib/toast'
 import { cn } from '../../lib/cn'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -26,7 +29,20 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
   const { resolved, toggle } = useTheme()
   const { startTour } = useTour()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [query, setQuery] = useState('')
+
+  // The desktop shell only opens web links, so there the address is copied.
+  function contactSupport() {
+    if (!getDesktop()) {
+      window.location.href = `mailto:${SUPPORT_EMAIL}`
+      return
+    }
+    void navigator.clipboard.writeText(SUPPORT_EMAIL).then(
+      () => showToast({ message: `Copied ${SUPPORT_EMAIL}` }),
+      () => showToast({ message: `Write to us at ${SUPPORT_EMAIL}`, tone: 'error' }),
+    )
+  }
   /**
    * Phones only: the search box folds into an icon so the bar has room for
    * the logo and the buttons, and opens across the whole bar when tapped.
@@ -188,6 +204,9 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
             </MenuItem>
             <MenuItem icon={<Icon name="compass" size="1rem" />} onSelect={startTour}>
               Take a tour
+            </MenuItem>
+            <MenuItem icon={<Icon name="comment" size="1rem" />} onSelect={contactSupport}>
+              Contact support
             </MenuItem>
             <MenuSeparator />
             <MenuItem
