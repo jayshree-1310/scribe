@@ -204,11 +204,15 @@ services:
       # domain there, create an API key, and set
       #   MAIL_TRANSPORT  resend
       #   MAIL_FROM       Scribe <no-reply@your-domain>
+      # With no domain, use Brevo instead: confirm one sender address there and
+      # set MAIL_TRANSPORT=brevo, BREVO_API_KEY and MAIL_FROM.
       # Links in the mail point at WEB_APP_URL, or at CORS_ORIGIN when that is
       # unset -- which is already the web app's origin.
       - key: MAIL_TRANSPORT
         sync: false
       - key: RESEND_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM
         sync: false

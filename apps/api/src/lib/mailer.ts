@@ -91,6 +91,8 @@ function createTransport(): MailTransport {
 
   if (configured === "resend") return resendTransport();
 
+  if (configured === "brevo") return brevoTransport();
+
   /**
    * ---- Another provider ----------------------------------------------
    *
@@ -141,6 +143,47 @@ function resendTransport(): MailTransport {
       // the message, but there is no reason to log a body we did not need.
       const detail = (await response.json().catch(() => null)) as { name?: string } | null;
       throw new Error(`Resend refused the message: ${response.status} ${detail?.name ?? ""}`.trim());
+    }
+  };
+}
+
+/**
+ * Brevo (brevo.com): `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, and `MAIL_FROM`
+ * -- a sender address confirmed in Brevo. Unlike Resend it needs no domain of
+ * your own, only that one address, so it works before there is one. Brevo
+ * replaces a free mailbox address (Gmail, Yahoo) with one on its own domain,
+ * so readers see an unfamiliar sender until a real domain is set up.
+ */
+function brevoTransport(): MailTransport {
+  const apiKey = process.env.BREVO_API_KEY;
+  const from = process.env.MAIL_FROM;
+
+  if (!apiKey || !from) {
+    throw new Error("MAIL_TRANSPORT=brevo needs BREVO_API_KEY and MAIL_FROM.");
+  }
+
+  // Brevo takes the name and the address apart: `Scribe <a@b.c>` or `a@b.c`.
+  const named = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from);
+  const sender = named
+    ? { ...(named[1] ? { name: named[1] } : {}), email: named[2] }
+    : { email: from.trim() };
+
+  return async (mail) => {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: mail.to }],
+        subject: mail.subject,
+        textContent: mail.text,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => null)) as { code?: string } | null;
+      throw new Error(`Brevo refused the message: ${response.status} ${detail?.code ?? ""}`.trim());
     }
   };
 }

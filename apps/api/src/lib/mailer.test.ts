@@ -12,6 +12,7 @@ const VARS = [
   "CORS_ORIGIN",
   "MAIL_TRANSPORT",
   "RESEND_API_KEY",
+  "BREVO_API_KEY",
   "MAIL_FROM",
 ] as const;
 
@@ -122,5 +123,34 @@ describe("the Resend transport", () => {
     await expect(sendMail(MAIL)).resolves.toBeUndefined();
     const [fields] = error.mock.calls[0] as unknown as [{ err: Error }];
     expect(fields.err.message).toContain("422");
+  });
+});
+
+describe("the Brevo transport", () => {
+  it("refuses to start without its key and sender", async () => {
+    await expect(load({ MAIL_TRANSPORT: "brevo" })).rejects.toThrow(/BREVO_API_KEY/);
+  });
+
+  it("posts the message with the sender's name and address apart", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { sendMail, describeMail } = await load({
+      MAIL_TRANSPORT: "brevo",
+      BREVO_API_KEY: "xkeysib-test",
+      MAIL_FROM: "Scribe <scribe.app@example.com>",
+    });
+    await sendMail(MAIL);
+
+    expect(describeMail()).toEqual({ transport: "brevo" });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.brevo.com/v3/smtp/email");
+    expect((init.headers as Record<string, string>)["api-key"]).toBe("xkeysib-test");
+    expect(JSON.parse(String(init.body))).toEqual({
+      sender: { name: "Scribe", email: "scribe.app@example.com" },
+      to: [{ email: "reader@example.com" }],
+      subject: MAIL.subject,
+      textContent: MAIL.text,
+    });
   });
 });
