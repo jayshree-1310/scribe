@@ -205,6 +205,15 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
             <MenuItem icon={<Icon name="compass" size="1rem" />} onSelect={startTour}>
               Take a tour
             </MenuItem>
+            {/* Not a setting, so it lives here; pointless inside the app itself. */}
+            {getDesktop() ? null : (
+              <MenuItem
+                icon={<Icon name="download" size="1rem" />}
+                onSelect={() => navigate('/download')}
+              >
+                Get the app
+              </MenuItem>
+            )}
             <MenuItem icon={<Icon name="comment" size="1rem" />} onSelect={contactSupport}>
               Contact support
             </MenuItem>

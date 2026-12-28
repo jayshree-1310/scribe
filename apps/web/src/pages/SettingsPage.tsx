@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
-import { getDesktop } from '../lib/desktop'
+import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { wipeOriginOf } from '../lib/motion'
@@ -829,20 +828,6 @@ export function SettingsPage() {
               })}
             </div>
           ))}
-          {getDesktop() ? null : (
-            <div className="settings__nav-group">
-              <p className="settings__nav-heading">Apps</p>
-              <Link className="settings__nav-item" to="/download">
-                <span className="settings__nav-icon">
-                  <Icon name="download" size="1rem" />
-                </span>
-                <span className="settings__nav-text">
-                  Desktop app
-                  <span>Mac and Windows</span>
-                </span>
-              </Link>
-            </div>
-          )}
         </nav>
 
         <div className="settings__panel">
