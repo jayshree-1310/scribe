@@ -234,6 +234,7 @@ export function BadgeTile({ entry }: { entry: BadgeProgress }) {
   return (
     <article
       className={cn('badge-tile', `badge-tile--${badge.tier}`, earned ? 'is-earned' : 'is-locked')}
+      data-icon={badge.icon}
     >
       <span className="badge-tile__medal">
         <Icon name={BADGE_ICONS[badge.icon] ?? 'medal'} size="2.1rem" strokeWidth={1.6} />
