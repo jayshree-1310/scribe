@@ -28,6 +28,7 @@ import {
 } from '../types/preferences'
 import type { NotificationType } from '../types/notifications'
 import { useAsync } from '../hooks/useAsync'
+import { useEnableAuthorMode } from '../hooks/useEnableAuthorMode'
 import {
   ACCENTS,
   DEFAULT_ACCENT,
@@ -353,6 +354,7 @@ function dayOptions(month: number) {
 }
 
 export function SettingsPage() {
+  const authorMode = useEnableAuthorMode()
   const { session, adoptProfile, signOut } = useAuth()
   const {
     preference,
@@ -964,6 +966,23 @@ export function SettingsPage() {
                     </p>
                   ) : null}
                 </Panel>
+
+                {session.user.isAuthor ? null : (
+                  <Panel
+                    title="Author mode"
+                    description="Turn it on to write and publish your own stories. The author studio then appears in the sidebar."
+                  >
+                    <div>
+                      <Button
+                        variant="primary"
+                        loading={authorMode.busy}
+                        onClick={() => void authorMode.enable()}
+                      >
+                        Turn on author mode
+                      </Button>
+                    </div>
+                  </Panel>
+                )}
 
                 {/* Sticky, so a long form never hides the button that saves
                     it, and absent entirely until there is something to save. */}

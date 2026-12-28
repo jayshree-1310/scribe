@@ -24,11 +24,6 @@ import {
 } from '../tour/tour-dom'
 import { TourOverlay } from '../tour/TourOverlay'
 
-const LAST_STEP = TOUR_STEPS.length - 1
-
-function clampStep(index: number): number {
-  return Math.max(0, Math.min(LAST_STEP, index))
-}
 
 /**
  * The story the tour opens to show off the story page and the reader.
@@ -75,6 +70,18 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
   const navigate = useNavigate()
   const userId = session?.user.id ?? null
+
+  // A reader without author mode is not walked through the studio.
+  const isAuthor = session?.user.isAuthor === true
+  const steps = useMemo(
+    () => TOUR_STEPS.filter((step) => isAuthor || step.id !== 'author-studio'),
+    [isAuthor],
+  )
+  const lastStep = steps.length - 1
+  const clampStep = useCallback(
+    (index: number) => Math.max(0, Math.min(lastStep, index)),
+    [lastStep],
+  )
 
   /*
    * Whether the page on screen is one the tour may run on: a route that says
@@ -174,7 +181,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (!running) return
 
     const index = clampStep(currentStep)
-    const step = TOUR_STEPS[index]
+    const step = steps[index]
     const controller = new AbortController()
     const { signal } = controller
 
@@ -254,7 +261,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
     void run()
     return () => controller.abort()
-  }, [running, currentStep, sample, direction, navigate, reveal, resumed])
+  }, [running, currentStep, sample, direction, navigate, reveal, resumed, steps, clampStep])
 
   // Whatever the tour opened, it closes again when it stops.
   useEffect(() => {
@@ -288,17 +295,17 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setResumed(false)
     setDirection(1)
     setState((current) =>
-      current.currentStep >= LAST_STEP
+      current.currentStep >= lastStep
         ? { ...current, isOpen: false, completed: true, currentStep: 0 }
         : { ...current, currentStep: current.currentStep + 1 },
     )
-  }, [])
+  }, [lastStep])
 
   const previousStep = useCallback(() => {
     setResumed(false)
     setDirection(-1)
     setState((current) => ({ ...current, currentStep: clampStep(current.currentStep - 1) }))
-  }, [])
+  }, [clampStep])
 
   const skipTour = useCallback(() => {
     setState((current) => ({ ...current, isOpen: false, currentStep: 0 }))
@@ -349,7 +356,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       {children}
       {userId && onTourRoute && (isOpen || exiting) ? (
         <TourOverlay
-          steps={TOUR_STEPS}
+          steps={steps}
           currentStep={clampStep(currentStep)}
           presentedStep={presentedStep}
           direction={direction}

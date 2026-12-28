@@ -179,23 +179,17 @@ export function TopBar({ onOpenNav, title }: TopBarProps) {
               </button>
             )}
           >
-            <div className="dropdown__header">
-              <p className="dropdown__name">{user.displayName || user.username}</p>
-              <p className="dropdown__handle">@{user.username}</p>
-            </div>
+            {/* The name is the way to the profile. */}
+            <button
+              type="button"
+              role="menuitem"
+              className="dropdown__header dropdown__header--link"
+              onClick={() => navigate(`/profile/${user.username}`)}
+            >
+              <span className="dropdown__name">{user.displayName || user.username}</span>
+              <span className="dropdown__handle">@{user.username}</span>
+            </button>
             <MenuSeparator />
-            <MenuItem
-              icon={<Icon name="user" size="1rem" />}
-              onSelect={() => navigate(`/profile/${user.username}`)}
-            >
-              Profile
-            </MenuItem>
-            <MenuItem
-              icon={<Icon name="pen" size="1rem" />}
-              onSelect={() => navigate('/author')}
-            >
-              Author studio
-            </MenuItem>
             <MenuItem
               icon={<Icon name="settings" size="1rem" />}
               onSelect={() => navigate('/settings')}

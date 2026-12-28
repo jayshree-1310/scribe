@@ -260,6 +260,22 @@ export function ProfilePage() {
     }
   }
 
+  async function onShare() {
+    const url = window.location.href
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: data ? nameOf(data) : handle, url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      showToast({ message: 'Link copied to your clipboard.' })
+    } catch (cause) {
+      // Closing the share sheet is a choice, not a failure.
+      if (cause instanceof DOMException && cause.name === 'AbortError') return
+      showToast({ tone: 'error', message: 'We could not share that link.' })
+    }
+  }
+
   if (!data) {
     return (
       <>
@@ -366,9 +382,11 @@ export function ProfilePage() {
               >
                 Edit profile
               </ButtonLink>
-              <ButtonLink variant="primary" to="/author" startIcon={<Icon name="pen" size="1em" />}>
-                Author studio
-              </ButtonLink>
+              {data.isAuthor ? (
+                <ButtonLink variant="primary" to="/author" startIcon={<Icon name="pen" size="1em" />}>
+                  Author studio
+                </ButtonLink>
+              ) : null}
             </>
           ) : (
             <>
@@ -379,7 +397,12 @@ export function ProfilePage() {
               >
                 {following ? 'Following' : 'Follow'}
               </Button>
-              <Button iconOnly aria-label="Share profile" startIcon={<Icon name="share" />} />
+              <Button
+                iconOnly
+                aria-label="Share profile"
+                startIcon={<Icon name="share" />}
+                onClick={onShare}
+              />
               <ReportMenu
                 targetType="PROFILE"
                 targetId={data.id}
@@ -539,7 +562,7 @@ export function ProfilePage() {
                   : `${displayName} hasn't published anything yet.`
               }
               action={
-                isMe ? (
+                isMe && data.isAuthor ? (
                   <ButtonLink variant="primary" to="/author/stories/new">
                     Start a story
                   </ButtonLink>

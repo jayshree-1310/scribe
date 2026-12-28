@@ -62,12 +62,12 @@ export function AppShell({ children, variant = 'reader', width = 'default' }: Ap
           Back to your feed
         </span>
       </Link>
-    ) : (
+    ) : session && !session.user.isAuthor ? null : (
       <Link className="mode-switch" to="/author">
         <Icon name="pen" size="1.05rem" />
         <span>
           <strong>Author studio</strong>
-          {session?.user.isAuthor ? 'Manage your stories' : 'Start publishing'}
+          {session ? 'Manage your stories' : 'Start publishing'}
         </span>
       </Link>
     )

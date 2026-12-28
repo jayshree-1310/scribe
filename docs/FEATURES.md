@@ -96,6 +96,8 @@ The README has the short version.
 
 ## ✍️ Authors
 
+- Author mode — writing options are hidden from readers who did not choose to
+  write; they turn it on in Settings → Account
 - Create and manage stories, with genres, cover and description
 - Write chapters in a markdown editor with live preview and autosave
 - Reorder chapters; publish or unpublish either a story or a single chapter

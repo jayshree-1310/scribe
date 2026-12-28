@@ -16,6 +16,7 @@ import { TourProvider } from './components/providers/TourProvider'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { OfflineSync } from './components/offline/OfflineSync'
 import { RequireAuth } from './components/RequireAuth'
+import { RequireAuthor } from './components/RequireAuthor'
 import { ReaderShellLayout, ShellLayout } from './components/layout/ShellLayout'
 
 import { LandingPage } from './pages/LandingPage'
@@ -238,7 +239,9 @@ const router = createBrowserRouter(
         handle={{ tour: true }}
         element={
           <RequireAuth>
-            <ShellLayout variant="author" />
+            <RequireAuthor>
+              <ShellLayout variant="author" />
+            </RequireAuthor>
           </RequireAuth>
         }
       >

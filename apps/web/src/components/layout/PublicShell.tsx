@@ -100,12 +100,15 @@ export function PublicShell({ children }: { children: ReactNode }) {
               <Link to="/clubs">Book clubs</Link>
               <Link to="/challenges">Challenges</Link>
             </div>
-            <div>
-              <h3>Write</h3>
-              <Link to="/for-writers">For writers</Link>
-              <Link to="/author">Author studio</Link>
-              <Link to="/author/stories/new">Start a story</Link>
-            </div>
+            {/* Nothing about writing for a reader who has not turned it on. */}
+            {session && !session.user.isAuthor ? null : (
+              <div>
+                <h3>Write</h3>
+                <Link to="/for-writers">For writers</Link>
+                <Link to="/author">Author studio</Link>
+                <Link to="/author/stories/new">Start a story</Link>
+              </div>
+            )}
             <div>
               <h3>Account</h3>
               <Link to="/login">Sign in</Link>

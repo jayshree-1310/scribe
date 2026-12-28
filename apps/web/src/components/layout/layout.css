@@ -489,6 +489,23 @@ a.logo:hover .logo__mark {
   font-size: var(--text-sm);
 }
 
+.dropdown__header--link {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown__header--link:hover,
+.dropdown__header--link:focus-visible {
+  background: var(--surface-3);
+}
+
 /* Mobile bottom navigation ------------------------------------------------ */
 
 .mobile-nav {

@@ -54,7 +54,7 @@ const MIN_GENRES = 3
  * what makes that survivable: a reader who told us nothing gets trending.
  */
 export function OnboardingPage() {
-  const { completeOnboarding } = useAuth()
+  const { completeOnboarding, adoptProfile } = useAuth()
   const tour = useTour()
   const navigate = useNavigate()
   const location = useLocation()
@@ -244,7 +244,7 @@ export function OnboardingPage() {
       // Only ever set, never cleared: somebody who publishes later is made an
       // author by the authoring endpoints anyway, and answering "just here to
       // read" should not take the studio away from somebody who has one.
-      if (writing === 'yes') await updateMyAccount({ isAuthor: true })
+      if (writing === 'yes') adoptProfile(await updateMyAccount({ isAuthor: true }))
     })
     if (!ok) return
 
