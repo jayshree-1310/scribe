@@ -236,7 +236,7 @@ export function BadgeTile({ entry }: { entry: BadgeProgress }) {
       className={cn('badge-tile', `badge-tile--${badge.tier}`, earned ? 'is-earned' : 'is-locked')}
     >
       <span className="badge-tile__medal">
-        <Icon name={BADGE_ICONS[badge.icon] ?? 'medal'} size="1.5rem" strokeWidth={1.6} />
+        <Icon name={BADGE_ICONS[badge.icon] ?? 'medal'} size="2.1rem" strokeWidth={1.6} />
         {earned ? null : (
           <span className="badge-tile__lock">
             <Icon name="lock" size="0.7rem" strokeWidth={2.2} />
@@ -244,6 +244,7 @@ export function BadgeTile({ entry }: { entry: BadgeProgress }) {
         )}
       </span>
 
+      <span className="badge-tile__tier">{badge.tier}</span>
       <h3 className="badge-tile__name">{badge.name}</h3>
       <p className="badge-tile__desc">{earned ? badge.description : badge.criteria}</p>
 
@@ -254,8 +255,10 @@ export function BadgeTile({ entry }: { entry: BadgeProgress }) {
         </p>
       ) : (
         <div className="badge-tile__progress">
-          <ProgressBar value={progress} label={`${badge.name} progress`} />
-          <span>{Math.round(progress * 100)}%</span>
+          <span>
+            {progress > 0 ? `${Math.round(progress * 100)}% complete` : 'Not started'}
+          </span>
+          <ProgressBar value={progress} size="md" label={`${badge.name} progress`} />
         </div>
       )}
     </article>
