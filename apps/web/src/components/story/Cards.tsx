@@ -13,6 +13,7 @@ import { channelAuthorName, type Channel } from '../../types/channels'
 import { CLUB_ROLE_LABELS, type Club } from '../../types/clubs'
 import type { Challenge } from '../../types/challenges'
 import type { BadgeProgress } from '../../types/gamification'
+import { BadgeMedal } from './BadgeMedal'
 
 /* Author ---------------------------------------------------------------
  *
@@ -234,10 +235,11 @@ export function BadgeTile({ entry }: { entry: BadgeProgress }) {
   return (
     <article
       className={cn('badge-tile', `badge-tile--${badge.tier}`, earned ? 'is-earned' : 'is-locked')}
-      data-icon={badge.icon}
+      data-code={badge.code}
     >
       <span className="badge-tile__medal">
-        <Icon name={BADGE_ICONS[badge.icon] ?? 'medal'} size="2.1rem" strokeWidth={1.6} />
+        <BadgeMedal category={badge.category} />
+        <Icon name={BADGE_ICONS[badge.icon] ?? 'medal'} size="2.4rem" strokeWidth={1.9} />
         {earned ? null : (
           <span className="badge-tile__lock">
             <Icon name="lock" size="0.7rem" strokeWidth={2.2} />

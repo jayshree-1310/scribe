@@ -705,23 +705,30 @@
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
-/* --hue is the badge's own colour, picked by its icon; --tier only colours the
-   tier label. Tints are mixed with theme tokens, so they follow light and dark. */
+/* --hue is each badge's own enamel colour; --tier is its metal. Tile tints are
+   mixed with theme tokens, so they follow light and dark. */
 .badge-tile { --hue: #7c5ce0; }
-.badge-tile[data-icon='library'] { --hue: #0f9f8f; }
-.badge-tile[data-icon='book'] { --hue: #2f7de1; }
-.badge-tile[data-icon='flame'] { --hue: #f2641d; }
-.badge-tile[data-icon='pencil'] { --hue: #8b5cf6; }
-.badge-tile[data-icon='trend'] { --hue: #1fa856; }
-.badge-tile[data-icon='trophy'] { --hue: #e59a0b; }
-.badge-tile[data-icon='crown'] { --hue: #d63fb0; }
-.badge-tile[data-icon='star'] { --hue: #eab308; }
-.badge-tile[data-icon='quote'] { --hue: #0e9fd0; }
-.badge-tile[data-icon='users'] { --hue: #e5486d; }
+.badge-tile[data-code='chapters-10'] { --hue: #10b3a3; }
+.badge-tile[data-code='chapters-100'] { --hue: #2563eb; }
+.badge-tile[data-code='stories-25'] { --hue: #7c3aed; }
+.badge-tile[data-code='streak-7'] { --hue: #f97316; }
+.badge-tile[data-code='streak-30'] { --hue: #e11d48; }
+.badge-tile[data-code='first-chapter'] { --hue: #a855f7; }
+.badge-tile[data-code='first-story'] { --hue: #0ea5e9; }
+.badge-tile[data-code='words-10k'] { --hue: #4f46e5; }
+.badge-tile[data-code='rising-author'] { --hue: #16a34a; }
+.badge-tile[data-code='words-50k'] { --hue: #ea580c; }
+.badge-tile[data-code='popular-writer'] { --hue: #c026d3; }
+.badge-tile[data-code='first-review'] { --hue: #eab308; }
+.badge-tile[data-code='first-comment'] { --hue: #06b6d4; }
+.badge-tile[data-code='critic-25'] { --hue: #0d9488; }
+.badge-tile[data-code='club-regular'] { --hue: #ec4899; }
+.badge-tile[data-code='followed-10'] { --hue: #65a30d; }
+.badge-tile[data-code='followed-100'] { --hue: #dc2626; }
 
-.badge-tile--bronze { --tier: #c07c45; }
-.badge-tile--silver { --tier: #8f97a8; }
-.badge-tile--gold { --tier: #d8a128; }
+.badge-tile--bronze { --tier: #c4763a; --tier-light: #ffd9b0; --tier-dark: #7d431a; }
+.badge-tile--silver { --tier: #a3adc0; --tier-light: #ffffff; --tier-dark: #626b7e; }
+.badge-tile--gold { --tier: #eab02a; --tier-light: #fff1a8; --tier-dark: #9a6a08; }
 
 .badge-tile.is-earned {
   border-color: color-mix(in srgb, var(--hue) 55%, var(--border));
@@ -741,38 +748,51 @@
 
 .badge-tile__medal {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 5rem;
-  height: 5rem;
+  width: 7rem;
+  aspect-ratio: 100 / 112;
   margin-bottom: var(--space-2);
-  border-radius: var(--radius-full);
+  filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--hue) 45%, transparent));
 }
 
-.badge-tile.is-earned .badge-tile__medal {
-  background: linear-gradient(
-    150deg,
-    color-mix(in srgb, var(--hue) 65%, white),
-    var(--hue) 55%,
-    color-mix(in srgb, var(--hue) 75%, black)
-  );
+/* The glyph sits over the medal's centre, which is at 50 of 112 units down. */
+.badge-tile__medal > svg:not(.medal) {
+  position: absolute;
+  top: 44.6%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   color: white;
-  /* Inner rim, outer halo, then a soft drop in the badge's colour. */
-  box-shadow:
-    inset 0 0 0 3px rgba(255, 255, 255, 0.45),
-    0 0 0 5px color-mix(in srgb, var(--hue) 25%, transparent),
-    0 8px 18px color-mix(in srgb, var(--hue) 45%, transparent);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
 }
+
+.medal {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.medal__metal { stop-color: var(--tier); }
+.medal__metal-light { stop-color: var(--tier-light); }
+.medal__metal-dark { stop-color: var(--tier-dark); }
+.medal__enamel { stop-color: var(--hue); }
+.medal__enamel-light { stop-color: color-mix(in srgb, var(--hue) 55%, white); }
+.medal__enamel-dark { stop-color: color-mix(in srgb, var(--hue) 60%, black); }
+.medal__ribbon { fill: var(--hue); }
+.medal__ribbon--alt { fill: color-mix(in srgb, var(--hue) 70%, black); }
+.medal__gloss { fill: rgba(255, 255, 255, 0.28); }
+.medal__spark { fill: white; }
 
 .badge-tile.is-locked {
   border-color: color-mix(in srgb, var(--hue) 25%, var(--border));
   background-color: color-mix(in srgb, var(--hue) 6%, var(--surface));
 }
 
+/* Still in colour, only faded, so there is something to want. */
 .badge-tile.is-locked .badge-tile__medal {
-  background: color-mix(in srgb, var(--hue) 16%, var(--surface));
-  color: color-mix(in srgb, var(--hue) 75%, var(--text));
-  border: 2px dashed color-mix(in srgb, var(--hue) 65%, transparent);
+  filter: saturate(0.55) opacity(0.65);
+}
+
+.badge-tile.is-locked .medal__spark {
+  display: none;
 }
 
 .badge-tile.is-locked .badge-tile__name,
@@ -782,15 +802,15 @@
 
 .badge-tile__lock {
   position: absolute;
-  right: -0.125rem;
-  bottom: -0.125rem;
+  right: 0.25rem;
+  bottom: 1rem;
   display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: var(--radius-full);
-  border: 2px solid var(--surface-2);
-  background-color: var(--border-strong);
+  border: 2px solid var(--surface);
+  background-color: var(--text-secondary);
   color: var(--surface);
 }
 
