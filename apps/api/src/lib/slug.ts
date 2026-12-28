@@ -11,6 +11,8 @@
 /** Longest slug we generate, before any uniqueness suffix. */
 const MAX_LENGTH = 80;
 
+const ID_SHAPED = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 /**
  * Lower-cases, strips anything that is not a letter or digit, and collapses
  * the gaps to single hyphens.
@@ -18,6 +20,9 @@ const MAX_LENGTH = 80;
  * A title made only of punctuation reduces to nothing, which cannot be a slug,
  * so it falls back to `story` and relies on the caller's uniqueness pass for a
  * suffix.
+ *
+ * A slug is never shaped like an id. Rows are addressed by either, so a title
+ * copied from another row's id would otherwise take over that row's address.
  */
 export function slugify(title: string): string {
   const slug = title
@@ -27,6 +32,7 @@ export function slugify(title: string): string {
     .slice(0, MAX_LENGTH)
     .replace(/-+$/g, "");
 
+  if (ID_SHAPED.test(slug)) return `s-${slug}`;
   return slug.length > 0 ? slug : "story";
 }
 

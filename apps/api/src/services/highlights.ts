@@ -122,16 +122,45 @@ export function anchor(
     return { start, end: start + quote.length };
   }
 
-  let best: number | null = null;
-  let index = content.indexOf(quote);
-  while (index !== -1) {
-    if (best === null || Math.abs(index - start) < Math.abs(best - start)) {
-      best = index;
+  const best = nearestOccurrence(content, quote, start);
+  return best === null ? null : { start: best, end: best + quote.length };
+}
+
+/**
+ * Knuth-Morris-Pratt: one pass over `content`, however repetitive. Calling
+ * `indexOf` once per occurrence re-reads the quote every time, and on a chapter
+ * of one repeated letter that held the event loop for seconds per highlight.
+ */
+function nearestOccurrence(
+  content: string,
+  quote: string,
+  start: number,
+): number | null {
+  // For each prefix of the quote, the longest shorter prefix that also ends it.
+  const fallback = new Int32Array(quote.length);
+  for (let i = 1, length = 0; i < quote.length; i += 1) {
+    while (length > 0 && quote[i] !== quote[length]) {
+      length = fallback[length - 1] ?? 0;
     }
-    index = content.indexOf(quote, index + 1);
+    if (quote[i] === quote[length]) length += 1;
+    fallback[i] = length;
   }
 
-  return best === null ? null : { start: best, end: best + quote.length };
+  let best: number | null = null;
+  for (let i = 0, matched = 0; i < content.length; i += 1) {
+    while (matched > 0 && content[i] !== quote[matched]) {
+      matched = fallback[matched - 1] ?? 0;
+    }
+    if (content[i] === quote[matched]) matched += 1;
+    if (matched < quote.length) continue;
+
+    const found = i - quote.length + 1;
+    if (best === null || Math.abs(found - start) < Math.abs(best - start)) {
+      best = found;
+    }
+    matched = fallback[matched - 1] ?? 0;
+  }
+  return best;
 }
 
 /**

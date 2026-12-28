@@ -667,7 +667,7 @@ const UUID =
  *
  * Both work because the app addresses stories by slug but links minted before
  * slugs existed -- and everything the API itself returns -- carry ids. The id
- * branch is only attempted for something shaped like a UUID: comparing an
+ * is tried first, and only for something shaped like a UUID: comparing an
  * arbitrary string against a `uuid` column is a Postgres error, not a miss.
  */
 async function findStoryRow(
@@ -676,13 +676,13 @@ async function findStoryRow(
 ): Promise<StoryRow | null> {
   const visible = visibleTo(storiesBase(), viewerId);
 
+  if (UUID.test(slugOrId)) {
+    const byId = await visible.where((story) => story.id.eq(slugOrId)).first();
+    if (byId) return byId as StoryRow;
+  }
+
   const row = await visible.where((story) => story.slug.eq(slugOrId)).first();
-  if (row) return row as StoryRow;
-
-  if (!UUID.test(slugOrId)) return null;
-
-  const byId = await visible.where((story) => story.id.eq(slugOrId)).first();
-  return (byId as StoryRow | undefined) ?? null;
+  return (row as StoryRow | undefined) ?? null;
 }
 
 /* Beta readers ----------------------------------------------------------- */
@@ -726,12 +726,13 @@ async function findBetaStoryRow(slugOrId: string): Promise<StoryRow | null> {
     .where((story) => story.source.eq("SCRIBE"))
     .where((story) => story.hiddenAt.isNull());
 
-  const row = await base.where((story) => story.slug.eq(slugOrId)).first();
-  if (row) return row as StoryRow;
-  if (!UUID.test(slugOrId)) return null;
+  if (UUID.test(slugOrId)) {
+    const byId = await base.where((story) => story.id.eq(slugOrId)).first();
+    if (byId) return byId as StoryRow;
+  }
 
-  const byId = await base.where((story) => story.id.eq(slugOrId)).first();
-  return (byId as StoryRow | undefined) ?? null;
+  const row = await base.where((story) => story.slug.eq(slugOrId)).first();
+  return (row as StoryRow | undefined) ?? null;
 }
 
 /**

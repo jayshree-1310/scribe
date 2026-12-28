@@ -432,19 +432,19 @@ export async function listClubs(
  *
  * Both work for the reason `services/stories.ts` gives: the app addresses
  * clubs by slug, while everything the API itself returns carries ids. The id
- * branch is only attempted for something shaped like a UUID -- comparing an
+ * is tried first, and only for something shaped like a UUID -- comparing an
  * arbitrary string against a `uuid` column is a Postgres error, not a miss.
  */
 async function findClubRow(slugOrId: string): Promise<ClubRow | null> {
+  if (UUID.test(slugOrId)) {
+    const byId = await clubsBase().where((club) => club.id.eq(slugOrId)).first();
+    if (byId) return byId as ClubRow;
+  }
+
   const bySlug = await clubsBase()
     .where((club) => club.slug.eq(slugOrId))
     .first();
-  if (bySlug) return bySlug as ClubRow;
-
-  if (!UUID.test(slugOrId)) return null;
-
-  const byId = await clubsBase().where((club) => club.id.eq(slugOrId)).first();
-  return (byId as ClubRow | undefined) ?? null;
+  return (bySlug as ClubRow | undefined) ?? null;
 }
 
 export async function getClub(

@@ -329,17 +329,17 @@ async function findChannelRow(
   slugOrId: string,
   client: Orm = db,
 ): Promise<ChannelRow | null> {
+  if (UUID.test(slugOrId)) {
+    const byId = await channelsBase(client)
+      .where((channel) => channel.id.eq(slugOrId))
+      .first();
+    if (byId) return byId as ChannelRow;
+  }
+
   const bySlug = await channelsBase(client)
     .where((channel) => channel.slug.eq(slugOrId))
     .first();
-  if (bySlug) return bySlug as ChannelRow;
-
-  if (!UUID.test(slugOrId)) return null;
-
-  const byId = await channelsBase(client)
-    .where((channel) => channel.id.eq(slugOrId))
-    .first();
-  return (byId as ChannelRow | undefined) ?? null;
+  return (bySlug as ChannelRow | undefined) ?? null;
 }
 
 export async function getChannel(

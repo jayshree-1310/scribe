@@ -391,17 +391,17 @@ async function findListRow(
   slugOrId: string,
   client: Orm = db,
 ): Promise<ListRow | null> {
+  if (UUID.test(slugOrId)) {
+    const byId = await listsBase(client)
+      .where((list) => list.id.eq(slugOrId))
+      .first();
+    if (byId) return byId as ListRow;
+  }
+
   const bySlug = await listsBase(client)
     .where((list) => list.slug.eq(slugOrId))
     .first();
-  if (bySlug) return bySlug as ListRow;
-
-  if (!UUID.test(slugOrId)) return null;
-
-  const byId = await listsBase(client)
-    .where((list) => list.id.eq(slugOrId))
-    .first();
-  return (byId as ListRow | undefined) ?? null;
+  return (bySlug as ListRow | undefined) ?? null;
 }
 
 /** The list, if `viewerId` may see it; else the 404 a missing one gets. */

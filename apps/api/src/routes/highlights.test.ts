@@ -80,6 +80,21 @@ describe("anchor", () => {
   it("reports a passage that is gone", () => {
     expect(anchor("a dog", "cat", 2)).toBeNull();
   });
+
+  it("stays quick on text that repeats", () => {
+    // Every position matches: comparing the quote afresh at each one blocked
+    // the process for seconds.
+    const content = "a".repeat(197_000) + "b".repeat(3_000);
+    const quote = "a".repeat(2_000);
+    const began = performance.now();
+    for (let n = 0; n < 20; n += 1) {
+      expect(anchor(content, quote, 196_000)).toEqual({
+        start: 195_000,
+        end: 197_000,
+      });
+    }
+    expect(performance.now() - began).toBeLessThan(1_000);
+  });
 });
 
 describe.skipIf(!available)("highlights", () => {

@@ -381,18 +381,17 @@ export async function listChallenges(): Promise<ChallengeBoard> {
  * arbitrary string against a `uuid` column is a Postgres error, not a miss.
  */
 async function findChallengeRow(slugOrId: string): Promise<ChallengeRow | null> {
+  if (UUID.test(slugOrId)) {
+    const byId = await challengesBase()
+      .where((challenge) => challenge.id.eq(slugOrId))
+      .first();
+    if (byId) return byId as ChallengeRow;
+  }
+
   const bySlug = await challengesBase()
     .where((challenge) => challenge.slug.eq(slugOrId))
     .first();
-  if (bySlug) return bySlug as ChallengeRow;
-
-  if (!UUID.test(slugOrId)) return null;
-
-  const byId = await challengesBase()
-    .where((challenge) => challenge.id.eq(slugOrId))
-    .first();
-
-  return (byId as ChallengeRow | undefined) ?? null;
+  return (bySlug as ChallengeRow | undefined) ?? null;
 }
 
 async function requireChallengeRow(slugOrId: string): Promise<ChallengeRow> {
