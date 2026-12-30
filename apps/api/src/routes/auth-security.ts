@@ -13,11 +13,9 @@ import { z } from "zod";
 import { parseOrThrow } from "../lib/validate.js";
 import { emailSchema, passwordSchema } from "../lib/auth-schemas.js";
 import {
-  assertWithinLimit,
-  assertWithinRateLimit,
-  chargeLimit,
-  chargeRateLimit,
   emailSubject,
+  reserveLimit,
+  reserveRateLimit,
 } from "../lib/auth-rate-limit.js";
 import { requireUser, requireUserId } from "../middleware/current-user.js";
 import { startSession } from "../lib/sessions.js";
@@ -66,14 +64,12 @@ const verifySchema = z.object({ token: tokenSchema });
  */
 router.post("/forgot-password", async (req, res, next) => {
   try {
-    await assertWithinRateLimit(req, "forgot", 10);
-    await chargeRateLimit(req, "forgot");
+    await reserveRateLimit(req, "forgot", 10);
 
     const { email } = parseOrThrow(forgotSchema, req.body);
 
     const subject = emailSubject(email);
-    await assertWithinLimit("forgot", subject, 3);
-    await chargeLimit("forgot", subject);
+    await reserveLimit("forgot", subject, 3);
 
     // Not awaited: see `startPasswordReset` for why the answer comes first.
     startPasswordReset(email);
@@ -94,8 +90,7 @@ router.post("/forgot-password", async (req, res, next) => {
 
 router.post("/reset-password", async (req, res, next) => {
   try {
-    await assertWithinRateLimit(req, "reset", 20);
-    await chargeRateLimit(req, "reset");
+    await reserveRateLimit(req, "reset", 20);
 
     const { token, password } = parseOrThrow(resetSchema, req.body);
 
@@ -130,8 +125,7 @@ router.post("/change-password", requireUser, async (req, res, next) => {
 
     // Keyed per account, not per address: this is a guessing game against one
     // known user, and the caller's IP is the attacker's to change.
-    await assertWithinLimit("password", userId, 10);
-    await chargeLimit("password", userId);
+    await reserveLimit("password", userId, 10);
 
     const body = parseOrThrow(changeSchema, req.body);
 
@@ -150,8 +144,7 @@ router.post("/set-password", requireUser, async (req, res, next) => {
   try {
     const userId = requireUserId(res);
 
-    await assertWithinLimit("password", userId, 10);
-    await chargeLimit("password", userId);
+    await reserveLimit("password", userId, 10);
 
     const { password } = parseOrThrow(setSchema, req.body);
 
@@ -172,8 +165,7 @@ router.post("/send-verification", requireUser, async (req, res, next) => {
   try {
     const userId = requireUserId(res);
 
-    await assertWithinLimit("verify", userId, 5);
-    await chargeLimit("verify", userId);
+    await reserveLimit("verify", userId, 5);
 
     await sendVerificationEmail(userId);
 
@@ -191,8 +183,7 @@ router.post("/send-verification", requireUser, async (req, res, next) => {
  */
 router.post("/verify-email", async (req, res, next) => {
   try {
-    await assertWithinRateLimit(req, "verify", 20);
-    await chargeRateLimit(req, "verify");
+    await reserveRateLimit(req, "verify", 20);
 
     const { token } = parseOrThrow(verifySchema, req.body);
 

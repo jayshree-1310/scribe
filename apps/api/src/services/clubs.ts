@@ -313,8 +313,8 @@ async function hydrate(
   });
 }
 
-function clubsBase() {
-  return db.orm.clubs.BookClub.select(
+function clubsBase(orm: typeof db.orm = db.orm) {
+  return orm.clubs.BookClub.select(
     "id",
     "slug",
     "name",
@@ -435,13 +435,16 @@ export async function listClubs(
  * is tried first, and only for something shaped like a UUID -- comparing an
  * arbitrary string against a `uuid` column is a Postgres error, not a miss.
  */
-async function findClubRow(slugOrId: string): Promise<ClubRow | null> {
+async function findClubRow(
+  slugOrId: string,
+  orm: typeof db.orm = db.orm,
+): Promise<ClubRow | null> {
   if (UUID.test(slugOrId)) {
-    const byId = await clubsBase().where((club) => club.id.eq(slugOrId)).first();
+    const byId = await clubsBase(orm).where((club) => club.id.eq(slugOrId)).first();
     if (byId) return byId as ClubRow;
   }
 
-  const bySlug = await clubsBase()
+  const bySlug = await clubsBase(orm)
     .where((club) => club.slug.eq(slugOrId))
     .first();
   return (bySlug as ClubRow | undefined) ?? null;
@@ -577,7 +580,7 @@ async function requireRole(
   allowed: readonly ClubRole[],
   message: string,
 ): Promise<{ club: ClubRow; membership: MembershipRow }> {
-  const club = await findClubRow(slugOrId);
+  const club = await findClubRow(slugOrId, client.orm);
   if (!club) throw HttpError.notFound(CLUB_NOT_FOUND);
 
   const membership = await findMembership(client, club.id, userId);
@@ -788,7 +791,7 @@ export async function leaveClub(
   slugOrId: string,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const club = await findClubRow(slugOrId);
+    const club = await findClubRow(slugOrId, tx.orm);
     if (!club) throw HttpError.notFound(CLUB_NOT_FOUND);
 
     const membership = await findMembership(tx, club.id, userId);
@@ -911,6 +914,10 @@ export async function setCurrentRead(
 ): Promise<ClubDetail> {
   const timestamp = now();
 
+  // Looked up before the transaction opens, refused inside it, after the role.
+  const readable =
+    storyId === null || (await getStoriesByIds([storyId], userId)).has(storyId);
+
   const clubId = await db.transaction(async (tx) => {
     const { club } = await requireRole(
       tx,
@@ -920,12 +927,7 @@ export async function setCurrentRead(
       "Only the club's owner or an admin can set the current read.",
     );
 
-    if (storyId !== null) {
-      const stories = await getStoriesByIds([storyId], userId);
-      if (!stories.has(storyId)) {
-        throw HttpError.notFound("That story could not be found.");
-      }
-    }
+    if (!readable) throw HttpError.notFound("That story could not be found.");
 
     await tx.orm.clubs.BookClub.where((row) => row.id.eq(club.id)).update({
       currentStoryId: storyId,

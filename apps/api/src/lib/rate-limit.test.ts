@@ -51,6 +51,20 @@ describe.skipIf(!available)("reserveAttempt", () => {
     expect((await reserveAttempt(key, 1, 60)).limited).toBe(true);
   });
 
+  it("ignores a refund that arrives after its window has ended", async () => {
+    const key = freshKey();
+
+    const early = await reserveAttempt(key, 1, 60);
+    await redis.del(key); // the window expires while the work is still running
+    await early.refund();
+    expect(await redis.get(key)).toBeNull();
+
+    // Nor does it take a slot out of the window that came after.
+    await reserveAttempt(key, 1, 90);
+    await early.refund();
+    expect(await redis.get(key)).toBe("1");
+  });
+
   it("opens a window with a TTL", async () => {
     const key = freshKey();
 

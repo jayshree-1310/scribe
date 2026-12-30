@@ -24,8 +24,7 @@ import { verifyGoogleIdToken } from "../lib/google.js";
 import { redis } from "../lib/redis.js";
 import { storage } from "../lib/storage.js";
 import {
-  assertWithinRateLimit,
-  chargeRateLimit,
+  reserveRateLimit,
 } from "../lib/auth-rate-limit.js";
 import {
   clearRefreshCookie,
@@ -70,8 +69,7 @@ const DUMMY_PASSWORD_HASH =
 /* Routes ---------------------------------------------------------------- */
 
 router.post("/signup", async (req, res) => {
-  await assertWithinRateLimit(req, "signup", 5);
-  await chargeRateLimit(req, "signup");
+  await reserveRateLimit(req, "signup", 5);
 
   const { username, email, password } = parseOrThrow(signupSchema, req.body);
 
@@ -111,9 +109,10 @@ router.post("/signup", async (req, res) => {
 });
 
 router.post("/login", async (req, res) => {
-  await assertWithinRateLimit(req, "login", 10);
-
   const { email, password, rememberMe } = parseOrThrow(loginSchema, req.body);
+
+  // Taken before the password is checked, and given back if it is right.
+  const attempt = await reserveRateLimit(req, "login", 10);
 
   const user = await db.orm.auth.User.where((u) => u.email.eq(email)).first();
 
@@ -129,10 +128,10 @@ router.post("/login", async (req, res) => {
       : (await argon2.verify(DUMMY_PASSWORD_HASH, password), false);
 
   if (!user || !passwordValid) {
-    await chargeRateLimit(req, "login");
-
     throw HttpError.unauthorized("Invalid email or password.");
   }
+
+  await attempt.refund();
 
   // With two-factor on, the password earns a challenge rather than a session.
   const challenge = await challengeIfEnabled(user, rememberMe);
@@ -152,8 +151,7 @@ router.post("/login", async (req, res) => {
 });
 
 router.post("/refresh", async (req, res) => {
-  await assertWithinRateLimit(req, "refresh", 60);
-  await chargeRateLimit(req, "refresh");
+  await reserveRateLimit(req, "refresh", 60);
 
   const refreshToken = readRefreshCookie(req);
 
@@ -290,8 +288,7 @@ async function graceAccessToken(
  * browser that nothing can clear.
  */
 router.post("/logout", async (req, res) => {
-  await assertWithinRateLimit(req, "logout", 30);
-  await chargeRateLimit(req, "logout");
+  await reserveRateLimit(req, "logout", 30);
 
   const refreshToken = readRefreshCookie(req);
   const payload = refreshToken ? verifyRefreshToken(refreshToken) : null;
@@ -318,8 +315,7 @@ router.post("/logout", async (req, res) => {
  * credential this router already scopes its cookie path to.
  */
 router.post("/logout-all", async (req, res) => {
-  await assertWithinRateLimit(req, "logout", 30);
-  await chargeRateLimit(req, "logout");
+  await reserveRateLimit(req, "logout", 30);
 
   const refreshToken = readRefreshCookie(req);
   const payload = refreshToken ? verifyRefreshToken(refreshToken) : null;
@@ -391,8 +387,7 @@ function deriveUsername(identity: {
  * identically regardless of how the user signed in.
  */
 router.post("/google", async (req, res) => {
-  await assertWithinRateLimit(req, "google", 20);
-  await chargeRateLimit(req, "google");
+  await reserveRateLimit(req, "google", 20);
 
   const { idToken } = parseOrThrow(googleSchema, req.body);
 
@@ -441,7 +436,9 @@ router.post("/google", async (req, res) => {
               ? user.avatarUrl
               : (identity.picture ?? user.avatarUrl),
           }),
-      emailVerified: true,
+      // Google vouches for its own address only. The account may since have
+      // moved to another one, which nobody has proven.
+      ...(user.email === identity.email.toLowerCase() ? { emailVerified: true } : {}),
     });
   } else {
     const byEmail = await db.orm.auth.User.where((u) =>

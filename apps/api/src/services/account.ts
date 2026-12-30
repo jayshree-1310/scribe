@@ -23,6 +23,7 @@ import {
 } from "./preferences.js";
 import { discardUpload, discardUploadsOf, recordUpload } from "./uploads.js";
 import { removeChannel, removeClub, removeStory } from "./removal.js";
+import { confirmIdentity } from "./two-factor.js";
 
 /** The profile shape the account endpoints return. Written out field by field
  * rather than spread from the row, so adding a column — `passwordHash` being
@@ -85,6 +86,9 @@ export interface AccountProfile {
 export interface ProfileUpdate {
   username?: string | undefined;
   email?: string | undefined;
+  /** Both confirm a change of email, and are ignored otherwise. */
+  password?: string | undefined;
+  code?: string | undefined;
   displayName?: string | undefined;
   bio?: string | undefined;
   /**
@@ -253,6 +257,11 @@ export async function updateProfile(
   }
 
   if (update.email !== undefined && update.email !== current.email) {
+    // A password reset goes to whatever address the account holds, so a
+    // session alone must not be able to change it. Before the lookup below,
+    // so the answer about an address is not free either.
+    await confirmIdentity(userId, update.password, update.code);
+
     const taken = await db.orm.auth.User.select("id")
       .where((u) => u.email.eq(update.email!))
       .first();
@@ -665,16 +674,41 @@ export async function deleteAccount(
       });
     }
     /**
-     * Clubs and channels they created, with everything in them. Before the
-     * per-user sweeps below, which would otherwise have nothing left to do for
-     * these.
+     * Clubs they alone own go, with everything in them. Ownership is the
+     * membership row, never `creatorId` (see `services/clubs.ts`): a club they
+     * started and handed over is somebody else's and stays, and one handed to
+     * them is theirs to take with them, or it would be left with no owner.
+     * Before the per-user sweeps below, which need the memberships.
      */
-    const clubs = await tx.orm.clubs.BookClub.select("id")
+    const owned = await tx.orm.clubs.ClubMembership.select("clubId")
+      .where((row) => row.userId.eq(userId))
+      .where((row) => row.role.eq("OWNER"))
+      .all();
+    const created = await tx.orm.clubs.BookClub.select("id")
       .where((club) => club.creatorId.eq(userId))
       .all();
 
-    for (const { id: clubId } of clubs) await removeClub(tx, clubId);
+    for (const clubId of new Set([
+      ...owned.map((row) => row.clubId),
+      ...created.map((row) => row.id),
+    ])) {
+      const owners = await tx.orm.clubs.ClubMembership.select("userId")
+        .where((row) => row.clubId.eq(clubId))
+        .where((row) => row.role.eq("OWNER"))
+        .all();
+      const heir = owners.find((row) => row.userId !== userId);
 
+      if (!heir) {
+        await removeClub(tx, clubId);
+      } else if (created.some((row) => row.id === clubId)) {
+        // The column is a foreign key onto the account being deleted.
+        await tx.orm.clubs.BookClub.where((club) => club.id.eq(clubId)).update({
+          creatorId: heir.userId,
+        });
+      }
+    }
+
+    /** Channels they created, with everything in them. */
     const channels = await tx.orm.channels.BroadcastChannel.select("id")
       .where((channel) => channel.authorId.eq(userId))
       .all();

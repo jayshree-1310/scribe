@@ -472,6 +472,41 @@ export async function createComment(
   const storyId = await visibleStoryId(slugOrId, userId);
   const timestamp = now();
 
+  // A top-level comment's chapter and paragraph are looked up before the
+  // transaction opens: these read through `db`, and waiting for a second pooled
+  // connection while holding one deadlocks the pool under concurrent posts.
+  let target: {
+    chapterId: string;
+    paragraphStart: number | null;
+    paragraphText: string | null;
+  } | null = null;
+
+  if (input.parentId === undefined && input.chapterId !== undefined) {
+    // A chapter the caller can read, through the helper likes use: an
+    // unpublished chapter is a 404 to everybody but its author, and a comment
+    // on one would notify the author with a link nobody can open.
+    const chapter = await findVisibleChapter(input.chapterId, userId);
+
+    if (!chapter || chapter.storyId !== storyId) {
+      throw HttpError.notFound("That chapter could not be found.");
+    }
+
+    target = { chapterId: chapter.id, paragraphStart: null, paragraphText: null };
+
+    if (input.paragraph !== undefined) {
+      // Cut from the stored chapter, never taken from the request, so the line
+      // a thread is anchored on is always the author's.
+      const paragraph = await paragraphForPost(chapter.id, userId, input.paragraph);
+      if (!paragraph) {
+        throw HttpError.badRequest(
+          "That paragraph is not in the chapter any more. Reload and try again.",
+        );
+      }
+      target.paragraphStart = paragraph.start;
+      target.paragraphText = paragraph.text;
+    }
+  }
+
   const commentId = await db.transaction(async (tx) => {
     let parentId: string | null = null;
     let chapterId: string | null = null;
@@ -505,30 +540,8 @@ export async function createComment(
       // its thread does, and letting the two disagree would hide a reply from
       // the chapter panel its thread is showing in.
       chapterId = parent.chapterId;
-    } else if (input.chapterId !== undefined) {
-      // A chapter the caller can read, through the helper likes use: an
-      // unpublished chapter is a 404 to everybody but its author, and a
-      // comment on one would notify the author with a link nobody can open.
-      const chapter = await findVisibleChapter(input.chapterId, userId);
-
-      if (!chapter || chapter.storyId !== storyId) {
-        throw HttpError.notFound("That chapter could not be found.");
-      }
-
-      chapterId = chapter.id;
-
-      if (input.paragraph !== undefined) {
-        // Cut from the stored chapter, never taken from the request, so the
-        // line a thread is anchored on is always the author's.
-        const paragraph = await paragraphForPost(chapter.id, userId, input.paragraph);
-        if (!paragraph) {
-          throw HttpError.badRequest(
-            "That paragraph is not in the chapter any more. Reload and try again.",
-          );
-        }
-        paragraphStart = paragraph.start;
-        paragraphText = paragraph.text;
-      }
+    } else if (target) {
+      ({ chapterId, paragraphStart, paragraphText } = target);
     }
 
     const created = await tx.orm.engagement.Comment.select("id").create({

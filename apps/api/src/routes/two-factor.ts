@@ -7,8 +7,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { parseOrThrow } from "../lib/validate.js";
 import {
-  assertWithinRateLimit,
-  chargeRateLimit,
+  reserveRateLimit,
 } from "../lib/auth-rate-limit.js";
 import { requireUser, requireUserId } from "../middleware/current-user.js";
 import { revokeAllSessions, startSession } from "../lib/sessions.js";
@@ -37,8 +36,7 @@ const disableSchema = z.object({ code, password });
 
 /** The second half of a sign-in; reachable without a session. */
 router.post("/2fa/verify", async (req, res) => {
-  await assertWithinRateLimit(req, "twofactor", 30);
-  await chargeRateLimit(req, "twofactor");
+  await reserveRateLimit(req, "twofactor", 30);
 
   const body = parseOrThrow(verifySchema, req.body);
   const { user, rememberMe } = await verifyChallenge(body.challenge, body.code);

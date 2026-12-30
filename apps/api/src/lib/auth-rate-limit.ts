@@ -10,7 +10,7 @@
 import type { Request } from "express";
 import { createHash } from "node:crypto";
 import { HttpError } from "./http-error.js";
-import { isRateLimited, recordAttempt } from "./rate-limit.js";
+import { reserveAttempt, type Reservation } from "./rate-limit.js";
 
 export const RATE_LIMIT_WINDOW_SECONDS = 15 * 60;
 
@@ -50,52 +50,42 @@ function rateLimitKey(scope: RateLimitScope, subject: string): string {
 }
 
 /**
- * Throws 429 when the caller is out of budget. This only reads the counter;
- * routes record attempts themselves, which is what lets login charge for
- * failures alone. Charging every request would spend a shared office IP's
- * allowance on people signing in successfully, and refunding on success would
- * let anyone holding one valid account clear the counter and buy ten fresh
- * guesses at everyone else's.
+ * Counts one attempt, and throws 429 when the caller is out of budget.
+ *
+ * Counting and deciding are one step, so requests sent at once cannot all pass
+ * a limit that only one of them should. A route that charges for failures
+ * alone, as login does, calls `refund` once the attempt succeeds: that gives
+ * back its own slot and nobody else's, so a valid account cannot be used to
+ * clear the counter.
  */
-export async function assertWithinLimit(
+export async function reserveLimit(
   scope: RateLimitScope,
   subject: string,
   limit: number,
-): Promise<void> {
-  const { limited, retryAfter } = await isRateLimited(
+): Promise<Reservation> {
+  const attempt = await reserveAttempt(
     rateLimitKey(scope, subject),
     limit,
+    RATE_LIMIT_WINDOW_SECONDS,
   );
 
-  if (limited) {
+  if (attempt.limited) {
     throw HttpError.tooManyRequests(
       `Too many ${scope} attempts. Please try again later.`,
-      retryAfter || RATE_LIMIT_WINDOW_SECONDS,
+      attempt.retryAfter || RATE_LIMIT_WINDOW_SECONDS,
     );
   }
-}
 
-export function chargeLimit(
-  scope: RateLimitScope,
-  subject: string,
-): Promise<void> {
-  return recordAttempt(rateLimitKey(scope, subject), RATE_LIMIT_WINDOW_SECONDS);
+  return attempt;
 }
 
 /** The common case: one budget per calling address. */
-export function assertWithinRateLimit(
+export function reserveRateLimit(
   req: Request,
   scope: RateLimitScope,
   limit: number,
-): Promise<void> {
-  return assertWithinLimit(scope, clientIp(req), limit);
-}
-
-export function chargeRateLimit(
-  req: Request,
-  scope: RateLimitScope,
-): Promise<void> {
-  return chargeLimit(scope, clientIp(req));
+): Promise<Reservation> {
+  return reserveLimit(scope, clientIp(req), limit);
 }
 
 /**

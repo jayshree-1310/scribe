@@ -68,8 +68,13 @@ export async function assertAdmin(userId: string): Promise<void> {
  * 403 and a message that names the reason, because an account told only
  * "forbidden" reads the refusal as a bug and files a support ticket about it.
  */
-export async function assertNotSuspended(userId: string): Promise<void> {
-  const row = await db.orm.auth.User.select("suspendedAt")
+export async function assertNotSuspended(
+  userId: string,
+  // Inside a transaction, pass its `orm`: a query through `db` would wait for
+  // a second pooled connection while this one is held.
+  orm: typeof db.orm = db.orm,
+): Promise<void> {
+  const row = await orm.auth.User.select("suspendedAt")
     .where((user) => user.id.eq(userId))
     .first();
 

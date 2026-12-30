@@ -21,12 +21,7 @@ import { z } from "zod";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
 import { parseOrThrow } from "../lib/validate.js";
-import {
-  assertWithinRateLimit,
-  assertWithinLimit,
-  chargeLimit,
-  chargeRateLimit,
-} from "../lib/auth-rate-limit.js";
+import { reserveLimit, reserveRateLimit } from "../lib/auth-rate-limit.js";
 import {
   consumeOneTimeToken,
   issueOneTimeToken,
@@ -58,8 +53,7 @@ const redeemSchema = z.object({
 router.post("/handoff", requireUser, async (req, res) => {
   const userId = requireUserId(res);
 
-  await assertWithinLimit("handoff", userId, 10);
-  await chargeLimit("handoff", userId);
+  await reserveLimit("handoff", userId, 10);
 
   const { state } = parseOrThrow(issueSchema, req.body);
 
@@ -74,8 +68,7 @@ router.post("/handoff", requireUser, async (req, res) => {
 });
 
 router.post("/handoff/redeem", async (req, res) => {
-  await assertWithinRateLimit(req, "handoff", 20);
-  await chargeRateLimit(req, "handoff");
+  await reserveRateLimit(req, "handoff", 20);
 
   const { code, state } = parseOrThrow(redeemSchema, req.body);
 

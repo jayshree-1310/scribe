@@ -466,10 +466,46 @@ export function cleanMarkers(answer: string, count: number): string {
  * is still the author's text.
  */
 export function readableQuote(text: string): string {
-  return text
-    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
-    .replace(/^\s{0,3}>\s?/gm, "")
-    .replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, "$2");
+  return withoutEmphasis(
+    text.replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/^\s{0,3}>\s?/gm, ""),
+  );
+}
+
+const NOT_SPACE = /\S/;
+
+/**
+ * Removes each pair of `**` or `__` marks around some text.
+ *
+ * A single pass rather than a regular expression: with many opening marks and
+ * no closing one, a backreferencing pattern rescans the rest of the text from
+ * every opener, which on a whole chapter holds the event loop for seconds.
+ */
+function withoutEmphasis(text: string): string {
+  // Where a mark of either kind could close a pair: right after a non-space.
+  const closers: Record<string, number[]> = { "**": [], __: [] };
+  for (let at = 1; at < text.length - 1; at += 1) {
+    const mark = text.slice(at, at + 2);
+    if (closers[mark] && NOT_SPACE.test(text[at - 1]!)) closers[mark].push(at);
+  }
+  const next: Record<string, number> = { "**": 0, __: 0 };
+
+  let out = "";
+  let kept = 0;
+  for (let at = 0; at < text.length - 1; at += 1) {
+    const mark = text.slice(at, at + 2);
+    const ahead = closers[mark];
+    if (!ahead || at < kept || !NOT_SPACE.test(text[at + 2] ?? "")) continue;
+
+    let index = next[mark]!;
+    while (index < ahead.length && ahead[index]! < at + 3) index += 1;
+    next[mark] = index;
+    const close = ahead[index];
+    if (close === undefined) continue;
+
+    out += text.slice(kept, at) + text.slice(at + 2, close);
+    kept = close + 2;
+  }
+  return out + text.slice(kept);
 }
 
 export function citationsFor(

@@ -18,6 +18,7 @@ import {
   sendVerificationEmail,
   setPassword as setAccountPassword,
   signOutEverywhere,
+  getTwoFactorStatus,
 } from '../data/auth-api'
 import { getPreferences, savePreferences } from '../data/preferences-api'
 import { getGenres } from '../data/stories-api'
@@ -406,6 +407,10 @@ export function SettingsPage() {
   const [pendingAvatar, setPendingAvatar] = useState<PendingAvatar>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [savingAccount, setSavingAccount] = useState(false)
+  // Asked for only when the email address is being changed.
+  const [emailPassword, setEmailPassword] = useState('')
+  const [emailCode, setEmailCode] = useState('')
+  const twoFactor = useAsync(getTwoFactorStatus)
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -525,6 +530,8 @@ export function SettingsPage() {
     setBirthMonth(birthdayField(session?.user.birthday, 'month'))
     setBirthDay(birthdayField(session?.user.birthday, 'day'))
     setPendingAvatar(null)
+    setEmailPassword('')
+    setEmailCode('')
     setErrors({})
   }
 
@@ -574,6 +581,9 @@ export function SettingsPage() {
         username: username.trim().toLowerCase(),
         email: email.trim().toLowerCase(),
         bio: bio.trim(),
+        ...(email.trim().toLowerCase() !== session.user.email
+          ? { password: emailPassword || undefined, code: emailCode.trim() || undefined }
+          : {}),
         ...(birthdayChanged ? { birthday } : {}),
       })
 
@@ -589,11 +599,17 @@ export function SettingsPage() {
       setBirthMonth(birthdayField(profile.birthday, 'month'))
       setBirthDay(birthdayField(profile.birthday, 'day'))
 
+      setEmailPassword('')
+      setEmailCode('')
       showToast({ message: 'Profile saved.' })
       return true
     } catch (cause) {
       if (cause instanceof ApiError) {
-        setErrors(cause.fieldErrors)
+        // `password` is the delete dialog's key; this form's has its own.
+        const { password: wrongPassword, ...fieldErrors } = cause.fieldErrors
+        setErrors(
+          wrongPassword ? { ...fieldErrors, emailPassword: wrongPassword } : fieldErrors,
+        )
         showToast({
           tone: 'error',
           message:
@@ -896,6 +912,37 @@ export function SettingsPage() {
                         clearError('email')
                       }}
                     />
+                    {email !== session.user.email && hasPassword && (
+                      <TextField
+                        label="Your password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={emailPassword}
+                        error={errors['emailPassword']}
+                        hint="Needed to change your email address."
+                        disabled={savingAccount}
+                        onChange={(event) => {
+                          setEmailPassword(event.target.value)
+                          clearError('emailPassword')
+                        }}
+                      />
+                    )}
+                    {/* `in errors` covers two-step sign-in turned on since this page loaded. */}
+                    {email !== session.user.email &&
+                      ((twoFactor.status === 'ready' && twoFactor.data?.enabled) || 'code' in errors) && (
+                        <TextField
+                          label="Authentication code"
+                          autoComplete="one-time-code"
+                          value={emailCode}
+                          error={errors['code']}
+                          hint="From your authenticator app, or a recovery code."
+                          disabled={savingAccount}
+                          onChange={(event) => {
+                            setEmailCode(event.target.value)
+                            clearError('code')
+                          }}
+                        />
+                      )}
                     <TextField
                       multiline
                       label="Bio"

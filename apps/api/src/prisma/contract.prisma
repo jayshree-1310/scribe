@@ -1276,8 +1276,9 @@ namespace clubs {
 
     /// Who created the club. Kept alongside the `OWNER` membership rather than
     /// replaced by it: ownership transfers (`PATCH /:id/members/:userId`) and
-    /// the creator is then no longer the owner, but the historical fact does
-    /// not change. Authorisation reads the membership, never this column.
+    /// the creator is then no longer the owner. It changes only when the
+    /// creator deletes their account, to the owner at that moment, because it
+    /// is a foreign key. Authorisation reads the membership, never this column.
     creatorId   String
 
     /// The story the club is reading together, or null between reads.

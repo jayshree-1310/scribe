@@ -63,8 +63,8 @@ and no account anywhere: the link is in the log.
 
 ```text
 GET    /api/account/me
-PATCH  /api/account/me      # displayName, username, email, bio
-DELETE /api/account/me      # confirmation in the body, never the query string
+PATCH  /api/account/me      # displayName, username, email, bio; a new email also needs password (and code with 2FA)
+DELETE /api/account/me      # confirmation in the body, never the query string; takes clubs with no other owner
 POST   /api/account/avatar  # the image bytes as the request body
 DELETE /api/account/avatar
 ```

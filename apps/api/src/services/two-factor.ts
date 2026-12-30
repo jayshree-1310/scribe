@@ -15,7 +15,7 @@ import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { deleteAll } from "../prisma/delete-all.js";
 import { HttpError } from "../lib/http-error.js";
-import { assertWithinLimit, chargeLimit } from "../lib/auth-rate-limit.js";
+import { reserveLimit } from "../lib/auth-rate-limit.js";
 import { connectRedis, redis } from "../lib/redis.js";
 import { open, seal } from "../lib/secret-box.js";
 import {
@@ -122,14 +122,15 @@ async function spendCode(userId: string, code: string): Promise<boolean> {
 
 /** Throws unless `code` is good, and counts a wrong one against the account. */
 async function requireCode(userId: string, code: string): Promise<void> {
-  await assertWithinLimit("twofactor", userId, FAILURE_LIMIT);
+  const attempt = await reserveLimit("twofactor", userId, FAILURE_LIMIT);
 
   if (!(await spendCode(userId, code))) {
-    await chargeLimit("twofactor", userId);
     throw HttpError.badRequest("That code is not right.", {
       code: "That code is wrong or has already been used.",
     });
   }
+
+  await attempt.refund();
 }
 
 /**
@@ -148,17 +149,40 @@ async function requirePassword(
   if (!user) throw HttpError.unauthorized("Your account no longer exists.");
 
   if (user.passwordHash !== null) {
-    await assertWithinLimit("twofactor", userId, FAILURE_LIMIT);
+    const attempt = await reserveLimit("twofactor", userId, FAILURE_LIMIT);
 
     if (!password || !(await passwordMatches(user.passwordHash, password))) {
-      await chargeLimit("twofactor", userId);
       throw HttpError.badRequest("Some of the details need fixing.", {
         password: "That is not your password.",
       });
     }
+
+    await attempt.refund();
   }
 
   return { email: user.email };
+}
+
+/**
+ * For a change that could hand the account to whoever holds the session, such
+ * as a new email address: the password, and a code when two-factor is on.
+ */
+export async function confirmIdentity(
+  userId: string,
+  password: string | undefined,
+  code: string | undefined,
+): Promise<void> {
+  await requirePassword(userId, password);
+
+  if (!(await findTwoFactor(userId))?.enabledAt) return;
+
+  if (!code) {
+    throw HttpError.badRequest("Some of the details need fixing.", {
+      code: "Enter a code from your authenticator app.",
+    });
+  }
+
+  await requireCode(userId, code);
 }
 
 const alreadyOn = () =>

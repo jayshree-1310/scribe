@@ -55,6 +55,9 @@ export interface AccountProfile {
 export interface AccountUpdate {
   username?: string
   email?: string
+  /** Confirm a change of email; `code` when two-step sign-in is on. */
+  password?: string
+  code?: string
   displayName?: string
   bio?: string
   /** Self-declared, and what onboarding's "do you write too?" step saves. */

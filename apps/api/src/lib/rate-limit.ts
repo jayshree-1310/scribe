@@ -49,6 +49,13 @@ export async function recordAttempt(
   await redis.multi().incr(key).expire(key, windowSeconds, "NX").exec();
 }
 
+/** Decrements only while the key still belongs to the same window. */
+const REFUND_SCRIPT = `
+if redis.call('PEXPIRETIME', KEYS[1]) == tonumber(ARGV[1]) then
+  redis.call('DECR', KEYS[1])
+end
+`;
+
 export type Reservation = RateLimitStatus & {
   /** Gives the attempt back: for a request that failed and should not count. */
   refund: () => Promise<void>;
@@ -81,12 +88,16 @@ export async function reserveAttempt(
     .incr(key)
     .expire(key, windowSeconds, "NX")
     .ttl(key)
+    .pExpireTime(key)
     .exec();
 
   const count = Number(replies[0]);
   const ttl = Number(replies[2]);
+  const windowEnd = String(replies[3]);
+  // A bare DECR after the window expired would recreate the key below zero,
+  // and the next window would then allow more than the limit.
   const refund = async () => {
-    await redis.decr(key);
+    await redis.eval(REFUND_SCRIPT, { keys: [key], arguments: [windowEnd] });
   };
 
   const refundAndRethrow = async (error: unknown): Promise<never> => {

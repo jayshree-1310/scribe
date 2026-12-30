@@ -249,11 +249,14 @@ async function newSlug(client: Orm, name: string): Promise<string> {
 }
 
 /** Which of these story ids a reader can open: listed, and not taken down. */
-async function readableStoryIds(storyIds: string[]): Promise<Set<string>> {
+async function readableStoryIds(
+  storyIds: string[],
+  orm: typeof db.orm = db.orm,
+): Promise<Set<string>> {
   const unique = [...new Set(storyIds)];
   if (unique.length === 0) return new Set();
 
-  const rows = await db.orm.content.Story.select("id")
+  const rows = await orm.content.Story.select("id")
     .where((story) => story.id.in(unique))
     .where((story) => story.listedAt.isNotNull())
     .all();
@@ -950,7 +953,7 @@ export async function addListEntry(
     const list = await ownedList(tx, slugOrId, userId);
 
     // A draft reads as absent, as it does everywhere else a reader looks.
-    if (!(await readableStoryIds([storyId])).has(storyId)) {
+    if (!(await readableStoryIds([storyId], tx.orm)).has(storyId)) {
       throw HttpError.notFound(STORY_NOT_FOUND);
     }
 

@@ -36,6 +36,9 @@ const updateSchema = z
   .object({
     username: usernameSchema.optional(),
     email: emailSchema.optional(),
+    // Asked for only when the address changes.
+    password: z.string().min(1).max(128).optional(),
+    code: z.string().trim().min(1).max(40).optional(),
     displayName: z.string().trim().max(60, "Use at most 60 characters.").optional(),
     bio: z.string().trim().max(BIO_MAX, `Use at most ${BIO_MAX} characters.`).optional(),
     // Onboarding's last question, and the settings toggle beside it. A

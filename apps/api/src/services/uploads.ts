@@ -268,11 +268,13 @@ export async function assertUsableUrl(
   url: string,
   field: string,
   current: string | null = null,
+  // The transaction's `orm`, when called inside one.
+  orm: typeof db.orm = db.orm,
 ): Promise<void> {
   if (url === current) return;
 
   if (storage.keyOf(url) !== null) {
-    if (await ownedBy(userId, url)) return;
+    if (await ownedBy(userId, url, orm)) return;
 
     throw HttpError.badRequest("Some of the details need fixing.", {
       [field]: "Upload that file yourself, then use it here.",
@@ -293,8 +295,8 @@ export async function assertUsableUrl(
   }
 }
 
-async function ownedBy(userId: string, url: string): Promise<boolean> {
-  const row = await db.orm.content.Upload.select("id")
+async function ownedBy(userId: string, url: string, orm: typeof db.orm): Promise<boolean> {
+  const row = await orm.content.Upload.select("id")
     .where((upload) => upload.url.eq(url))
     .where((upload) => upload.ownerId.eq(userId))
     .first();
@@ -338,7 +340,7 @@ export async function discardUpload(
   url: string | null,
 ): Promise<void> {
   if (url === null || storage.keyOf(url) === null) return;
-  if (!(await ownedBy(userId, url))) return;
+  if (!(await ownedBy(userId, url, db.orm))) return;
   if (await isReferenced(url)) return;
 
   await destroy(url);

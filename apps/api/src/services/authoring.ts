@@ -223,8 +223,12 @@ async function assertNotTakenDown(
  * content they were suspended for is exactly that. Drafts stay theirs to work
  * on, so the check only applies once the thing is public.
  */
-async function assertMayChangePublic(userId: string, isPublicNow: boolean): Promise<void> {
-  if (isPublicNow) await assertNotSuspended(userId);
+async function assertMayChangePublic(
+  orm: typeof db.orm,
+  userId: string,
+  isPublicNow: boolean,
+): Promise<void> {
+  if (isPublicNow) await assertNotSuspended(userId, orm);
 }
 
 /** A chapter readers can open: published, in a listed story. */
@@ -512,7 +516,7 @@ export async function updateStory(
 
     // A listed story's title, description and cover are public text; a
     // suspended author may still work on a draft. See `assertMayChangePublic`.
-    await assertMayChangePublic(userId, story.listedAt !== null && story.listedAt !== undefined);
+    await assertMayChangePublic(tx.orm, userId, story.listedAt !== null && story.listedAt !== undefined);
 
     const changes: Record<string, unknown> = { updatedAt: timestamp };
 
@@ -546,7 +550,7 @@ export async function updateStory(
 
       if (next !== story.coverUrl) {
         if (next !== null) {
-          await assertUsableUrl(userId, next, "coverUrl", story.coverUrl);
+          await assertUsableUrl(userId, next, "coverUrl", story.coverUrl, tx.orm);
         }
         changes["coverUrl"] = next;
         replacedCover = story.coverUrl;
@@ -1090,7 +1094,7 @@ export async function updateChapter(
   const storyId = await db.transaction(async (tx) => {
     const { chapter, story } = await ownedChapter(tx, chapterId, userId);
 
-    await assertMayChangePublic(userId, isPublic(chapter, story));
+    await assertMayChangePublic(tx.orm, userId, isPublic(chapter, story));
 
     const changes: Record<string, unknown> = { updatedAt: timestamp };
 
@@ -1285,7 +1289,7 @@ export async function addMultimedia(
   const mediaId = await db.transaction(async (tx) => {
     const { chapter, story } = await ownedChapter(tx, chapterId, userId);
 
-    await assertMayChangePublic(userId, isPublic(chapter, story));
+    await assertMayChangePublic(tx.orm, userId, isPublic(chapter, story));
 
     let order = input.displayOrder;
 

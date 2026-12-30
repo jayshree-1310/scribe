@@ -152,13 +152,31 @@ describe.skipIf(!available)("PATCH /api/account/me", () => {
     expect(response.body.error.details.username).toBeTruthy();
   });
 
+  it("will not move the address without the password", async () => {
+    await db.orm.auth.User.where((u) => u.id.eq(reader)).update({
+      passwordHash: await argon2.hash("correct horse battery"),
+    });
+    const address = `${api.runId}-moved@fixtures.invalid`;
+
+    for (const password of [undefined, "not the password"]) {
+      const response = await api.request("/api/account/me", {
+        method: "PATCH",
+        as: reader,
+        body: { email: address, password },
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.details.password).toBeTruthy();
+    }
+  });
+
   it("resets email verification when the address changes", async () => {
     const address = `${api.runId}-moved@fixtures.invalid`;
 
     const response = await api.request("/api/account/me", {
       method: "PATCH",
       as: reader,
-      body: { email: address },
+      body: { email: address, password: "correct horse battery" },
     });
 
     expect(response.status).toBe(200);
@@ -597,6 +615,37 @@ describe.skipIf(!available)("DELETE /api/account/me", () => {
       .where((row) => row.id.eq(challenge.id))
       .all();
     expect(challenges).toHaveLength(0);
+  });
+
+  it("keeps a club that was handed over, and takes one handed to them", async () => {
+    const user = await createDeletable("da", "open sesame please");
+    const otherId = await api.createUser("db");
+    const setRole = (clubId: string, userId: string, role: "OWNER" | "MEMBER") =>
+      db.orm.clubs.ClubMembership.where((row) => row.clubId.eq(clubId))
+        .where((row) => row.userId.eq(userId))
+        .update({ role });
+
+    const given = await api.createClub({ name: "Given Away", creatorId: user.id });
+    await api.addClubMember({ clubId: given.id, userId: otherId });
+    await setRole(given.id, otherId, "OWNER");
+    await setRole(given.id, user.id, "MEMBER");
+
+    const received = await api.createClub({ name: "Received", creatorId: otherId });
+    await api.addClubMember({ clubId: received.id, userId: user.id });
+    await setRole(received.id, user.id, "OWNER");
+    await setRole(received.id, otherId, "MEMBER");
+
+    const response = await api.request("/api/account/me", {
+      method: "DELETE",
+      as: user.id,
+      body: { confirmUsername: user.username, password: "open sesame please" },
+    });
+    expect(response.status).toBe(200);
+
+    const clubs = await db.orm.clubs.BookClub.select("id", "creatorId")
+      .where((row) => row.id.in([given.id, received.id]))
+      .all();
+    expect(clubs).toEqual([{ id: given.id, creatorId: otherId }]);
   });
 
   /**

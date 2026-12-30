@@ -98,65 +98,133 @@ function wordsOf(text: string): string[] {
     .filter((word) => word.length > 0);
 }
 
-/** The Dice coefficient of two lines' words, counted with repeats. */
-function similarity(a: string[], b: string[]): number {
-  if (a.length === 0 || b.length === 0) return 0;
-  const counts = new Map<string, number>();
-  for (const word of a) counts.set(word, (counts.get(word) ?? 0) + 1);
+/**
+ * Longest line, in words, that is matched by likeness. A longer one is found
+ * only if it has not changed: no paragraph a person wrote is this long.
+ */
+const FUZZY_MAX_WORDS = 2_000;
 
+/**
+ * How much fuzzy matching one request may do, counted in paragraphs looked at
+ * plus distinct words compared. Anchoring runs on the event loop, and both the
+ * chapter and the stored lines are whatever a member wrote, so without a
+ * ceiling one anonymous read can stop the whole process. Past it, a thread
+ * whose line was edited reads as unanchored; unchanged lines are still found.
+ */
+const FUZZY_BUDGET = 5_000_000;
+
+export interface FuzzyBudget {
+  left: number;
+}
+
+export function fuzzyBudget(): FuzzyBudget {
+  return { left: FUZZY_BUDGET };
+}
+
+interface WordBag {
+  total: number;
+  counts: Map<string, number>;
+}
+
+function wordBag(text: string): WordBag {
+  const words = wordsOf(text);
+  const counts = new Map<string, number>();
+  for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
+  return { total: words.length, counts };
+}
+
+/** The Dice coefficient of two lines' words, counted with repeats. */
+function similarity(a: WordBag, b: WordBag): number {
   let shared = 0;
-  for (const word of b) {
-    const left = counts.get(word) ?? 0;
-    if (left > 0) {
-      shared += 1;
-      counts.set(word, left - 1);
-    }
+  for (const [word, count] of b.counts) {
+    shared += Math.min(count, a.counts.get(word) ?? 0);
   }
-  return (2 * shared) / (a.length + b.length);
+  return (2 * shared) / (a.total + b.total);
 }
 
 /**
- * Where a thread's paragraph is now, as the start of a current paragraph, or
- * null when no paragraph in the chapter is it any more.
+ * Finds stored lines in one chapter's paragraphs. Given a thread's line and
+ * where it began, the start of the current paragraph that is it, or null when
+ * none is any more.
+ *
+ * Built once per chapter, so that what depends only on the chapter -- the
+ * lookups and each paragraph's words -- is not redone for every thread.
  */
+export function paragraphAnchorer(
+  paragraphs: readonly Paragraph[],
+  budget: FuzzyBudget = fuzzyBudget(),
+): (text: string, start: number) => number | null {
+  const byStart = new Map<number, Paragraph>();
+  const byText = new Map<string, Paragraph[]>();
+  for (const paragraph of paragraphs) {
+    byStart.set(paragraph.start, paragraph);
+    const same = byText.get(paragraph.text);
+    if (same) same.push(paragraph);
+    else byText.set(paragraph.text, [paragraph]);
+  }
+  const bags = new Map<string, WordBag>();
+
+  return (text, start) => {
+    if (byStart.get(start)?.text === text) return start;
+
+    const nearest = (candidates: readonly Paragraph[]): Paragraph | undefined =>
+      candidates.reduce<Paragraph | undefined>(
+        (best, paragraph) =>
+          best === undefined ||
+          Math.abs(paragraph.start - start) < Math.abs(best.start - start)
+            ? paragraph
+            : best,
+        undefined,
+      );
+
+    const exact = nearest(byText.get(text) ?? []);
+    if (exact) return exact.start;
+
+    if (budget.left <= 0) return null;
+    const stored = wordBag(text);
+    budget.left -= stored.total;
+    if (stored.total < FUZZY_MIN_WORDS || stored.total > FUZZY_MAX_WORDS) return null;
+
+    let bestScore = FUZZY_THRESHOLD;
+    let best: Paragraph[] = [];
+    for (const paragraph of paragraphs) {
+      // A search cut short could settle on the wrong line, so it gives none.
+      if (budget.left <= 0) return null;
+      budget.left -= 1;
+
+      let candidate = bags.get(paragraph.text);
+      if (!candidate) {
+        candidate = wordBag(paragraph.text);
+        budget.left -= candidate.total;
+        bags.set(paragraph.text, candidate);
+      }
+      if (candidate.total < FUZZY_MIN_WORDS) continue;
+      // Even if every word of the shorter line were shared, lines this
+      // different in length could not reach the threshold.
+      const most =
+        (2 * Math.min(stored.total, candidate.total)) / (stored.total + candidate.total);
+      if (most < bestScore) continue;
+
+      budget.left -= candidate.counts.size;
+      const score = similarity(stored, candidate);
+      if (score > bestScore) {
+        bestScore = score;
+        best = [paragraph];
+      } else if (score === bestScore && best.length > 0) {
+        best.push(paragraph);
+      }
+    }
+    return nearest(best)?.start ?? null;
+  };
+}
+
+/** One line found once; see `paragraphAnchorer` for many in the same chapter. */
 export function anchorParagraph(
   paragraphs: readonly Paragraph[],
   text: string,
   start: number,
 ): number | null {
-  const atStart = paragraphs.find((paragraph) => paragraph.start === start);
-  if (atStart && atStart.text === text) return atStart.start;
-
-  const nearest = (candidates: readonly Paragraph[]): Paragraph | undefined =>
-    candidates.reduce<Paragraph | undefined>(
-      (best, paragraph) =>
-        best === undefined ||
-        Math.abs(paragraph.start - start) < Math.abs(best.start - start)
-          ? paragraph
-          : best,
-      undefined,
-    );
-
-  const exact = nearest(paragraphs.filter((paragraph) => paragraph.text === text));
-  if (exact) return exact.start;
-
-  const words = wordsOf(text);
-  if (words.length < FUZZY_MIN_WORDS) return null;
-
-  let bestScore = FUZZY_THRESHOLD;
-  let best: Paragraph[] = [];
-  for (const paragraph of paragraphs) {
-    const candidate = wordsOf(paragraph.text);
-    if (candidate.length < FUZZY_MIN_WORDS) continue;
-    const score = similarity(words, candidate);
-    if (score > bestScore) {
-      bestScore = score;
-      best = [paragraph];
-    } else if (score === bestScore && best.length > 0) {
-      best.push(paragraph);
-    }
-  }
-  return nearest(best)?.start ?? null;
+  return paragraphAnchorer(paragraphs)(text, start);
 }
 
 /* Reads ------------------------------------------------------------------ */
@@ -188,7 +256,7 @@ async function anchoredThreads(
     .where((row) => row.hiddenAt.isNull())
     .all();
 
-  const paragraphs = commentableParagraphs(content);
+  const anchor = paragraphAnchorer(commentableParagraphs(content));
   const memo = new Map<string, number | null>();
   const anchored = new Map<string, number | null>();
 
@@ -196,7 +264,7 @@ async function anchoredThreads(
     if (row.paragraphStart === null || row.paragraphText === null) continue;
     const key = `${row.paragraphStart}\u0000${row.paragraphText}`;
     if (!memo.has(key)) {
-      memo.set(key, anchorParagraph(paragraphs, row.paragraphText, row.paragraphStart));
+      memo.set(key, anchor(row.paragraphText, row.paragraphStart));
     }
     anchored.set(row.id, memo.get(key) ?? null);
   }
@@ -371,6 +439,13 @@ export async function discussedParagraphs(storyId: string): Promise<DiscussedPar
     chapters.map((chapter) => [chapter.id, commentableParagraphs(chapter.content)]),
   );
 
+  // One budget for the whole story, and each distinct line anchored once.
+  const budget = fuzzyBudget();
+  const anchors = new Map(
+    [...parsed].map(([id, paragraphs]) => [id, paragraphAnchorer(paragraphs, budget)]),
+  );
+  const found = new Map<string, number | null>();
+
   const repliesOf = new Map<string, string[]>();
   for (const reply of replies) {
     if (reply.parentId === null) continue;
@@ -385,9 +460,14 @@ export async function discussedParagraphs(storyId: string): Promise<DiscussedPar
     if (!thread.chapterId || thread.paragraphStart === null || thread.paragraphText === null) {
       continue;
     }
-    const paragraphs = parsed.get(thread.chapterId);
-    if (!paragraphs) continue;
-    const start = anchorParagraph(paragraphs, thread.paragraphText, thread.paragraphStart);
+    const anchor = anchors.get(thread.chapterId);
+    if (!anchor) continue;
+    const line = `${thread.chapterId}\u0000${thread.paragraphStart}\u0000${thread.paragraphText}`;
+    let start = found.get(line);
+    if (start === undefined) {
+      start = anchor(thread.paragraphText, thread.paragraphStart);
+      found.set(line, start);
+    }
     if (start === null) continue;
 
     const key = `${thread.chapterId}:${start}`;
