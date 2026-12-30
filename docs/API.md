@@ -14,7 +14,7 @@ POST /api/auth/login
 POST /api/auth/refresh
 POST /api/auth/logout
 POST /api/auth/logout-all
-POST /api/auth/google       # a Google ID token, verified server-side
+POST /api/auth/google       # a Google ID token, verified server-side; adopts an existing account only for Gmail or Workspace
 ```
 
 ## Two-step sign-in — `routes/two-factor.ts`
@@ -37,7 +37,7 @@ code, at `verify`.
 A second router on `/api/auth`, split out to keep `auth.ts` readable. It lives
 under that prefix rather than `/api/account` for two reasons: the refresh
 cookie is scoped to `/api/auth`, so this is where a route can rotate the
-caller's session, and four of the six endpoints are reachable _without_ one.
+caller's session, and two of the six endpoints are reachable _without_ one.
 
 ```text
 POST /api/auth/forgot-password    # always the same answer, account or not
@@ -45,7 +45,7 @@ POST /api/auth/reset-password     # a one-time token; revokes every session
 POST /api/auth/change-password    # signed in, needs the current password
 POST /api/auth/set-password       # signed in via Google, no password yet
 POST /api/auth/send-verification
-POST /api/auth/verify-email
+POST /api/auth/verify-email        # signed in as the account the link was sent for
 ```
 
 Tokens are opaque, single-use and held in Redis (`lib/one-time-token.ts`), so

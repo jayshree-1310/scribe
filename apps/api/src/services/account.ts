@@ -278,6 +278,12 @@ export async function updateProfile(
     // set would let anyone claim a stranger's address and inherit their
     // Google login.
     changes["emailVerified"] = false;
+    // Whoever holds the old address's Google identity loses this way in. An
+    // account with no password keeps it, having no other.
+    const credentials = await db.orm.auth.User.select("passwordHash")
+      .where((u) => u.id.eq(userId))
+      .first();
+    if (credentials?.passwordHash) changes["googleId"] = null;
   }
 
   if (update.displayName !== undefined) {

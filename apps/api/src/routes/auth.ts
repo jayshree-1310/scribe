@@ -114,6 +114,9 @@ router.post("/login", async (req, res) => {
   // Taken before the password is checked, and given back if it is right.
   const attempt = await reserveRateLimit(req, "login", 10);
 
+  // Before the hash is read, so a password change after this voids the sign-in.
+  const provenAt = Date.now();
+
   const user = await db.orm.auth.User.where((u) => u.email.eq(email)).first();
 
   /**
@@ -141,7 +144,7 @@ router.post("/login", async (req, res) => {
     return;
   }
 
-  const accessToken = await startSession(res, user.id, rememberMe);
+  const accessToken = await startSession(res, user.id, rememberMe, provenAt);
 
   res.status(200).json({
     message: "Login successful",
@@ -152,6 +155,8 @@ router.post("/login", async (req, res) => {
 
 router.post("/refresh", async (req, res) => {
   await reserveRateLimit(req, "refresh", 60);
+
+  const provenAt = Date.now();
 
   const refreshToken = readRefreshCookie(req);
 
@@ -246,6 +251,7 @@ router.post("/refresh", async (req, res) => {
     session.familyId,
     session.absoluteExpiresAt,
     session.persistent !== false,
+    provenAt,
   );
 
   res.status(200).json({
@@ -446,6 +452,14 @@ router.post("/google", async (req, res) => {
     ).first();
 
     if (byEmail) {
+      // `email_verified` can be long out of date for a mailbox Google does not
+      // run, so only its own addresses may claim an existing account.
+      if (!identity.email.endsWith("@gmail.com") && !identity.hostedDomain) {
+        throw HttpError.unauthorized(
+          "An account already uses this email. Sign in with your password, or reset it.",
+        );
+      }
+
       /**
        * Same address, no Google link yet: adopt it. Safe only because Google
        * asserted the address is verified.

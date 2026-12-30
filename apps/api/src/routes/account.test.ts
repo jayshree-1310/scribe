@@ -152,6 +152,26 @@ describe.skipIf(!available)("PATCH /api/account/me", () => {
     expect(response.body.error.details.username).toBeTruthy();
   });
 
+  it("drops the Google link when a password account changes address", async () => {
+    const passwordHash = await argon2.hash("open sesame please");
+    await db.orm.auth.User.where((u) => u.id.eq(reader)).update({
+      passwordHash,
+      googleId: `g-${reader}`,
+    });
+
+    const response = await api.request("/api/account/me", {
+      method: "PATCH",
+      as: reader,
+      body: { email: `moved_${reader}@fixtures.invalid`, password: "open sesame please" },
+    });
+    expect(response.status).toBe(200);
+
+    const stored = await db.orm.auth.User.select("googleId")
+      .where((u) => u.id.eq(reader))
+      .first();
+    expect(stored?.googleId).toBeNull();
+  });
+
   it("will not move the address without the password", async () => {
     await db.orm.auth.User.where((u) => u.id.eq(reader)).update({
       passwordHash: await argon2.hash("correct horse battery"),

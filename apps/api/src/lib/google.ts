@@ -35,6 +35,8 @@ export interface GoogleIdentity {
   googleId: string;
   email: string;
   emailVerified: boolean;
+  /** The Workspace domain (`hd`), when Google hosts the address's domain. */
+  hostedDomain?: string | null;
   name: string | null;
   picture: string | null;
 }
@@ -71,6 +73,7 @@ export async function verifyGoogleIdToken(
     googleId: payload.sub,
     email: payload.email.trim().toLowerCase(),
     emailVerified: payload.email_verified === true,
+    hostedDomain: payload.hd ?? null,
     name: payload.name?.trim() || null,
     picture: payload.picture ?? null,
   };

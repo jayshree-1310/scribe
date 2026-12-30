@@ -69,6 +69,7 @@ const googleIdentity = (over: Record<string, unknown> = {}) => ({
   googleId: `g-${Math.random().toString(36).slice(2)}`,
   email: `gtest_${Math.random().toString(36).slice(2)}@fixtures.invalid`,
   emailVerified: true,
+  hostedDomain: "fixtures.invalid",
   name: "Ada Lovelace",
   picture: "https://example.invalid/a.png",
   ...over,
@@ -120,6 +121,17 @@ describe.skipIf(!available)("POST /api/auth/google", () => {
     expect(stored?.emailVerified).toBe(true);
     // The whole reason passwordHash became nullable.
     expect(stored?.passwordHash).toBeNull();
+  });
+
+  it("will not adopt an account for a mailbox Google does not run", async () => {
+    const identity = googleIdentity();
+    await signInWithGoogle(identity);
+
+    const later = await signInWithGoogle(
+      googleIdentity({ email: identity.email, hostedDomain: null }),
+    );
+
+    expect(later.status).toBe(401);
   });
 
   it("never returns the refresh token in the body, only as an HttpOnly cookie", async () => {

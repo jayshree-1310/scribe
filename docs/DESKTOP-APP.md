@@ -102,6 +102,8 @@ person's own browser and hand the session back to the app:
 3. The page asks the API for a **handoff code**
    (`POST /api/auth/handoff`): random, single use, valid for 60 seconds,
    stored in Redis through the existing `apps/api/src/lib/one-time-token.ts`.
+   Asking for one takes the browser's session cookie as well as its access
+   token, and a code dies if every session is revoked before it is used.
 4. The page opens `scribe://auth?code=…&state=…`. The operating system passes
    that link to the app.
 5. The app checks that `state` is the one it made (so no other page or app can

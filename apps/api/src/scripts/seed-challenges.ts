@@ -21,6 +21,7 @@
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { slugify } from "../lib/slug.js";
+import { assertSeeded } from "./seeded.js";
 
 /** Nothing signs in as the seeded host. */
 const UNUSABLE_PASSWORD_HASH = "!seeded-challenge-host-no-login";
@@ -109,11 +110,12 @@ async function findHost(): Promise<string> {
 
   if (admin) return admin.id;
 
-  const existing = await db.orm.auth.User.select("id")
+  const existing = await db.orm.auth.User.select("id", "passwordHash")
     .where((user) => user.username.eq(HOST_HANDLE))
     .first();
 
   if (existing) {
+    assertSeeded(HOST_HANDLE, existing.passwordHash);
     await db.orm.auth.User.where((user) => user.id.eq(existing.id)).update({
       isAdmin: true,
     });

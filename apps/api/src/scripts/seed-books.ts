@@ -18,6 +18,7 @@ import {
   type RawBook,
   type RawChapter,
 } from "../data/catalogue-source.js";
+import { assertSeeded } from "./seeded.js";
 
 /**
  * Catalogue authors are records, not accounts: nobody signs in as them. The
@@ -26,11 +27,14 @@ import {
 const UNUSABLE_PASSWORD_HASH = "!seeded-catalogue-author-no-login";
 
 async function upsertAuthor(handle: string): Promise<string> {
-  const existing = await db.orm.auth.User.select("id")
+  const existing = await db.orm.auth.User.select("id", "passwordHash")
     .where((user) => user.username.eq(handle))
     .first();
 
-  if (existing) return existing.id;
+  if (existing) {
+    assertSeeded(handle, existing.passwordHash);
+    return existing.id;
+  }
 
   const created = await db.orm.auth.User.create({
     username: handle,

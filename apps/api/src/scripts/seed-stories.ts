@@ -16,6 +16,7 @@ import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { slugify } from "../lib/slug.js";
 import { SEED_STORIES, type RawStory } from "../data/seed-stories.js";
+import { assertSeeded } from "./seeded.js";
 
 /** Nothing signs in as a seeded author. */
 const UNUSABLE_PASSWORD_HASH = "!seeded-story-author-no-login";
@@ -27,11 +28,12 @@ function countWords(text: string): number {
 }
 
 async function upsertAuthor(handle: string, displayName: string): Promise<string> {
-  const existing = await db.orm.auth.User.select("id")
+  const existing = await db.orm.auth.User.select("id", "passwordHash")
     .where((user) => user.username.eq(handle))
     .first();
 
   if (existing) {
+    assertSeeded(handle, existing.passwordHash);
     // A catalogue author seeded earlier has no display name; give them one,
     // and mark them as an author now that they have written something.
     await db.orm.auth.User.where((user) => user.id.eq(existing.id)).update({

@@ -39,8 +39,9 @@ router.post("/2fa/verify", async (req, res) => {
   await reserveRateLimit(req, "twofactor", 30);
 
   const body = parseOrThrow(verifySchema, req.body);
+  const provenAt = Date.now();
   const { user, rememberMe } = await verifyChallenge(body.challenge, body.code);
-  const accessToken = await startSession(res, user.id, rememberMe);
+  const accessToken = await startSession(res, user.id, rememberMe, provenAt);
 
   res.status(200).json({
     message: "Login successful",

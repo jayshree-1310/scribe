@@ -56,18 +56,31 @@ export async function issueOneTimeToken(
   const token = randomBytes(32).toString("base64url");
   const hash = digest(token);
 
-  const previous = await redis.get(latestKey(namespace, userId));
-  if (previous) await redis.del(tokenKey(namespace, previous));
-
-  await redis
+  // Swapping the pointer and reading the old one is a single step, so two
+  // requests at once cannot both leave a live link behind.
+  const replies = await redis
     .multi()
     .set(tokenKey(namespace, hash), JSON.stringify({ userId, ...payload }), {
       EX: ttlSeconds,
     })
-    .set(latestKey(namespace, userId), hash, { EX: ttlSeconds })
+    .set(latestKey(namespace, userId), hash, { EX: ttlSeconds, GET: true })
     .exec();
 
+  const previous = replies[1] as unknown as string | null;
+  if (previous) await redis.del(tokenKey(namespace, previous));
+
   return token;
+}
+
+/** Whose a live token is, without spending it. */
+export async function peekOneTimeToken(
+  namespace: string,
+  token: string,
+): Promise<string | null> {
+  await connectRedis();
+
+  const raw = await redis.get(tokenKey(namespace, digest(token)));
+  return raw ? ((JSON.parse(raw) as { userId?: string }).userId ?? null) : null;
 }
 
 /**

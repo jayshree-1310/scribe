@@ -87,6 +87,10 @@ async function writePassword(userId: string, password: string): Promise<void> {
     updatedAt: Temporal.Now.instant(),
   });
 
+  await revokeOutstanding(userId);
+}
+
+async function revokeOutstanding(userId: string): Promise<void> {
   await revokeOneTimeToken(RESET_NAMESPACE, userId);
   await revokeAllSessions(userId);
 }
@@ -250,6 +254,25 @@ export async function resetPassword(
   if (!user || user.email !== consumed.payload["email"]) throw expired();
 
   /**
+   * One statement, conditional on the address: an email change that lands
+   * while the password is hashing must not have the new address marked as
+   * proven. Opening a link sent to the address proves control of it, so a
+   * reset also verifies. A Google identity linked while it was unproven goes,
+   * since it may be whoever registered it before its owner did.
+   */
+  const passwordHash = await argon2.hash(newPassword);
+  const written = await db.orm.auth.User.where((u) => u.id.eq(user.id))
+    .where((u) => u.email.eq(user.email))
+    .updateAndCount({
+      passwordHash,
+      emailVerified: true,
+      ...(user.emailVerified ? {} : { googleId: null }),
+      updatedAt: Temporal.Now.instant(),
+    });
+
+  if (written === 0) throw expired();
+
+  /**
    * On an address nobody had verified, a second factor may belong to whoever
    * registered it before its owner did, and would lock the owner out for
    * good. A verified account keeps its second factor through a reset, so a
@@ -257,14 +280,5 @@ export async function resetPassword(
    */
   if (!user.emailVerified) await removeTwoFactor(user.id);
 
-  await writePassword(user.id, newPassword);
-
-  /**
-   * Opening a link sent to the address proves control of it, which is the
-   * same evidence the verification flow asks for — so a reset also verifies.
-   */
-  await db.orm.auth.User.where((u) => u.id.eq(user.id)).update({
-    emailVerified: true,
-    updatedAt: Temporal.Now.instant(),
-  });
+  await revokeOutstanding(user.id);
 }

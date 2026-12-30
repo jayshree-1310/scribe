@@ -164,6 +164,7 @@ describe.skipIf(!available)("signing in", () => {
       googleId: `g-${user.userId}`,
       email: user.email,
       emailVerified: true,
+      hostedDomain: "fixtures.invalid",
       name: "Ada",
       picture: null,
     });
@@ -179,6 +180,7 @@ describe.skipIf(!available)("signing in", () => {
       googleId: `g-${user.userId}`,
       email: user.email,
       emailVerified: true,
+      hostedDomain: "fixtures.invalid",
       name: "Ada",
       picture: null,
     });

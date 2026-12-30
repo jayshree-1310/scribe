@@ -416,6 +416,28 @@ describe.skipIf(!available)("POST /api/auth/set-password", () => {
   });
 });
 
+describe.skipIf(!available)("a reset on an address nobody had verified", () => {
+  it("unlinks the Google identity linked before it", async () => {
+    const account = await signUp();
+    await db.orm.auth.User.where((u) => u.id.eq(account.id)).update({
+      googleId: unique("squatter"),
+    });
+
+    await call("/api/auth/forgot-password", { body: { email: account.email } });
+    await drainDeferredWrites();
+    const token = tokenSentTo(account.email, "reset-password");
+    const reset = await call("/api/auth/reset-password", {
+      body: { token, password: "the owner's own password" },
+    });
+    expect(reset.status).toBe(200);
+
+    const stored = await db.orm.auth.User.select("googleId", "emailVerified")
+      .where((u) => u.id.eq(account.id))
+      .first();
+    expect(stored).toEqual({ googleId: null, emailVerified: true });
+  });
+});
+
 describe.skipIf(!available)("email verification", () => {
   it("verifies the address the link was sent to, once", async () => {
     const account = await signUp();
@@ -427,8 +449,17 @@ describe.skipIf(!available)("email verification", () => {
 
     const token = tokenSentTo(account.email, "verify-email");
 
-    const first = await call("/api/auth/verify-email", { body: { token } });
-    const second = await call("/api/auth/verify-email", { body: { token } });
+    // The link alone, or somebody else's session, confirms nothing and does
+    // not spend it.
+    const anonymous = await call("/api/auth/verify-email", { body: { token } });
+    const stranger = await call("/api/auth/verify-email", {
+      as: (await signUp()).id,
+      body: { token },
+    });
+    expect([anonymous.status, stranger.status]).toEqual([401, 403]);
+
+    const first = await call("/api/auth/verify-email", { as: account.id, body: { token } });
+    const second = await call("/api/auth/verify-email", { as: account.id, body: { token } });
 
     expect(first.status).toBe(200);
     expect(first.body.email).toBe(account.email);

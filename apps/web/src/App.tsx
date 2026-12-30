@@ -108,10 +108,18 @@ const router = createBrowserRouter(
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
-      {/* Reached from a link in an email, so all three must work signed out. */}
+      {/* Reached from a link in an email, so these two must work signed out. */}
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
-      <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
+      {/* Signed in only: the link alone does not prove who registered. */}
+      <Route
+        path="/verify-email/:token"
+        element={
+          <RequireAuth>
+            <VerifyEmailPage />
+          </RequireAuth>
+        }
+      />
       {/* Opened in the browser by the desktop app, to sign it in. */}
       <Route path="/desktop-sign-in" element={<DesktopSignInPage />} />
 

@@ -21,12 +21,13 @@ type Phase =
  * adding a decision. It is safe here because the token is single-use and the
  * only thing spending it does is confirm an address.
  *
- * Public, because the link is very often opened in whichever browser the mail
- * client hands it to — signed in or not.
+ * Signed in only (the route sends a visitor to sign in and back): otherwise
+ * whoever registered somebody else's address would get it confirmed by its
+ * owner clicking the mail.
  */
 export function VerifyEmailPage() {
   const { token = '' } = useParams()
-  const { session, adoptProfile } = useAuth()
+  const { adoptProfile } = useAuth()
   const [phase, setPhase] = useState<Phase>({ state: 'working' })
 
   // Guards StrictMode's development double-mount, which would otherwise spend
@@ -42,14 +43,12 @@ export function VerifyEmailPage() {
         const { email } = await verifyEmail(token)
         setPhase({ state: 'done', email })
 
-        // Signed in in this browser: refresh the session so the banner in the
-        // app shell goes away without a reload.
-        if (session) {
-          try {
-            adoptProfile(await getMyAccount())
-          } catch {
-            // Cosmetic only — the address is verified either way.
-          }
+        // Refresh the session so the banner in the app shell goes away
+        // without a reload.
+        try {
+          adoptProfile(await getMyAccount())
+        } catch {
+          // Cosmetic only — the address is verified either way.
         }
       } catch (cause) {
         setPhase({
@@ -91,15 +90,7 @@ export function VerifyEmailPage() {
         <InlineNotice tone="danger">{phase.message}</InlineNotice>
 
         <p className="auth__alt">
-          {session ? (
-            <>
-              Signed in? <Link to="/settings?section=security">Send a new link</Link>
-            </>
-          ) : (
-            <>
-              <Link to="/login">Sign in</Link> and we'll offer you a fresh one.
-            </>
-          )}
+          <Link to="/settings?section=security">Send a new link</Link>
         </p>
       </AuthLayout>
     )
@@ -117,9 +108,7 @@ export function VerifyEmailPage() {
       </InlineNotice>
 
       <p className="auth__alt">
-        <Link to={session ? '/home' : '/login'}>
-          {session ? 'Back to your feed' : 'Sign in'}
-        </Link>
+        <Link to="/home">Back to your feed</Link>
       </p>
     </AuthLayout>
   )

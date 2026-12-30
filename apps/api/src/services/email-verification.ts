@@ -11,7 +11,11 @@ import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
 import { sendMail, webLink } from "../lib/mailer.js";
-import { consumeOneTimeToken, issueOneTimeToken } from "../lib/one-time-token.js";
+import {
+  consumeOneTimeToken,
+  issueOneTimeToken,
+  peekOneTimeToken,
+} from "../lib/one-time-token.js";
 
 const VERIFY_NAMESPACE = "verify";
 
@@ -54,7 +58,8 @@ export async function sendVerificationEmail(userId: string): Promise<void> {
     subject: "Confirm your Scribe email address",
     text:
       `Hello ${user.username},\n\n` +
-      `Confirm this address so we can reach you about your account:\n\n` +
+      `Confirm this address so we can reach you about your account. ` +
+      `You will be asked to sign in first if you are not already:\n\n` +
       `${webLink(`/verify-email/${token}`)}\n\n` +
       `The link is good for 24 hours. If you did not create a Scribe ` +
       `account, you can ignore this message.\n`,
@@ -67,13 +72,28 @@ export interface VerifiedEmail {
 }
 
 /**
- * Spends a verification link.
+ * Spends a verification link, for the account that is signed in.
+ *
+ * The link alone is not enough: somebody can register an address they do not
+ * own, and its owner clicking the mail would confirm that stranger's account.
  *
  * The token carries the address it was sent to, and a mismatch is refused:
  * without that, a link mailed to the old address would still verify the
  * account after its email was changed to one nobody has proven.
  */
-export async function verifyEmail(token: string): Promise<VerifiedEmail> {
+export async function verifyEmail(
+  token: string,
+  userId: string,
+): Promise<VerifiedEmail> {
+  const owner = await peekOneTimeToken(VERIFY_NAMESPACE, token);
+
+  // Not spent, so the right account can still use it.
+  if (owner !== null && owner !== userId) {
+    throw HttpError.forbidden(
+      "This link is for a different account. Sign in to that one and open it again.",
+    );
+  }
+
   const consumed = await consumeOneTimeToken(VERIFY_NAMESPACE, token);
 
   const dead = () =>
@@ -90,10 +110,12 @@ export async function verifyEmail(token: string): Promise<VerifiedEmail> {
 
   if (!user || user.email !== consumed.payload["email"]) throw dead();
 
-  await db.orm.auth.User.where((u) => u.id.eq(user.id)).update({
-    emailVerified: true,
-    updatedAt: Temporal.Now.instant(),
-  });
+  // Conditional on the address, which may have changed since the read.
+  const written = await db.orm.auth.User.where((u) => u.id.eq(user.id))
+    .where((u) => u.email.eq(user.email))
+    .updateAndCount({ emailVerified: true, updatedAt: Temporal.Now.instant() });
+
+  if (written === 0) throw dead();
 
   return { email: user.email };
 }

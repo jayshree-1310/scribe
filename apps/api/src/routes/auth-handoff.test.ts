@@ -15,6 +15,7 @@ vi.mock("../lib/google.js", () => ({ verifyGoogleIdToken }));
 const { default: app } = await import("../app.js");
 const { db } = await import("../prisma/db.js");
 const { redis, connectRedis } = await import("../lib/redis.js");
+const { revokeAllSessions, userSessionsKey } = await import("../lib/sessions.js");
 const { databaseAvailable } = await import("../test/harness.js");
 
 const available = await databaseAvailable();
@@ -25,9 +26,10 @@ const createdUserIds = new Set<string>();
 
 const STATE = "k3J9xQ2mZpVw8rTnLb5Yc7Ad";
 
-async function post(path: string, body: unknown, bearer?: string) {
+async function post(path: string, body: unknown, bearer?: string, cookie?: string) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (bearer) headers["Authorization"] = `Bearer ${bearer}`;
+  if (cookie) headers["Cookie"] = cookie.split(";")[0]!;
   const response = await fetch(`${baseUrl}${path}`, {
     method: "POST",
     headers,
@@ -53,7 +55,11 @@ async function signedIn() {
   });
   const response = await post("/api/auth/google", { idToken: "stub" });
   createdUserIds.add(response.body.user.id);
-  return { token: response.body.accessToken as string, userId: response.body.user.id as string };
+  return {
+    token: response.body.accessToken as string,
+    userId: response.body.user.id as string,
+    cookie: response.setCookie!,
+  };
 }
 
 beforeAll(async () => {
@@ -82,9 +88,9 @@ beforeEach(async () => {
 
 describe.skipIf(!available)("desktop sign-in handoff", () => {
   it("turns a signed-in browser into a session for the app", async () => {
-    const { token, userId } = await signedIn();
+    const { token, userId, cookie } = await signedIn();
 
-    const issued = await post("/api/auth/handoff", { state: STATE }, token);
+    const issued = await post("/api/auth/handoff", { state: STATE }, token, cookie);
     expect(issued.status).toBe(200);
     expect(issued.body.code).toBeTypeOf("string");
 
@@ -99,20 +105,37 @@ describe.skipIf(!available)("desktop sign-in handoff", () => {
     expect(JSON.stringify(redeemed.body)).not.toContain("refreshToken");
   });
 
+  it("will not trade an access token alone for a session", async () => {
+    const { token } = await signedIn();
+
+    expect((await post("/api/auth/handoff", { state: STATE }, token)).status).toBe(401);
+  });
+
+  it("drops a code when every session is revoked", async () => {
+    const { token, userId, cookie } = await signedIn();
+    const { body } = await post("/api/auth/handoff", { state: STATE }, token, cookie);
+
+    await revokeAllSessions(userId);
+
+    const redeemed = await post("/api/auth/handoff/redeem", { code: body.code, state: STATE });
+    expect(redeemed.status).toBe(401);
+    expect(await redis.zCard(userSessionsKey(userId))).toBe(0);
+  });
+
   it("needs a signed-in caller to issue a code", async () => {
     const issued = await post("/api/auth/handoff", { state: STATE });
     expect(issued.status).toBe(401);
   });
 
   it("rejects a malformed state", async () => {
-    const { token } = await signedIn();
-    const issued = await post("/api/auth/handoff", { state: "short" }, token);
+    const { token, cookie } = await signedIn();
+    const issued = await post("/api/auth/handoff", { state: "short" }, token, cookie);
     expect(issued.status).toBe(400);
   });
 
   it("spends a code once", async () => {
-    const { token } = await signedIn();
-    const { body } = await post("/api/auth/handoff", { state: STATE }, token);
+    const { token, cookie } = await signedIn();
+    const { body } = await post("/api/auth/handoff", { state: STATE }, token, cookie);
 
     const first = await post("/api/auth/handoff/redeem", { code: body.code, state: STATE });
     const second = await post("/api/auth/handoff/redeem", { code: body.code, state: STATE });
@@ -122,8 +145,8 @@ describe.skipIf(!available)("desktop sign-in handoff", () => {
   });
 
   it("refuses a code redeemed with a different state, and burns it", async () => {
-    const { token } = await signedIn();
-    const { body } = await post("/api/auth/handoff", { state: STATE }, token);
+    const { token, cookie } = await signedIn();
+    const { body } = await post("/api/auth/handoff", { state: STATE }, token, cookie);
 
     const wrong = await post("/api/auth/handoff/redeem", {
       code: body.code,
@@ -144,9 +167,9 @@ describe.skipIf(!available)("desktop sign-in handoff", () => {
   });
 
   it("keeps only the latest code per person", async () => {
-    const { token } = await signedIn();
-    const a = await post("/api/auth/handoff", { state: STATE }, token);
-    const b = await post("/api/auth/handoff", { state: STATE }, token);
+    const { token, cookie } = await signedIn();
+    const a = await post("/api/auth/handoff", { state: STATE }, token, cookie);
+    const b = await post("/api/auth/handoff", { state: STATE }, token, cookie);
 
     expect((await post("/api/auth/handoff/redeem", { code: a.body.code, state: STATE })).status).toBe(401);
     expect((await post("/api/auth/handoff/redeem", { code: b.body.code, state: STATE })).status).toBe(200);

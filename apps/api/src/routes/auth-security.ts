@@ -177,17 +177,14 @@ router.post("/send-verification", requireUser, async (req, res, next) => {
   }
 });
 
-/**
- * Public: the token in the link is the credential, and the person clicking it
- * from their mail client very often has no session in that browser.
- */
-router.post("/verify-email", async (req, res, next) => {
+/** Signed in: see `verifyEmail` for why the link alone is not enough. */
+router.post("/verify-email", requireUser, async (req, res, next) => {
   try {
     await reserveRateLimit(req, "verify", 20);
 
     const { token } = parseOrThrow(verifySchema, req.body);
 
-    const { email } = await verifyEmail(token);
+    const { email } = await verifyEmail(token, requireUserId(res));
 
     res.status(200).json({ message: "Email address confirmed.", email });
   } catch (error) {

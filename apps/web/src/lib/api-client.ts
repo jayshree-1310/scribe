@@ -162,7 +162,6 @@ const SESSION_ENDPOINTS = new Set([
   '/auth/logout-all',
   '/auth/forgot-password',
   '/auth/reset-password',
-  '/auth/verify-email',
 ])
 
 function isSessionEndpoint(path: string): boolean {

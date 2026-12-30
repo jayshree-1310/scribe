@@ -26,7 +26,7 @@ import {
   consumeOneTimeToken,
   issueOneTimeToken,
 } from "../lib/one-time-token.js";
-import { startSession } from "../lib/sessions.js";
+import { hasLiveSession, startSession } from "../lib/sessions.js";
 import { requireUser, requireUserId } from "../middleware/current-user.js";
 
 const router = Router();
@@ -57,10 +57,18 @@ router.post("/handoff", requireUser, async (req, res) => {
 
   const { state } = parseOrThrow(issueSchema, req.body);
 
+  const issuedAt = Date.now();
+
+  // An access token lives fifteen minutes; on its own it must not be
+  // exchangeable for a new month-long session.
+  if (!(await hasLiveSession(req, userId))) {
+    throw HttpError.unauthorized("Please sign in again to open the app.");
+  }
+
   const code = await issueOneTimeToken(
     NAMESPACE,
     userId,
-    { state },
+    { state, issuedAt: String(issuedAt) },
     HANDOFF_TTL_SECONDS,
   );
 
@@ -92,7 +100,12 @@ router.post("/handoff/redeem", async (req, res) => {
     );
   }
 
-  const accessToken = await startSession(res, user.id);
+  const accessToken = await startSession(
+    res,
+    user.id,
+    true,
+    Number(consumed.payload.issuedAt),
+  );
 
   res.status(200).json({
     message: "Login successful",

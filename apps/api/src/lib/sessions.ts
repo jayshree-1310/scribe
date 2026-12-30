@@ -11,7 +11,7 @@
 import type { Request, Response } from "express";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { HttpError } from "./http-error.js";
-import { createAccessToken, createRefreshToken } from "./jwt.js";
+import { createAccessToken, createRefreshToken, verifyRefreshToken } from "./jwt.js";
 import { redis } from "./redis.js";
 
 export const REFRESH_TOKEN_COOKIE = "refreshToken";
@@ -349,6 +349,22 @@ export async function storeSession(
 
 /* Cookie ---------------------------------------------------------------- */
 
+/** Whether the request carries the live refresh cookie of one of this user's sessions. */
+export async function hasLiveSession(req: Request, userId: string): Promise<boolean> {
+  const token = readRefreshCookie(req);
+  const payload = token ? verifyRefreshToken(token) : null;
+  if (!token || !payload || payload.sub !== userId) return false;
+
+  const raw = await redis.get(sessionKey(payload.sid));
+  const session = raw ? parseSession(raw) : null;
+
+  return (
+    session !== null &&
+    session.userId === userId &&
+    hashesMatch(hashRefreshToken(token), session.refreshTokenHash)
+  );
+}
+
 export function readRefreshCookie(req: Request): string | null {
   const cookieHeader = req.headers.cookie;
 
@@ -408,6 +424,7 @@ export async function issueSession(
   familyId: string,
   absoluteExpiresAt: number,
   persistent = true,
+  provenAt?: number,
 ): Promise<string> {
   const sessionId = randomBytes(32).toString("hex");
   const lifetime = sessionTtl(absoluteExpiresAt);
@@ -428,6 +445,15 @@ export async function issueSession(
     throw HttpError.unauthorized("Your session has expired. Please sign in.");
   }
 
+  /**
+   * Checked after the write: a revocation that ran meanwhile either found
+   * this session in the index or has left a cut-off for this to find.
+   */
+  if (provenAt !== undefined && (await isAccessTokenRevoked(userId, provenAt - 1))) {
+    await revokeSession(sessionId, { userId, familyId });
+    throw HttpError.unauthorized("Your session has expired. Please sign in.");
+  }
+
   setRefreshCookie(res, refreshToken, ttl, persistent);
 
   return createAccessToken(userId);
@@ -441,6 +467,8 @@ export function startSession(
   res: Response,
   userId: string,
   persistent = true,
+  /** When the credential was checked; a revocation since then voids it. */
+  provenAt?: number,
 ): Promise<string> {
   return issueSession(
     res,
@@ -448,5 +476,6 @@ export function startSession(
     randomBytes(32).toString("hex"),
     Date.now() + ABSOLUTE_SESSION_TTL_SECONDS * 1000,
     persistent,
+    provenAt,
   );
 }
