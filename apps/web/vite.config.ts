@@ -59,6 +59,11 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), serviceWorker()],
     server: {
       port: Number(env.VITE_PORT) || 1302,
+      // Whoever can reach the port can read the files in these directories.
+      // Vite's default is the whole workspace, which includes `backups/`.
+      fs: {
+        allow: [import.meta.dirname, path.resolve(import.meta.dirname, '../../node_modules')],
+      },
       proxy: {
         '/api': {
           target: env.VITE_API_PROXY_TARGET || 'http://localhost:1303',

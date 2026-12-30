@@ -24,6 +24,11 @@ coverage
 **/.env.*
 !**/.env.example
 
+# Database dumps and the production connection URL, and security scan reports.
+backups
+**/backups
+CLAUDE-SECURITY-*
+
 .git
 .github
 .gitignore
