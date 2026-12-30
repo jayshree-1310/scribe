@@ -188,11 +188,28 @@ export async function confirmIdentity(
 const alreadyOn = () =>
   HttpError.conflict("Two-factor sign-in is already on.");
 
+/**
+ * A password reset on an unconfirmed address removes the second factor, so one
+ * set up before confirming would not protect against a stolen inbox.
+ */
+async function requireConfirmedEmail(userId: string): Promise<void> {
+  const owner = await db.orm.auth.User.select("emailVerified")
+    .where((u) => u.id.eq(userId))
+    .first();
+  if (!owner?.emailVerified) {
+    throw HttpError.forbidden(
+      "Confirm your email address before turning on two-step sign-in.",
+    );
+  }
+}
+
 export async function beginSetup(userId: string, password?: string) {
   const { email } = await requirePassword(userId, password);
   const existing = await findTwoFactor(userId);
 
   if (existing?.enabledAt) throw alreadyOn();
+
+  await requireConfirmedEmail(userId);
 
   const secret = newTotpSecret();
 
@@ -215,6 +232,8 @@ export async function enableTwoFactor(
 
   if (!row) throw HttpError.conflict("Start the setup again.");
   if (row.enabledAt) throw alreadyOn();
+  // The address may have changed since setup began.
+  await requireConfirmedEmail(userId);
 
   await requireCode(userId, code);
 

@@ -134,6 +134,43 @@ describe.skipIf(!available)("POST /api/auth/google", () => {
     expect(later.status).toBe(401);
   });
 
+  it("leaves an address Google does not run unconfirmed", async () => {
+    const identity = googleIdentity({ hostedDomain: null });
+    const first = await signInWithGoogle(identity);
+    // A second visit must not confirm it either.
+    await signInWithGoogle(identity);
+
+    const stored = await db.orm.auth.User.where((u) =>
+      u.id.eq(first.body.user.id),
+    ).first();
+
+    expect(first.status).toBe(200);
+    expect(stored?.emailVerified).toBe(false);
+  });
+
+  it("refuses a sign-in that a revocation overtook", async () => {
+    const identity = googleIdentity();
+    const { body } = await signInWithGoogle(identity);
+    const key = `auth:access-cutoff:${body.user.id}`;
+    await redis.set(key, String(Date.now() + 60_000), { EX: 60 });
+
+    expect((await signInWithGoogle(identity)).status).toBe(401);
+    await redis.del(key);
+  });
+
+  it.each(["gmail.com", "googlemail.com"])("confirms a %s address", async (domain) => {
+    const email = `g${Math.random().toString(36).slice(2)}@${domain}`;
+    const response = await signInWithGoogle(
+      googleIdentity({ email, hostedDomain: null }),
+    );
+
+    const stored = await db.orm.auth.User.where((u) =>
+      u.id.eq(response.body.user.id),
+    ).first();
+
+    expect(stored?.emailVerified).toBe(true);
+  });
+
   it("never returns the refresh token in the body, only as an HttpOnly cookie", async () => {
     const response = await signInWithGoogle(googleIdentity());
 
@@ -236,7 +273,10 @@ describe.skipIf(!available)("POST /api/auth/google", () => {
     expect(login.status).toBe(200);
     const oldCookie = login.setCookie!.split(";")[0]!;
 
+    // Frozen, so the revocation and the new session share a millisecond.
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now());
     const linked = await signInWithGoogle(googleIdentity({ email }));
+    now.mockRestore();
 
     expect(linked.status).toBe(200);
     expect(linked.body.user.id).toBe(signup.body.user.id);

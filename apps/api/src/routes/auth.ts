@@ -413,6 +413,18 @@ router.post("/google", async (req, res) => {
     );
   }
 
+  /**
+   * `email_verified` can be long out of date for a mailbox Google does not
+   * run, so it only counts as proof for Gmail and Workspace addresses.
+   */
+  const ownsMailbox =
+    /@(gmail|googlemail)\.com$/.test(identity.email) ||
+    Boolean(identity.hostedDomain);
+
+  // Taken before the account is read, so a revocation from here on voids this
+  // sign-in.
+  let provenAt = Date.now();
+
   let user = await db.orm.auth.User.where((u) =>
     u.googleId.eq(identity.googleId),
   ).first();
@@ -442,19 +454,23 @@ router.post("/google", async (req, res) => {
               ? user.avatarUrl
               : (identity.picture ?? user.avatarUrl),
           }),
-      // Google vouches for its own address only. The account may since have
-      // moved to another one, which nobody has proven.
-      ...(user.email === identity.email.toLowerCase() ? { emailVerified: true } : {}),
     });
+
+    // Google vouches for its own address only. The account may have moved to
+    // another one, even since it was read, so the write names the address.
+    if (ownsMailbox) {
+      await db.orm.auth.User.where((u) => u.id.eq(user!.id))
+        .where((u) => u.email.eq(identity.email.toLowerCase()))
+        .updateAndCount({ emailVerified: true });
+    }
   } else {
     const byEmail = await db.orm.auth.User.where((u) =>
       u.email.eq(identity.email),
     ).first();
 
     if (byEmail) {
-      // `email_verified` can be long out of date for a mailbox Google does not
-      // run, so only its own addresses may claim an existing account.
-      if (!identity.email.endsWith("@gmail.com") && !identity.hostedDomain) {
+      // Only an address Google runs may claim an existing account.
+      if (!ownsMailbox) {
         throw HttpError.unauthorized(
           "An account already uses this email. Sign in with your password, or reset it.",
         );
@@ -474,19 +490,29 @@ router.post("/google", async (req, res) => {
        * Existing sessions are revoked either way, so a squatter's sessions die
        * here too.
        */
-      await db.orm.auth.User.where((u) => u.id.eq(byEmail.id)).update({
-        googleId: identity.googleId,
-        ...(byEmail.profileHiddenAt !== null && byEmail.profileHiddenAt !== undefined
-          ? {}
-          : {
-              displayName: byEmail.displayName ?? identity.name,
-              avatarUrl: byEmail.avatarUrl ?? identity.picture,
-            }),
-        emailVerified: true,
-        ...(byEmail.emailVerified ? {} : { passwordHash: null }),
-      });
+      // Conditional on the address, which may have changed since it matched.
+      const adopted = await db.orm.auth.User.where((u) => u.id.eq(byEmail.id))
+        .where((u) => u.email.eq(byEmail.email))
+        .updateAndCount({
+          googleId: identity.googleId,
+          ...(byEmail.profileHiddenAt !== null && byEmail.profileHiddenAt !== undefined
+            ? {}
+            : {
+                displayName: byEmail.displayName ?? identity.name,
+                avatarUrl: byEmail.avatarUrl ?? identity.picture,
+              }),
+          emailVerified: true,
+          ...(byEmail.emailVerified ? {} : { passwordHash: null }),
+        });
+
+      if (adopted === 0) {
+        throw HttpError.unauthorized("Google sign-in failed. Please try again.");
+      }
 
       await revokeAllSessions(byEmail.id);
+      // That cut-off is our own, and must not void the session issued below.
+      // One past it: the check treats the cut-off's own millisecond as before.
+      provenAt = Date.now() + 1;
       // A squatter's second factor goes with their password.
       if (!byEmail.emailVerified) await removeTwoFactor(byEmail.id);
 
@@ -504,7 +530,7 @@ router.post("/google", async (req, res) => {
             googleId: identity.googleId,
             displayName: identity.name,
             avatarUrl: identity.picture,
-            emailVerified: true,
+            emailVerified: ownsMailbox,
           });
         } catch (error) {
           const isConflict =
@@ -539,7 +565,7 @@ router.post("/google", async (req, res) => {
     return;
   }
 
-  const accessToken = await startSession(res, user.id);
+  const accessToken = await startSession(res, user.id, true, provenAt);
 
   res.status(200).json({
     message: "Login successful",

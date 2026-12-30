@@ -14,14 +14,14 @@ POST /api/auth/login
 POST /api/auth/refresh
 POST /api/auth/logout
 POST /api/auth/logout-all
-POST /api/auth/google       # a Google ID token, verified server-side; adopts an existing account only for Gmail or Workspace
+POST /api/auth/google       # a Google ID token, verified server-side; adopts an account, or marks the email verified, only for Gmail or Workspace
 ```
 
 ## Two-step sign-in — `routes/two-factor.ts`
 
 ```text
 GET  /api/auth/2fa                  # on or off, and recovery codes left
-POST /api/auth/2fa/setup            # a new secret for the authenticator app
+POST /api/auth/2fa/setup            # a new secret for the authenticator app; needs a confirmed email
 POST /api/auth/2fa/enable           # the first code; returns the recovery codes
 POST /api/auth/2fa/verify           # finishes a sign-in; needs no session
 POST /api/auth/2fa/recovery-codes   # replaces the recovery codes

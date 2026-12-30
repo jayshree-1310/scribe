@@ -1145,7 +1145,7 @@ export function SettingsPage() {
                     description={
                       emailVerified
                         ? 'Confirmed — this address can recover your account.'
-                        : 'Not confirmed yet. Until it is, you cannot reset your password with it.'
+                        : 'Not confirmed yet. Until it is, a password reset removes Google sign-in and two-step sign-in, and you cannot turn two-step sign-in on.'
                     }
                   >
                     {emailVerified ? (

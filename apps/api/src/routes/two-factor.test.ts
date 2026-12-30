@@ -40,6 +40,9 @@ async function account() {
   const email = `${name}@fixtures.invalid`;
   const created = await call("/signup", { username: name, email, password: PASSWORD });
   createdUserIds.add(created.body.user.id);
+  await db.orm.auth.User.where((u) => u.id.eq(created.body.user.id)).update({
+    emailVerified: true,
+  });
   const login = await call("/login", { email, password: PASSWORD });
   return { email, userId: created.body.user.id as string, token: login.body.accessToken as string };
 }
@@ -103,6 +106,15 @@ describe.skipIf(!available)("turning it on", () => {
 
     const row = await db.orm.auth.TwoFactor.where((r) => r.userId.eq(user.userId)).first();
     expect(row?.secret).not.toContain(setup.body.secret);
+  });
+
+  it("waits for a confirmed email address", async () => {
+    const user = await account();
+    await db.orm.auth.User.where((u) => u.id.eq(user.userId)).update({
+      emailVerified: false,
+    });
+
+    expect((await call("/2fa/setup", { password: PASSWORD }, user.token)).status).toBe(403);
   });
 
   it("gives ten recovery codes", async () => {
@@ -176,6 +188,10 @@ describe.skipIf(!available)("signing in", () => {
 
   it("drops a second factor set up on an address its owner had not verified", async () => {
     const user = await protectedAccount();
+    // Possible for accounts that turned it on before confirmation was required.
+    await db.orm.auth.User.where((u) => u.id.eq(user.userId)).update({
+      emailVerified: false,
+    });
     verifyGoogleIdToken.mockResolvedValueOnce({
       googleId: `g-${user.userId}`,
       email: user.email,

@@ -74,9 +74,9 @@ export function VerifyEmailBanner() {
       </span>
 
       <p className="verify-banner__text">
-        <strong>Confirm your email address.</strong> We sent a link to{' '}
-        {session.user.email}. Until it's confirmed you won't be able to reset
-        your password.
+        <strong>Confirm your email address.</strong> Until{' '}
+        {session.user.email} is confirmed, a password reset removes Google and
+        two-step sign-in, and you can't turn two-step sign-in on.
       </p>
 
       <div className="verify-banner__actions">
@@ -87,7 +87,7 @@ export function VerifyEmailBanner() {
           disabled={sent}
           onClick={() => void onResend()}
         >
-          {sent ? 'Link sent' : 'Resend link'}
+          {sent ? 'Link sent' : 'Send link'}
         </Button>
         <Button
           size="sm"
