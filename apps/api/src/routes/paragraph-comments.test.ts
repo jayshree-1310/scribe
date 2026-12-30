@@ -272,7 +272,8 @@ describe.skipIf(!available)("paragraph comments", () => {
     expect(authorInbox.body.items.map((item) => item.href)).toContain(href);
 
     const readerInbox = await api.request<NotificationPage>("/api/notifications", { as: reader });
-    expect(readerInbox.body.items[0]?.href).toBe(href);
+    // Not `items[0]`: a badge earned by commenting can be newer than the reply.
+    expect(readerInbox.body.items.map((item) => item.href)).toContain(href);
   });
 
   it("follows its paragraph when the author edits the chapter", async () => {
