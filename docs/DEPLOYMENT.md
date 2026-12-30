@@ -221,7 +221,7 @@ Two things look broken but are not:
 - The first request after idle takes about 50 seconds. Free instances sleep
   after 15 minutes, and `server.ts` awaits `connectRedis()` before it listens,
   so the wake-up includes a Redis reconnect.
-- Avatars and covers 404. Those files live only in `backups/`; a free instance
+- Avatars and covers 404. Those files live only in `../scribe-backups/`; a free instance
   mounts no disk, so `UPLOAD_DIR` is wiped on every deploy and spin-down.
 
 ## 8. Rotate the Neon password
@@ -233,7 +233,7 @@ Neon console → Branches → `production` → Roles → `neondb_owner` → Rese
 password. Update `DATABASE_URL` on `scribe-new` immediately, then:
 
 ```bash
-rm backups/neon.url
+rm ../scribe-backups/neon.url
 ```
 
 ## Migrations
@@ -314,10 +314,10 @@ history. Neither writes anything.
 
 ### Applying by hand
 
-`backups/migrate-neon.sh` does the same thing from a laptop, and additionally
+`../scribe-backups/migrate-neon.sh` does the same thing from a laptop, and additionally
 takes a `pg_dump` first. Use it for the initial catch-up on a database that is
 behind, or when you want the backup. It reads the connection string from
-`backups/neon.url` — one line, the direct host; `backups/` is gitignored — and
+`../scribe-backups/neon.url` — one line, the direct host, outside the repository — and
 passes it through the environment rather than `--db`, so it reaches neither
 shell history nor the process list. It pins `--to` the contract the deployed
 image carries, since a working tree can be ahead of what is running.
@@ -395,10 +395,10 @@ through the container, which already has 17:
 
 ```bash
 docker exec -i scribe-postgres pg_restore --no-owner --no-privileges \
-  -d "$URL" < backups/scribe-full-<ts>.dump
+  -d "$URL" < ../scribe-backups/scribe-full-<ts>.dump
 ```
 
-`backups/restore-to-neon.sh` wraps this with guards for the pooled endpoint, a
+`../scribe-backups/restore-to-neon.sh` wraps this with guards for the pooled endpoint, a
 missing URL file and a stale placeholder.
 
 ### A production URL in `apps/api/.env`
@@ -413,13 +413,13 @@ For a one-off command against Neon, pass the URL inline for that process:
 
 ```bash
 NODE_OPTIONS="--dns-result-order=ipv4first --network-family-autoselection-attempt-timeout=2000" \
-DATABASE_URL="$(tr -d ' \t\r\n' < ../../backups/neon.url)" \
+DATABASE_URL="$(tr -d ' \t\r\n' < ../../../scribe-backups/neon.url)" \
 pnpm exec prisma db migrate --yes
 ```
 
 ## Backups
 
-`backups/` is gitignored and holds a full dump, a data-only dump, a plain SQL
+`../scribe-backups/`, next to the repository rather than inside it, holds a full dump, a data-only dump, a plain SQL
 dump and a tar of the upload volume, plus `restore-to-neon.sh` and a `README.md`
 covering both restore paths. `pg_dump` does not cover uploaded files — the rows
 only store their URLs — so the tar is separate and, on the free tier, the only
