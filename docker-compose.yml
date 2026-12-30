@@ -36,7 +36,7 @@ services:
       POSTGRES_USER: scribe
       POSTGRES_PASSWORD: scribe_dev_password
     ports:
-      - "1301:5432"
+      - "127.0.0.1:1301:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -50,7 +50,7 @@ services:
     container_name: scribe-redis
     restart: unless-stopped
     ports:
-      - "1304:6379"
+      - "127.0.0.1:1304:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -98,7 +98,7 @@ services:
       # then be unwritable by anything running on the host (`pnpm test`).
       UPLOAD_DIR: /var/lib/scribe/uploads
     ports:
-      - "1303:1303"
+      - "127.0.0.1:1303:1303"
     volumes:
       # Source is mounted so `tsx watch` sees host edits. The nested
       # anonymous volumes keep the image's own installed dependencies: a bare
@@ -127,7 +127,7 @@ services:
       # the API by service name.
       VITE_API_PROXY_TARGET: http://api:1303
     ports:
-      - "1302:1302"
+      - "127.0.0.1:1302:1302"
     volumes:
       - ./apps/web:/app/apps/web
       - /app/node_modules
@@ -176,7 +176,7 @@ services:
     container_name: scribe-ollama
     restart: unless-stopped
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       # Weights are gigabytes and must survive a container rebuild, so they go
       # in a named volume rather than the working tree.
