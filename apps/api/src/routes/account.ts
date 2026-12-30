@@ -39,6 +39,7 @@ const updateSchema = z
     // Asked for only when the address changes.
     password: z.string().min(1).max(128).optional(),
     code: z.string().trim().min(1).max(40).optional(),
+    googleIdToken: z.string().min(1).optional(),
     displayName: z.string().trim().max(60, "Use at most 60 characters.").optional(),
     bio: z.string().trim().max(BIO_MAX, `Use at most ${BIO_MAX} characters.`).optional(),
     // Onboarding's last question, and the settings toggle beside it. A
@@ -62,12 +63,13 @@ const updateSchema = z
   });
 
 /**
- * Deleting an account asks for the username back, and for the password when
- * the account has one — see `services/account.ts` for why each is there.
+ * Deleting an account asks for the username back, and for the password, or
+ * Google again when the account has none — see `services/account.ts` for why each is there.
  */
 const deleteSchema = z.object({
   confirmUsername: z.string().trim().min(1, "Type your username to confirm."),
   password: z.string().min(1).max(128).optional(),
+  googleIdToken: z.string().min(1).optional(),
 });
 
 /** Avatar uploads per user per window, and how long the window lasts. */

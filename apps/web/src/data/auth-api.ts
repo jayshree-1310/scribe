@@ -202,10 +202,10 @@ export async function changePassword(input: {
 }
 
 /** For accounts created through Google, which have no password to change. */
-export async function setPassword(password: string): Promise<void> {
+export async function setPassword(password: string, googleIdToken?: string): Promise<void> {
   const response = await request<{ accessToken: string }>('/auth/set-password', {
     method: 'POST',
-    body: { password },
+    body: { password, googleIdToken },
   })
 
   setAccessToken(response.accessToken)
@@ -275,8 +275,9 @@ export function getTwoFactorStatus(): Promise<TwoFactorStatus> {
 /** The secret to put into an authenticator app. Nothing is on until enabled. */
 export function setupTwoFactor(
   password?: string,
+  googleIdToken?: string,
 ): Promise<{ secret: string; otpauthUri: string }> {
-  return request('/auth/2fa/setup', { method: 'POST', body: { password } })
+  return request('/auth/2fa/setup', { method: 'POST', body: { password, googleIdToken } })
 }
 
 /**

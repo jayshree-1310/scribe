@@ -21,7 +21,7 @@ POST /api/auth/google       # a Google ID token, verified server-side; adopts an
 
 ```text
 GET  /api/auth/2fa                  # on or off, and recovery codes left
-POST /api/auth/2fa/setup            # a new secret for the authenticator app; needs a confirmed email
+POST /api/auth/2fa/setup            # a new secret for the authenticator app; needs a confirmed email; a passwordless account sends googleIdToken (also for an email change and account deletion)
 POST /api/auth/2fa/enable           # the first code; returns the recovery codes
 POST /api/auth/2fa/verify           # finishes a sign-in; needs no session
 POST /api/auth/2fa/recovery-codes   # replaces the recovery codes
@@ -43,7 +43,7 @@ caller's session, and two of the six endpoints are reachable _without_ one.
 POST /api/auth/forgot-password    # always the same answer, account or not
 POST /api/auth/reset-password     # a one-time token; revokes every session
 POST /api/auth/change-password    # signed in, needs the current password
-POST /api/auth/set-password       # signed in via Google, no password yet
+POST /api/auth/set-password       # signed in via Google, no password yet; needs googleIdToken
 POST /api/auth/send-verification
 POST /api/auth/verify-email        # signed in as the account the link was sent for
 ```

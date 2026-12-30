@@ -766,7 +766,7 @@ describe.skipIf(!available)("DELETE /api/account/me", () => {
     expect(club.status).toBe(401);
   });
 
-  it("asks a Google-only account for the username alone", async () => {
+  it("does not take the username alone from a Google-only account", async () => {
     const user = await createDeletable("d4", null);
 
     const response = await api.request("/api/account/me", {
@@ -775,8 +775,8 @@ describe.skipIf(!available)("DELETE /api/account/me", () => {
       body: { confirmUsername: user.username },
     });
 
-    expect(response.status).toBe(200);
-    expect(await stillExists(user.id)).toBeFalsy();
+    expect(response.status).toBe(400);
+    expect(await stillExists(user.id)).toBeTruthy();
   });
 
   it("requires a signed-in caller", async () => {

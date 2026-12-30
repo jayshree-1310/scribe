@@ -83,7 +83,7 @@ describe('turning two-factor on', () => {
     await actor.click(screen.getByRole('button', { name: 'Turn on' }))
 
     expect(await screen.findByText('AAAAA-BBBBB')).toBeTruthy()
-    expect(api.setupTwoFactor).toHaveBeenCalledWith('Secret1!')
+    expect(api.setupTwoFactor).toHaveBeenCalledWith('Secret1!', undefined)
     expect(api.enableTwoFactor).toHaveBeenCalledWith('123456')
   })
 })

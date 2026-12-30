@@ -27,6 +27,9 @@ vi.mock("../lib/mailer.js", () => ({
   webLink: (path: string) => `http://localhost:1302${path}`,
 }));
 
+const verifyGoogleIdToken = vi.fn();
+vi.mock("../lib/google.js", () => ({ verifyGoogleIdToken }));
+
 const { default: app } = await import("../app.js");
 const { db } = await import("../prisma/db.js");
 const { redis, connectRedis } = await import("../lib/redis.js");
@@ -388,12 +391,24 @@ describe.skipIf(!available)("POST /api/auth/change-password", () => {
 });
 
 describe.skipIf(!available)("POST /api/auth/set-password", () => {
+  /** What Google says about the account's own sign-in, `age` seconds old. */
+  async function vouch(userId: string, age = 0) {
+    const row = await db.orm.auth.User.select("googleId")
+      .where((u) => u.id.eq(userId))
+      .first();
+    verifyGoogleIdToken.mockResolvedValueOnce({
+      googleId: row!.googleId,
+      issuedAt: Math.floor(Date.now() / 1000) - age,
+    });
+  }
+
   it("gives a Google-only account a second way in", async () => {
     const account = await createGoogleOnlyUser();
+    await vouch(account.id);
 
     const response = await call("/api/auth/set-password", {
       as: account.id,
-      body: { password: "now I have both" },
+      body: { password: "now I have both", googleIdToken: "stub" },
     });
 
     expect(response.status).toBe(200);
@@ -401,6 +416,47 @@ describe.skipIf(!available)("POST /api/auth/set-password", () => {
       (await signIn({ email: account.email, password: "now I have both" }))
         .status,
     ).toBe(200);
+  });
+
+  it("wants Google to vouch again, just now and for the same person", async () => {
+    const account = await createGoogleOnlyUser();
+    const attempt = (googleIdToken?: string) =>
+      call("/api/auth/set-password", {
+        as: account.id,
+        body: { password: "stolen session", googleIdToken },
+      });
+
+    expect((await attempt()).status).toBe(400);
+
+    await vouch(account.id, 600);
+    expect((await attempt("stale")).status).toBe(400);
+
+    verifyGoogleIdToken.mockResolvedValueOnce({
+      googleId: unique("someone-else"),
+      issuedAt: Math.floor(Date.now() / 1000),
+    });
+    expect((await attempt("theirs")).status).toBe(400);
+
+    // The other two changes that could take the account over.
+    expect(
+      (await call("/api/auth/2fa/setup", { as: account.id, body: {} })).status,
+    ).toBe(400);
+    const moved = await call("/api/account/me", {
+      method: "PATCH",
+      as: account.id,
+      body: { email: `${unique("moved")}@fixtures.invalid` },
+    });
+    expect(moved.status).toBe(400);
+
+    const remove = (googleIdToken?: string) =>
+      call("/api/account/me", {
+        method: "DELETE",
+        as: account.id,
+        body: { confirmUsername: account.username, googleIdToken },
+      });
+    expect((await remove()).status).toBe(400);
+    await vouch(account.id);
+    expect((await remove("stub")).status).toBe(200);
   });
 
   it("refuses an account that already has one", async () => {

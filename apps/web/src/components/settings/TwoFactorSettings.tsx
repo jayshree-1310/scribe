@@ -13,6 +13,7 @@ import {
 import { Button } from '../ui/Button'
 import { InlineNotice } from '../ui/States'
 import { TextField } from '../ui/TextField'
+import { GoogleConfirm } from './GoogleConfirm'
 
 type Step = 'idle' | 'password' | 'scan' | 'disable' | 'regenerate'
 
@@ -92,9 +93,9 @@ export function TwoFactorSettings({ hasPassword }: { hasPassword: boolean }) {
     }
   }
 
-  const begin = () =>
+  const begin = (googleIdToken?: string) =>
     run(async () => {
-      setSetup(await setupTwoFactor(hasPassword ? password : undefined))
+      setSetup(await setupTwoFactor(hasPassword ? password : undefined, googleIdToken))
       go('scan')
     })
 
@@ -206,8 +207,7 @@ export function TwoFactorSettings({ hasPassword }: { hasPassword: boolean }) {
             <Button
               variant="primary"
               loading={busy}
-              // A Google-only account has no password to confirm with.
-              onClick={() => (hasPassword ? go('password') : void begin())}
+              onClick={() => go('password')}
             >
               Turn on
             </Button>
@@ -253,7 +253,11 @@ export function TwoFactorSettings({ hasPassword }: { hasPassword: boolean }) {
     <form className="settings__form" onSubmit={onSubmit} noValidate>
       {notice}
 
-      {step === 'password' ? passwordField : null}
+      {step === 'password' && hasPassword ? passwordField : null}
+      {step === 'password' && !hasPassword ? (
+        // A Google-only account has no password, so Google vouches instead.
+        <GoogleConfirm token={null} error={errors['google']} onToken={(token) => void begin(token)} />
+      ) : null}
 
       {step === 'scan' && setup ? (
         <>
@@ -286,13 +290,15 @@ export function TwoFactorSettings({ hasPassword }: { hasPassword: boolean }) {
       ) : null}
 
       <div className="settings__actions">
-        <Button
-          variant={step === 'disable' ? 'danger' : 'primary'}
-          type="submit"
-          loading={busy}
-        >
-          {submitLabel}
-        </Button>
+        {step === 'password' && !hasPassword ? null : (
+          <Button
+            variant={step === 'disable' ? 'danger' : 'primary'}
+            type="submit"
+            loading={busy}
+          >
+            {submitLabel}
+          </Button>
+        )}
         <Button variant="ghost" disabled={busy} onClick={() => go('idle')}>
           Cancel
         </Button>

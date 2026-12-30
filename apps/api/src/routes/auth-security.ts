@@ -8,6 +8,7 @@
  * the opposite of what the account router promises.
  */
 
+import { assertFreshGoogle } from "../services/google-reauth.js";
 import { Router } from "express";
 import { z } from "zod";
 import { parseOrThrow } from "../lib/validate.js";
@@ -47,7 +48,10 @@ const changeSchema = z.object({
   newPassword: passwordSchema,
 });
 
-const setSchema = z.object({ password: passwordSchema });
+const setSchema = z.object({
+  password: passwordSchema,
+  googleIdToken: z.string().min(1).optional(),
+});
 
 const verifySchema = z.object({ token: tokenSchema });
 
@@ -146,8 +150,9 @@ router.post("/set-password", requireUser, async (req, res, next) => {
 
     await reserveLimit("password", userId, 10);
 
-    const { password } = parseOrThrow(setSchema, req.body);
+    const { password, googleIdToken } = parseOrThrow(setSchema, req.body);
 
+    await assertFreshGoogle(userId, googleIdToken);
     await setPassword(userId, password);
 
     res.status(200).json({

@@ -139,6 +139,9 @@ export async function requestGoogleIdToken(): Promise<string> {
   })
 }
 
+/** Whose button was pressed last: Google keeps one callback for the whole page. */
+let receiver: ((idToken: string) => void) | null = null
+
 /**
  * Renders Google's own button into `parent`, resolving once the visitor signs
  * in. The prompt above can be suppressed by the browser — FedCM cooldowns, a
@@ -158,12 +161,16 @@ export async function renderGoogleButton(
   api.initialize({
     client_id: CLIENT_ID,
     callback: (response) => {
-      if (response.credential) onToken(response.credential)
+      if (response.credential) receiver?.(response.credential)
     },
     use_fedcm_for_prompt: true,
   })
 
+  receiver = onToken
   api.renderButton(parent, {
+    click_listener: () => {
+      receiver = onToken
+    },
     type: 'standard',
     theme: 'outline',
     size: 'large',

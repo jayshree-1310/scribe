@@ -60,6 +60,7 @@ import {
 import { PASSWORD_MIN, isValidEmail, isValidUsername, passwordStrength } from '../lib/auth'
 import { AvatarField, type PendingAvatar } from '../components/settings/AvatarField'
 import { TwoFactorSettings } from '../components/settings/TwoFactorSettings'
+import { GoogleConfirm } from '../components/settings/GoogleConfirm'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Dialog } from '../components/ui/Dialog'
@@ -410,6 +411,9 @@ export function SettingsPage() {
   // Asked for only when the email address is being changed.
   const [emailPassword, setEmailPassword] = useState('')
   const [emailCode, setEmailCode] = useState('')
+  // What an account without a password confirms with, one per form.
+  const [emailGoogle, setEmailGoogle] = useState<string | null>(null)
+  const [passwordGoogle, setPasswordGoogle] = useState<string | null>(null)
   const twoFactor = useAsync(getTwoFactorStatus)
 
   const [currentPassword, setCurrentPassword] = useState('')
@@ -450,6 +454,7 @@ export function SettingsPage() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteUsername, setDeleteUsername] = useState('')
   const [deletePassword, setDeletePassword] = useState('')
+  const [deleteGoogle, setDeleteGoogle] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   /**
@@ -530,6 +535,8 @@ export function SettingsPage() {
     setBirthMonth(birthdayField(session?.user.birthday, 'month'))
     setBirthDay(birthdayField(session?.user.birthday, 'day'))
     setPendingAvatar(null)
+    setEmailGoogle(null)
+    clearError('google')
     setEmailPassword('')
     setEmailCode('')
     setErrors({})
@@ -582,7 +589,11 @@ export function SettingsPage() {
         email: email.trim().toLowerCase(),
         bio: bio.trim(),
         ...(email.trim().toLowerCase() !== session.user.email
-          ? { password: emailPassword || undefined, code: emailCode.trim() || undefined }
+          ? {
+              password: emailPassword || undefined,
+              code: emailCode.trim() || undefined,
+              googleIdToken: emailGoogle ?? undefined,
+            }
           : {}),
         ...(birthdayChanged ? { birthday } : {}),
       })
@@ -601,9 +612,12 @@ export function SettingsPage() {
 
       setEmailPassword('')
       setEmailCode('')
+      setEmailGoogle(null)
       showToast({ message: 'Profile saved.' })
       return true
     } catch (cause) {
+      // Google's answer is only good for a few minutes, so ask again.
+      setEmailGoogle(null)
       if (cause instanceof ApiError) {
         // `password` is the delete dialog's key; this form's has its own.
         const { password: wrongPassword, ...fieldErrors } = cause.fieldErrors
@@ -695,7 +709,8 @@ export function SettingsPage() {
     setSavingPassword(true)
     try {
       if (hasPassword) await changePassword({ currentPassword, newPassword })
-      else await setAccountPassword(newPassword)
+      else await setAccountPassword(newPassword, passwordGoogle ?? undefined)
+      setPasswordGoogle(null)
 
       setCurrentPassword('')
       setNewPassword('')
@@ -708,6 +723,7 @@ export function SettingsPage() {
           : 'Password set. You can now sign in without Google.',
       })
     } catch (cause) {
+      setPasswordGoogle(null)
       if (cause instanceof ApiError) {
         setErrors((current) => ({
           ...current,
@@ -773,12 +789,14 @@ export function SettingsPage() {
 
   const deleteConfirmed =
     deleteUsername.trim().toLowerCase() === (session?.user.username ?? '') &&
-    (!hasPassword || deletePassword.length > 0)
+    (hasPassword ? deletePassword.length > 0 : deleteGoogle !== null)
 
   function closeDeleteDialog() {
     setConfirmDelete(false)
     setDeleteUsername('')
     setDeletePassword('')
+    setDeleteGoogle(null)
+    clearError('google')
     clearError('confirmUsername')
     clearError('password')
   }
@@ -790,7 +808,7 @@ export function SettingsPage() {
     try {
       await deleteMyAccount({
         confirmUsername: deleteUsername.trim(),
-        ...(hasPassword ? { password: deletePassword } : {}),
+        ...(hasPassword ? { password: deletePassword } : { googleIdToken: deleteGoogle ?? undefined }),
       })
 
       // Nothing left to save once the account is gone; clearing the form first
@@ -805,6 +823,7 @@ export function SettingsPage() {
       } else {
         showToast({ tone: 'error', message: 'We could not delete your account.' })
       }
+      setDeleteGoogle(null)
       setDeleting(false)
     }
   }
@@ -924,6 +943,16 @@ export function SettingsPage() {
                         onChange={(event) => {
                           setEmailPassword(event.target.value)
                           clearError('emailPassword')
+                        }}
+                      />
+                    )}
+                    {email !== session.user.email && !hasPassword && (
+                      <GoogleConfirm
+                        token={emailGoogle}
+                        error={errors['google']}
+                        onToken={(token) => {
+                          setEmailGoogle(token)
+                          clearError('google')
                         }}
                       />
                     )}
@@ -1094,7 +1123,16 @@ export function SettingsPage() {
                           </Button>
                         </div>
                       </>
-                    ) : null}
+                    ) : (
+                      <GoogleConfirm
+                        token={passwordGoogle}
+                        error={errors['google']}
+                        onToken={(token) => {
+                          setPasswordGoogle(token)
+                          clearError('google')
+                        }}
+                      />
+                    )}
 
                     <PasswordField
                       label="New password"
@@ -1189,7 +1227,10 @@ export function SettingsPage() {
                   description="Your profile, your stories and their chapters, your comments, ratings and reading history are removed permanently. Anything you published stops being readable for everyone. This cannot be undone."
                 >
                   <div className="settings__actions">
-                    <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+                    <Button variant="danger" onClick={() => {
+                clearError('google')
+                setConfirmDelete(true)
+              }}>
                       Delete my account
                     </Button>
                   </div>
@@ -1609,7 +1650,16 @@ export function SettingsPage() {
                 clearError('password')
               }}
             />
-          ) : null}
+          ) : (
+            <GoogleConfirm
+              token={deleteGoogle}
+              error={errors['google']}
+              onToken={(token) => {
+                setDeleteGoogle(token)
+                clearError('google')
+              }}
+            />
+          )}
         </div>
       </Dialog>
     </>

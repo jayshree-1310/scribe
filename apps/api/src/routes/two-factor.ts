@@ -3,6 +3,7 @@
  * the rules are in `services/two-factor.ts`.
  */
 
+import { assertFreshGoogle } from "../services/google-reauth.js";
 import { Router } from "express";
 import { z } from "zod";
 import { parseOrThrow } from "../lib/validate.js";
@@ -30,7 +31,10 @@ const verifySchema = z.object({
   challenge: z.string().min(20).max(256),
   code,
 });
-const setupSchema = z.object({ password });
+const setupSchema = z.object({
+  password,
+  googleIdToken: z.string().min(1).optional(),
+});
 const codeSchema = z.object({ code });
 const disableSchema = z.object({ code, password });
 
@@ -63,7 +67,10 @@ router.get("/2fa", requireUser, async (_req, res) => {
 router.post("/2fa/setup", requireUser, async (req, res) => {
   const body = parseOrThrow(setupSchema, req.body);
 
-  res.status(200).json(await beginSetup(requireUserId(res), body.password));
+  const userId = requireUserId(res);
+  await assertFreshGoogle(userId, body.googleIdToken);
+
+  res.status(200).json(await beginSetup(userId, body.password));
 });
 
 /**

@@ -6,6 +6,7 @@
  * decide whose profile is read or written.
  */
 
+import { assertFreshGoogle } from "./google-reauth.js";
 import argon2 from "argon2";
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
@@ -88,6 +89,8 @@ export interface ProfileUpdate {
   email?: string | undefined;
   /** Both confirm a change of email, and are ignored otherwise. */
   password?: string | undefined;
+  /** Asked for instead of `password` on an account without one. */
+  googleIdToken?: string | undefined;
   code?: string | undefined;
   displayName?: string | undefined;
   bio?: string | undefined;
@@ -260,6 +263,7 @@ export async function updateProfile(
     // A password reset goes to whatever address the account holds, so a
     // session alone must not be able to change it. Before the lookup below,
     // so the answer about an address is not free either.
+    await assertFreshGoogle(userId, update.googleIdToken);
     await confirmIdentity(userId, update.password, update.code);
 
     const taken = await db.orm.auth.User.select("id")
@@ -423,12 +427,13 @@ export async function removeAvatar(userId: string): Promise<AccountProfile> {
  *
  * `confirmUsername` is not security — anyone holding the session already
  * knows it — it is the friction that separates "I meant this" from a
- * mis-click on an irreversible button. The password is the security part,
- * and only accounts that have one can be asked for it.
+ * mis-click on an irreversible button. The password is the security part; an
+ * account without one confirms with Google instead.
  */
 export interface AccountDeletion {
   confirmUsername: string;
   password?: string | undefined;
+  googleIdToken?: string | undefined;
 }
 
 /**
@@ -470,6 +475,8 @@ export async function deleteAccount(
       confirmUsername: `Type ${user.username} to confirm.`,
     });
   }
+
+  await assertFreshGoogle(userId, input.googleIdToken);
 
   if (user.passwordHash !== null) {
     // An unreadable stored hash counts as a mismatch rather than a 500 — the

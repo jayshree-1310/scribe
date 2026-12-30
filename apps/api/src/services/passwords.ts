@@ -133,9 +133,8 @@ export async function changePassword(
  * Sets the first password on a Google-only account, so it gains a second way
  * in without losing the first.
  *
- * Gated on a live session and nothing else — which is what makes it safe:
- * holding a session means Google has already vouched for this person, so
- * there is no older secret to prove knowledge of. An account that already has
+ * There is no older secret to prove knowledge of, so the route asks Google to
+ * vouch for the person again (`assertFreshGoogle`). An account that already has
  * a password must go through `changePassword`, or this would be a way to
  * replace a password without knowing it.
  */

@@ -58,6 +58,8 @@ export interface AccountUpdate {
   /** Confirm a change of email; `code` when two-step sign-in is on. */
   password?: string
   code?: string
+  /** Instead of `password` on an account without one. */
+  googleIdToken?: string
   displayName?: string
   bio?: string
   /** Self-declared, and what onboarding's "do you write too?" step saves. */
@@ -112,6 +114,7 @@ export function removeAvatar(): Promise<AccountProfile> {
 export function deleteMyAccount(input: {
   confirmUsername: string
   password?: string
+  googleIdToken?: string
 }): Promise<{ message: string }> {
   return request('/account/me', { method: 'DELETE', body: input })
 }
