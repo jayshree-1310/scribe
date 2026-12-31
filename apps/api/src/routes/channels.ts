@@ -274,7 +274,7 @@ router.get("/:slug/posts", async (req, res, next) => {
     const { slug } = parseOrThrow(slugParamSchema, req.params);
     const { page, limit } = parseOrThrow(pageQuerySchema, req.query);
 
-    res.json(await listPosts(slug, page, limit));
+    res.json(await listPosts(slug, page, limit, getUserId(req)));
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
+import { inDialog } from '../../lib/in-dialog'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import '../ai/reader-ai.css'
@@ -51,7 +52,8 @@ export function ReaderPanel({
 }: ReaderPanelProps) {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      // A dialog opened from the panel closes itself; the panel stays.
+      if (event.key === 'Escape' && !inDialog(event)) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

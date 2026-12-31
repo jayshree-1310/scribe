@@ -11,6 +11,7 @@
  * request state.
  */
 
+import { blockedIds } from "./blocks.js";
 import { Temporal } from "temporal-polyfill";
 import { or } from "@prisma/orm-postgres/orm-client";
 import { db } from "../prisma/db.js";
@@ -580,9 +581,15 @@ export async function listPosts(
   slugOrId: string,
   page: number,
   limit: number,
+  viewerId: string | null = null,
 ): Promise<Page<ChannelPost>> {
   const channel = await findChannelRow(slugOrId);
   if (!channel) throw HttpError.notFound(CHANNEL_NOT_FOUND);
+
+  // Every post in a channel is its owner's.
+  if ((await blockedIds(viewerId)).includes(channel.authorId)) {
+    return { items: [], page, limit, total: 0, totalPages: 0, hasMore: false };
+  }
 
   const collection = postsBase().where((row) =>
     row.channelId.eq(channel.id),

@@ -67,6 +67,12 @@ export function ClubDetailPage() {
     [clubId, openThreadId],
   )
 
+  /** After a block, so the blocked person's words leave the page. */
+  function reloadThreads() {
+    threads.reload()
+    replies.reload()
+  }
+
   const [composeOpen, setComposeOpen] = useState(false)
   const [body, setBody] = useState('')
   const [composeError, setComposeError] = useState<string | undefined>()
@@ -438,7 +444,8 @@ export function ClubDetailPage() {
                             targetType="CLUB_DISCUSSION"
                             targetId={thread.id}
                             noun="thread"
-                            hidden={thread.user.id === myId}
+                            hidden={myId === null || thread.user.id === myId}
+                            block={{ username: thread.user.username, onBlocked: reloadThreads }}
                           />
                         </div>
 
@@ -470,7 +477,8 @@ export function ClubDetailPage() {
                                         targetType="CLUB_DISCUSSION"
                                         targetId={reply.id}
                                         noun="reply"
-                                        hidden={reply.user.id === myId}
+                                        hidden={myId === null || reply.user.id === myId}
+                                        block={{ username: reply.user.username, onBlocked: reloadThreads }}
                                       />
                                     </div>
                                   </div>

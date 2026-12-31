@@ -72,3 +72,30 @@
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
+
+/* Blocked accounts ------------------------------------------------------- */
+
+.blocked {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blocked__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.blocked__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.blocked__empty {
+  margin: 0;
+  color: var(--text-muted);
+}

@@ -81,8 +81,10 @@
  * is a change to anything else.
  */
 
+import { blockedIds } from "./blocks.js";
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
+import { or } from "@prisma/orm-postgres/orm-client";
 import { HttpError } from "../lib/http-error.js";
 import { logger } from "../lib/logger.js";
 import { toIso } from "./stories.js";
@@ -479,7 +481,8 @@ async function notifyListedAuthor(entryId: string): Promise<void> {
  *
  * - **Coalesced per list,** as additions are: while the owner has an unread
  *   `LIST_FOLLOW` for this list, later follows add nothing. The list page
- *   shows the follower count.
+ *   shows the follower count. One from somebody the owner has blocked does
+ *   not count: the owner cannot see it, so it must not silence the rest.
  * - **Once per follower.** If the owner already has a notification about
  *   this follower and this list, read or not, nothing is added, so
  *   unfollowing and following again cannot be used to ring somebody's bell.
@@ -521,7 +524,13 @@ async function notifyListOwner(listId: string, followerId: string): Promise<void
                 AND earlier."sourceId" = list."id"
                 AND earlier."userId" = list."userId"
                 AND earlier."type" = 'LIST_FOLLOW'
-                AND (earlier."readAt" IS NULL OR earlier."actorId" = follower."userId")
+                AND (earlier."actorId" = follower."userId"
+                     OR (earlier."readAt" IS NULL
+                         AND NOT EXISTS (
+                               SELECT 1 FROM "engagement"."userBlock" AS block
+                                WHERE block."blockerId" = list."userId"
+                                  AND block."blockedId" = earlier."actorId"
+                             )))
            )
   `.affectedCount().build();
 
@@ -1092,10 +1101,12 @@ export async function listNotifications(
    */
   await maybePrune(userId);
 
-  const mine = () =>
-    db.orm.notifications.Notification.where((row) => row.userId.eq(userId));
+  // Filtered on read rather than at each fan-out, so it covers every type and
+  // unblocking brings them back.
+  const blocked = await blockedIds(userId);
+  const mine = () => visibleTo(userId, blocked);
 
-  let collection = db.orm.notifications.Notification.select(
+  let collection = visibleTo(userId, blocked).select(
     "id",
     "type",
     "actorId",
@@ -1104,7 +1115,7 @@ export async function listNotifications(
     "href",
     "readAt",
     "createdAt",
-  ).where((row) => row.userId.eq(userId));
+  );
 
   if (query.unreadOnly) {
     collection = collection.where((row) => row.readAt.isNull());
@@ -1136,11 +1147,16 @@ export async function listNotifications(
   };
 }
 
+function visibleTo(userId: string, blocked: string[]) {
+  const mine = db.orm.notifications.Notification.where((row) => row.userId.eq(userId));
+  if (blocked.length === 0) return mine;
+  // `NOT IN` alone would also drop the rows that have no actor.
+  return mine.where((row) => or(row.actorId.isNull(), row.actorId.notIn(blocked)));
+}
+
 /** The unread count on its own, for a poll that only needs the badge. */
 export async function countUnread(userId: string): Promise<number> {
-  const { total } = await db.orm.notifications.Notification.where((row) =>
-    row.userId.eq(userId),
-  )
+  const { total } = await visibleTo(userId, await blockedIds(userId))
     .where((row) => row.readAt.isNull())
     .aggregate((aggregate) => ({ total: aggregate.count() }));
 

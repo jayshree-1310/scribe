@@ -20,6 +20,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Select } from '../ui/Select'
 import { TextField } from '../ui/TextField'
+import { ReportAnswer } from '../moderation/ReportAnswer'
 import './ask.css'
 
 /**
@@ -517,6 +518,9 @@ export function AskBookPanel({
                       >
                         Edit question
                       </Button>
+                      {turn.answerable ? (
+                        <ReportAnswer surface="ASK_BOOK" question={turn.question} answer={turn.answer} />
+                      ) : null}
                       {/* Only a model's answer can come out differently: a
                           decline or a reply to "thanks" is the app's own text. */}
                       {index === turns.length - 1 && turn.answerable ? (

@@ -44,6 +44,8 @@ export interface PublicProfile extends ProfileUser {
   isFollowing: boolean
   /** Whether this profile is the caller's own. */
   isMe: boolean
+  /** Whether the caller has blocked this person. */
+  isBlocked: boolean
 }
 
 export interface FollowEntry {

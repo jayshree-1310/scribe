@@ -29,6 +29,7 @@
  * paragraph is gone is kept, and shown again if the paragraph comes back.
  */
 
+import { blockedIds } from "./blocks.js";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
 import { findVisibleChapterText } from "./stories.js";
@@ -243,9 +244,11 @@ interface ThreadRow {
 async function anchoredThreads(
   chapterId: string,
   content: string,
+  blocked: string[],
 ): Promise<Map<string, number | null>> {
-  const rows: ThreadRow[] = await db.orm.engagement.Comment.select(
+  const rows: (ThreadRow & { userId: string })[] = await db.orm.engagement.Comment.select(
     "id",
+    "userId",
     "paragraphStart",
     "paragraphText",
   )
@@ -261,6 +264,7 @@ async function anchoredThreads(
   const anchored = new Map<string, number | null>();
 
   for (const row of rows) {
+    if (blocked.includes(row.userId)) continue;
     if (row.paragraphStart === null || row.paragraphText === null) continue;
     const key = `${row.paragraphStart}\u0000${row.paragraphText}`;
     if (!memo.has(key)) {
@@ -291,7 +295,7 @@ export async function threadIdsOnParagraph(
   start: number,
 ): Promise<string[]> {
   const content = await readableContent(chapterId, viewerId);
-  const anchored = await anchoredThreads(chapterId, content);
+  const anchored = await anchoredThreads(chapterId, content, await blockedIds(viewerId));
   return [...anchored].flatMap(([id, at]) => (at === start ? [id] : []));
 }
 
@@ -334,15 +338,16 @@ export async function paragraphCommentSummary(
   focusCommentId?: string,
 ): Promise<ParagraphCommentSummary> {
   const content = await readableContent(chapterId, viewerId);
-  const anchored = await anchoredThreads(chapterId, content);
+  const blocked = await blockedIds(viewerId);
+  const anchored = await anchoredThreads(chapterId, content, blocked);
 
   const threadIds = [...anchored.keys()];
   const replies = new Map<string, number>();
   if (threadIds.length > 0) {
-    const grouped = await db.orm.engagement.Comment.where((row) =>
-      row.parentId.in(threadIds),
-    )
-      .where((row) => row.hiddenAt.isNull())
+    let visible = db.orm.engagement.Comment.where((row) => row.parentId.in(threadIds))
+      .where((row) => row.hiddenAt.isNull());
+    if (blocked.length > 0) visible = visible.where((row) => row.userId.notIn(blocked));
+    const grouped = await visible
       .groupBy("parentId")
       .aggregate((aggregate) => ({ total: aggregate.count() }));
     for (const group of grouped) {

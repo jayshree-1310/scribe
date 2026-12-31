@@ -119,6 +119,7 @@ export const REPORT_TARGETS = [
   "CLUB",
   "CHANNEL",
   "READING_LIST",
+  "AI_ANSWER",
 ] as const;
 
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
@@ -177,7 +178,24 @@ const TARGET_WORDS: Record<ReportTarget, string> = {
   CLUB: "club",
   CHANNEL: "channel",
   READING_LIST: "reading list",
+  AI_ANSWER: "AI answer",
 };
+
+/** Where an AI answer can be reported from. */
+export const AI_SURFACES = [
+  "SCRIBBLE",
+  "ASK_BOOK",
+  "EXPLAIN",
+  "RECAP",
+  "STORY_SUMMARY",
+  "WRITING_ASSIST",
+  "STORY_ASSISTANT",
+  "IDEA_STUDIO",
+] as const;
+
+export type AiSurface = (typeof AI_SURFACES)[number];
+
+export const AI_ANSWER_MAX_LENGTH = 20_000;
 
 /** The same four fields every other author summary in the app carries. */
 export interface ModerationUser {
@@ -198,7 +216,7 @@ export interface ModerationUser {
 export interface ReportedContent {
   type: ReportTarget;
   id: string;
-  /** The body, cut to `EXCERPT_LENGTH`. */
+  /** The body, cut to `EXCERPT_LENGTH` -- except an AI answer, which is whole. */
   excerpt: string;
   hidden: boolean;
   author: ModerationUser;
@@ -715,6 +733,23 @@ async function loadTargets(
     }));
   }
 
+  if (type === "AI_ANSWER") {
+    const rows = await db.orm.moderation.AiAnswer.select("id", "userId", "surface", "content")
+      .where((row) => row.id.in(unique))
+      .all();
+
+    // `authorId` is the reader it was shown to: nobody wrote it, and only
+    // `DISMISS` is allowed, so it is never suspended.
+    return rows.map((row) => ({
+      type,
+      id: row.id,
+      body: `[${row.surface}]\n${row.content}`,
+      authorId: row.userId,
+      hidden: false,
+      href: "/notifications",
+    }));
+  }
+
   const rows = await db.orm.channels.ChannelPost.select(
     "id",
     "title",
@@ -866,6 +901,9 @@ async function setHidden(
         hiddenAt,
       });
       return;
+    // Nobody else can see it, so there is nothing to hide.
+    case "AI_ANSWER":
+      return;
     /**
      * A reading list goes whole too, notes and all; `listsBase` in
      * `services/reading-lists.ts` filters on `hiddenAt`.
@@ -1009,6 +1047,51 @@ export async function createReport(
   return report;
 }
 
+/**
+ * Files a report about something a model wrote.
+ *
+ * The answer is stored with the report because most answers are stored
+ * nowhere else. It is the reporter's copy, so a moderator reads it as their
+ * claim about what was shown.
+ */
+export async function createAiAnswerReport(
+  userId: string,
+  input: {
+    surface: AiSurface;
+    question?: string | undefined;
+    answer: string;
+    reason: ReportReason;
+    details?: string | undefined;
+  },
+): Promise<Report> {
+  await assertNotSuspended(userId);
+
+  const reportId = await db.transaction(async (tx) => {
+    const answer = await tx.orm.moderation.AiAnswer.select("id").create({
+      userId,
+      surface: input.surface,
+      content: input.question
+        ? `Question: ${input.question}\n\nAnswer: ${input.answer}`
+        : input.answer,
+      createdAt: now(),
+    });
+    const report = await tx.orm.moderation.Report.select("id").create({
+      reporterId: userId,
+      targetType: "AI_ANSWER",
+      targetId: answer.id,
+      reason: input.reason,
+      details: input.details?.trim() || null,
+      createdAt: now(),
+      updatedAt: now(),
+    });
+    return report.id;
+  });
+
+  const report = await findReport(reportId);
+  if (!report) throw HttpError.notFound(REPORT_NOT_FOUND);
+  return report;
+}
+
 interface ReportRow {
   id: string;
   reporterId: string | null;
@@ -1120,7 +1203,11 @@ async function hydrateReports(rows: ReportRow[]): Promise<Report[]> {
             ? {
                 type: target.type,
                 id: target.id,
-                excerpt: excerptOf(target.body),
+                // Whole for an AI answer: there is no page to read the rest on.
+                excerpt:
+                  target.type === "AI_ANSWER"
+                    ? target.body
+                    : excerptOf(target.body),
                 hidden: target.hidden,
                 author,
                 href: target.href,
@@ -1433,6 +1520,10 @@ export async function resolveReport(
   const targetType = report.targetType as ReportTarget;
   const target = await loadTarget(targetType, report.targetId);
 
+  if (input.action !== "DISMISS" && targetType === "AI_ANSWER") {
+    throw HttpError.badRequest("An AI answer can only be reviewed and closed.");
+  }
+
   if (input.action !== "DISMISS" && !target) {
     // Nothing to hide and nobody to suspend: the row went before a moderator
     // got to it. Dismissing still works, which is how such a report is closed.
@@ -1601,7 +1692,9 @@ function announceOutcome(input: {
   }
 
   const outcome =
-    action === "DISMISS"
+    targetType === "AI_ANSWER"
+      ? "We reviewed the answer you reported."
+      : action === "DISMISS"
       ? "We looked at it and took no action."
       : action === "SUSPEND"
         ? "The content was hidden and the account suspended."
@@ -1614,7 +1707,7 @@ function announceOutcome(input: {
     notify({
       event: "report-resolved",
       userId: reporterId,
-      title: `Your report on a ${thing} was reviewed`,
+      title: `Your report on ${targetType === "AI_ANSWER" ? "an" : "a"} ${thing} was reviewed`,
       description: outcome,
     });
   }

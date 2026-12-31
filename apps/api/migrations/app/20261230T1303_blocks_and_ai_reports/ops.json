@@ -1,0 +1,575 @@
+[
+  {
+    "id": "dropCheckConstraint.moderationDecision.moderationDecision_targetType_check_9328c492",
+    "label": "Drop check constraint \"moderationDecision_targetType_check_9328c492\" on \"moderationDecision\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai",
+        "objectType": "checkConstraint",
+        "name": "moderationDecision_targetType_check_9328c492",
+        "table": "moderationDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"moderationDecision_targetType_check_9328c492\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "moderationDecision_targetType_check_9328c492",
+          "ai",
+          "\"ai\".\"moderationDecision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"moderationDecision_targetType_check_9328c492\"",
+        "sql": "ALTER TABLE \"ai\".\"moderationDecision\" DROP CONSTRAINT \"moderationDecision_targetType_check_9328c492\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"moderationDecision_targetType_check_9328c492\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "moderationDecision_targetType_check_9328c492",
+          "ai",
+          "\"ai\".\"moderationDecision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.report.report_targetType_check_9328c492",
+    "label": "Drop check constraint \"report_targetType_check_9328c492\" on \"report\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "moderation",
+        "objectType": "checkConstraint",
+        "name": "report_targetType_check_9328c492",
+        "table": "report"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"report_targetType_check_9328c492\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "report_targetType_check_9328c492",
+          "moderation",
+          "\"moderation\".\"report\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"report_targetType_check_9328c492\"",
+        "sql": "ALTER TABLE \"moderation\".\"report\" DROP CONSTRAINT \"report_targetType_check_9328c492\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"report_targetType_check_9328c492\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "report_targetType_check_9328c492",
+          "moderation",
+          "\"moderation\".\"report\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.notification.notification_sourceType_check_84454683",
+    "label": "Drop check constraint \"notification_sourceType_check_84454683\" on \"notification\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "notifications",
+        "objectType": "checkConstraint",
+        "name": "notification_sourceType_check_84454683",
+        "table": "notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"notification_sourceType_check_84454683\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notification_sourceType_check_84454683",
+          "notifications",
+          "\"notifications\".\"notification\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"notification_sourceType_check_84454683\"",
+        "sql": "ALTER TABLE \"notifications\".\"notification\" DROP CONSTRAINT \"notification_sourceType_check_84454683\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"notification_sourceType_check_84454683\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notification_sourceType_check_84454683",
+          "notifications",
+          "\"notifications\".\"notification\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.userBlock",
+    "label": "Create table \"userBlock\"",
+    "summary": "Creates table \"userBlock\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "engagement",
+        "objectType": "table",
+        "name": "userBlock"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"userBlock\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"engagement\".\"userBlock\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"userBlock\"",
+        "sql": "CREATE TABLE \"engagement\".\"userBlock\" (\n  \"blockedId\" text NOT NULL,\n  \"blockerId\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"blockerId\", \"blockedId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"userBlock\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"engagement\".\"userBlock\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.aiAnswer",
+    "label": "Create table \"aiAnswer\"",
+    "summary": "Creates table \"aiAnswer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "moderation",
+        "objectType": "table",
+        "name": "aiAnswer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"aiAnswer\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"moderation\".\"aiAnswer\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"aiAnswer\"",
+        "sql": "CREATE TABLE \"moderation\".\"aiAnswer\" (\n  \"content\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"surface\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"aiAnswer\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"moderation\".\"aiAnswer\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.moderationDecision.moderationDecision_targetType_check_67d031f2",
+    "label": "Add check constraint \"moderationDecision_targetType_check_67d031f2\" on \"moderationDecision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai",
+        "objectType": "checkConstraint",
+        "name": "moderationDecision_targetType_check_67d031f2",
+        "table": "moderationDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"moderationDecision_targetType_check_67d031f2\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "moderationDecision_targetType_check_67d031f2",
+          "ai",
+          "\"ai\".\"moderationDecision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"moderationDecision_targetType_check_67d031f2\"",
+        "sql": "ALTER TABLE \"ai\".\"moderationDecision\" ADD CONSTRAINT \"moderationDecision_targetType_check_67d031f2\" CHECK (\"targetType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST', 'AI_ANSWER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"moderationDecision_targetType_check_67d031f2\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "moderationDecision_targetType_check_67d031f2",
+          "ai",
+          "\"ai\".\"moderationDecision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.report.report_targetType_check_67d031f2",
+    "label": "Add check constraint \"report_targetType_check_67d031f2\" on \"report\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "moderation",
+        "objectType": "checkConstraint",
+        "name": "report_targetType_check_67d031f2",
+        "table": "report"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"report_targetType_check_67d031f2\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "report_targetType_check_67d031f2",
+          "moderation",
+          "\"moderation\".\"report\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"report_targetType_check_67d031f2\"",
+        "sql": "ALTER TABLE \"moderation\".\"report\" ADD CONSTRAINT \"report_targetType_check_67d031f2\" CHECK (\"targetType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST', 'AI_ANSWER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"report_targetType_check_67d031f2\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "report_targetType_check_67d031f2",
+          "moderation",
+          "\"moderation\".\"report\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.notification.notification_sourceType_check_2eb6d4c1",
+    "label": "Add check constraint \"notification_sourceType_check_2eb6d4c1\" on \"notification\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "notifications",
+        "objectType": "checkConstraint",
+        "name": "notification_sourceType_check_2eb6d4c1",
+        "table": "notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"notification_sourceType_check_2eb6d4c1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notification_sourceType_check_2eb6d4c1",
+          "notifications",
+          "\"notifications\".\"notification\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"notification_sourceType_check_2eb6d4c1\"",
+        "sql": "ALTER TABLE \"notifications\".\"notification\" ADD CONSTRAINT \"notification_sourceType_check_2eb6d4c1\" CHECK (\"sourceType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST', 'AI_ANSWER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"notification_sourceType_check_2eb6d4c1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notification_sourceType_check_2eb6d4c1",
+          "notifications",
+          "\"notifications\".\"notification\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.userBlock.userBlock_blockedId_idx_e3047657",
+    "label": "Create index \"userBlock_blockedId_idx_e3047657\" on \"userBlock\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "engagement",
+        "objectType": "index",
+        "name": "userBlock_blockedId_idx_e3047657",
+        "table": "userBlock"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"userBlock_blockedId_idx_e3047657\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"engagement\".\"userBlock_blockedId_idx_e3047657\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"userBlock_blockedId_idx_e3047657\"",
+        "sql": "CREATE INDEX \"userBlock_blockedId_idx_e3047657\" ON \"engagement\".\"userBlock\" (\"blockedId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"userBlock_blockedId_idx_e3047657\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"engagement\".\"userBlock_blockedId_idx_e3047657\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.userBlock.userBlock_blockerId_idx_a25bd35c",
+    "label": "Create index \"userBlock_blockerId_idx_a25bd35c\" on \"userBlock\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "engagement",
+        "objectType": "index",
+        "name": "userBlock_blockerId_idx_a25bd35c",
+        "table": "userBlock"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"userBlock_blockerId_idx_a25bd35c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"engagement\".\"userBlock_blockerId_idx_a25bd35c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"userBlock_blockerId_idx_a25bd35c\"",
+        "sql": "CREATE INDEX \"userBlock_blockerId_idx_a25bd35c\" ON \"engagement\".\"userBlock\" (\"blockerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"userBlock_blockerId_idx_a25bd35c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"engagement\".\"userBlock_blockerId_idx_a25bd35c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.aiAnswer.aiAnswer_userId_idx_a489d58a",
+    "label": "Create index \"aiAnswer_userId_idx_a489d58a\" on \"aiAnswer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "moderation",
+        "objectType": "index",
+        "name": "aiAnswer_userId_idx_a489d58a",
+        "table": "aiAnswer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"aiAnswer_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"moderation\".\"aiAnswer_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"aiAnswer_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"aiAnswer_userId_idx_a489d58a\" ON \"moderation\".\"aiAnswer\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"aiAnswer_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"moderation\".\"aiAnswer_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.userBlock.userBlock_blockerId_fkey",
+    "label": "Add foreign key \"userBlock_blockerId_fkey\" on \"userBlock\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "engagement",
+        "objectType": "foreignKey",
+        "name": "userBlock_blockerId_fkey",
+        "table": "userBlock"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"userBlock_blockerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "userBlock_blockerId_fkey",
+          "engagement",
+          "\"engagement\".\"userBlock\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"userBlock_blockerId_fkey\"",
+        "sql": "ALTER TABLE \"engagement\".\"userBlock\"\nADD CONSTRAINT \"userBlock_blockerId_fkey\"\nFOREIGN KEY (\"blockerId\")\nREFERENCES \"auth\".\"user\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"userBlock_blockerId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "userBlock_blockerId_fkey",
+          "engagement",
+          "\"engagement\".\"userBlock\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.userBlock.userBlock_blockedId_fkey",
+    "label": "Add foreign key \"userBlock_blockedId_fkey\" on \"userBlock\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "engagement",
+        "objectType": "foreignKey",
+        "name": "userBlock_blockedId_fkey",
+        "table": "userBlock"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"userBlock_blockedId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "userBlock_blockedId_fkey",
+          "engagement",
+          "\"engagement\".\"userBlock\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"userBlock_blockedId_fkey\"",
+        "sql": "ALTER TABLE \"engagement\".\"userBlock\"\nADD CONSTRAINT \"userBlock_blockedId_fkey\"\nFOREIGN KEY (\"blockedId\")\nREFERENCES \"auth\".\"user\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"userBlock_blockedId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "userBlock_blockedId_fkey",
+          "engagement",
+          "\"engagement\".\"userBlock\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.aiAnswer.aiAnswer_userId_fkey",
+    "label": "Add foreign key \"aiAnswer_userId_fkey\" on \"aiAnswer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "moderation",
+        "objectType": "foreignKey",
+        "name": "aiAnswer_userId_fkey",
+        "table": "aiAnswer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"aiAnswer_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "aiAnswer_userId_fkey",
+          "moderation",
+          "\"moderation\".\"aiAnswer\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"aiAnswer_userId_fkey\"",
+        "sql": "ALTER TABLE \"moderation\".\"aiAnswer\"\nADD CONSTRAINT \"aiAnswer_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"auth\".\"user\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"aiAnswer_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "aiAnswer_userId_fkey",
+          "moderation",
+          "\"moderation\".\"aiAnswer\""
+        ]
+      }
+    ]
+  }
+]

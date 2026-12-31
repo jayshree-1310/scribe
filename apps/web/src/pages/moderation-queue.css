@@ -121,6 +121,13 @@
   overflow-wrap: anywhere;
 }
 
+/* An AI answer is shown whole: there is no page to read the rest on. */
+.report-row__excerpt--answer {
+  max-height: 20rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
 /* The report outlives its content, so this is a state rather than an error. */
 .report-row__gone {
   margin: 0;

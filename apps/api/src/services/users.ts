@@ -24,6 +24,7 @@
  * ambient request state.
  */
 
+import { assertNotBlockedBy, isBlocked, lockPair } from "./blocks.js";
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
@@ -71,6 +72,8 @@ export interface PublicProfile extends ProfileUser {
   isFollowing: boolean;
   /** Whether this profile is the caller's own, so the UI can hide Follow. */
   isMe: boolean;
+  /** Whether the viewer has blocked this person. */
+  isBlocked: boolean;
 }
 
 /** One edge of the follow graph, shaped like `ClubMember`. */
@@ -269,6 +272,7 @@ export async function getPublicProfile(
     followingCount,
     isFollowing: following.has(row.id),
     isMe: viewerId !== null && viewerId === row.id,
+    isBlocked: viewerId !== null && (await isBlocked(viewerId, row.id)),
   };
 }
 
@@ -431,6 +435,12 @@ export async function followUser(
   }
 
   await db.transaction(async (tx) => {
+    await lockPair(tx, followerId, target.id);
+    await assertNotBlockedBy(target.id, followerId, tx);
+    if (await isBlocked(followerId, target.id, tx)) {
+      throw HttpError.badRequest("Unblock them before following.");
+    }
+
     const existing = await tx.orm.engagement.Follow.select("id")
       .where((follow) => follow.followerId.eq(followerId))
       .where((follow) => follow.followingId.eq(target.id))

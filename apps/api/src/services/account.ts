@@ -638,6 +638,15 @@ export async function deleteAccount(
       tx.orm.engagement.Follow.where((row) => row.followingId.eq(userId)),
     );
     await deleteAll(() =>
+      tx.orm.engagement.UserBlock.where((row) => row.blockerId.eq(userId)),
+    );
+    await deleteAll(() =>
+      tx.orm.engagement.UserBlock.where((row) => row.blockedId.eq(userId)),
+    );
+    await deleteAll(() =>
+      tx.orm.moderation.AiAnswer.where((row) => row.userId.eq(userId)),
+    );
+    await deleteAll(() =>
       tx.orm.library.LibraryEntry.where((row) => row.userId.eq(userId)),
     );
     await deleteAll(() =>

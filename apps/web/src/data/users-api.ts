@@ -14,7 +14,7 @@
 import { request } from '../lib/api-client'
 import type { ClubPage } from '../types/clubs'
 import type { StoryPage } from '../types/stories'
-import type { FollowPage, FollowState, PublicProfile } from '../types/users'
+import type { FollowPage, FollowState, ProfileUser, PublicProfile } from '../types/users'
 
 /* Reads ------------------------------------------------------------------ */
 
@@ -108,4 +108,24 @@ export async function unfollowUser(username: string): Promise<FollowState> {
   return request<FollowState>(`/users/${encodeURIComponent(username)}/follow`, {
     method: 'DELETE',
   })
+}
+
+/* Blocking --------------------------------------------------------------- */
+
+export async function blockUser(username: string): Promise<void> {
+  await request<void>(`/users/${encodeURIComponent(username)}/block`, {
+    method: 'POST',
+  })
+}
+
+export async function unblockUser(username: string): Promise<void> {
+  await request<void>(`/users/${encodeURIComponent(username)}/block`, {
+    method: 'DELETE',
+  })
+}
+
+/** Everybody the caller has blocked. */
+export async function listBlocked(): Promise<ProfileUser[]> {
+  const { items } = await request<{ items: ProfileUser[] }>('/account/blocks')
+  return items
 }

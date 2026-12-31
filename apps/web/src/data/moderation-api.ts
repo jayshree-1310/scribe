@@ -12,6 +12,7 @@
 
 import { request } from '../lib/api-client'
 import type {
+  AiSurface,
   ModerationUser,
   Report,
   ReportAction,
@@ -36,6 +37,23 @@ import type {
  */
 export async function reportContent(input: ReportInput): Promise<void> {
   await request<{ report: unknown }>('/reports', {
+    method: 'POST',
+    body: input,
+  })
+}
+
+/**
+ * Files a report on a generated answer. The text goes with it, because an
+ * answer is not stored anywhere the server could look it up.
+ */
+export async function reportAiAnswer(input: {
+  surface: AiSurface
+  question?: string
+  answer: string
+  reason: ReportReason
+  details?: string
+}): Promise<void> {
+  await request<{ report: unknown }>('/reports/ai-answer', {
     method: 'POST',
     body: input,
   })

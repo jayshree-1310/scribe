@@ -47,6 +47,8 @@ interface ParagraphCommentsPanelProps {
   viewerId: string | null
   /** Comments were added (positive) or removed (negative) here. */
   onCountChange: (delta: number) => void
+  /** Somebody was blocked: any paragraph's count may have changed. */
+  onCountsStale: () => void
   onClose: () => void
 }
 
@@ -63,6 +65,7 @@ export function ParagraphCommentsPanel({
   signedIn,
   viewerId,
   onCountChange,
+  onCountsStale,
   onClose,
 }: ParagraphCommentsPanelProps) {
   const { showToast } = useToast()
@@ -219,6 +222,16 @@ export function ParagraphCommentsPanel({
     }
   }
 
+  /** Reads the panel and the page's counts again without them. */
+  function onBlocked() {
+    onCountsStale()
+    setLater(null)
+    setPosted([])
+    setReplyDelta({})
+    first.reload()
+    replies.reload()
+  }
+
   /** The writer's Delete, or everybody else's Report: never both, never neither. */
   function ownActions(comment: Comment, noun: string) {
     if (!signedIn) return null
@@ -227,7 +240,13 @@ export function ParagraphCommentsPanel({
         Delete
       </button>
     ) : (
-      <ReportMenu targetType="COMMENT" targetId={comment.id} noun={noun} size="sm" />
+      <ReportMenu
+        targetType="COMMENT"
+        targetId={comment.id}
+        noun={noun}
+        size="sm"
+        block={{ username: comment.user.username, onBlocked }}
+      />
     )
   }
 

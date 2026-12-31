@@ -3,6 +3,7 @@ import { streamExplain, type ExplainMode } from '../../data/ai-api'
 import { ApiError } from '../../lib/api-client'
 import { ReaderPanel } from '../reader/ReaderPanel'
 import type { ChapterSelection } from '../../lib/chapter-selection'
+import { ReportAnswer } from '../moderation/ReportAnswer'
 import './reader-ai.css'
 
 /**
@@ -181,6 +182,9 @@ export function ExplainSheet({ chapterId, selection, onClose }: ExplainSheetProp
           AI-generated. It has read only this passage and the text around it,
           not the rest of the story.
         </p>
+      ) : null}
+      {status === 'done' && answer.length > 0 ? (
+        <ReportAnswer key={mode} surface="EXPLAIN" answer={answer} />
       ) : null}
     </ReaderPanel>
   )

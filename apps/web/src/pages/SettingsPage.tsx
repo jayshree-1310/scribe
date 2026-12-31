@@ -73,6 +73,7 @@ import { PasswordField, TextField } from '../components/ui/TextField'
 import { PasswordStrength } from '../components/ui/PasswordStrength'
 import { EmptyState, ErrorState, InlineNotice } from '../components/ui/States'
 import { Skeleton } from '../components/ui/Skeleton'
+import { BlockedAccounts } from '../components/moderation/BlockedAccounts'
 import './pages.css'
 
 interface Section {
@@ -1531,6 +1532,14 @@ export function SettingsPage() {
           ) : null}
 
           {/* Privacy ------------------------------------------------- */}
+          {active.id === 'privacy' ? (
+            <Panel
+              title="Blocked accounts"
+              description="You do not see their comments or posts, and they cannot follow you or comment on your stories."
+            >
+              <BlockedAccounts />
+            </Panel>
+          ) : null}
           {active.id === 'privacy' ? (
             <Panel title="Visibility">
               <div className="settings__stack">

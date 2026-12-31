@@ -35,6 +35,7 @@ const GUARDED = new Set([
   "clubs.ts POST /:id/discussions",
   "channels.ts POST /:id/posts",
   "moderation.ts POST /reports",
+  "moderation.ts POST /reports/ai-answer",
   // Text that is, or becomes, public: publishing, a club or channel's name
   // and description, an edit to a channel post. (Review M-10.)
   "authoring.ts POST /stories/:id/publish",
@@ -165,6 +166,9 @@ const EXEMPT: Record<string, string> = Object.fromEntries(
       "channels.ts DELETE /:id/subscribe",
       "users.ts POST /:username/follow",
       "users.ts DELETE /:username/follow",
+      // Blocking is how somebody protects themselves; a suspension keeps it.
+      "users.ts POST /:username/block",
+      "users.ts DELETE /:username/block",
       "beta.ts POST /invites/:token/join",
       "beta.ts DELETE /stories/:storyId/membership",
       "reading-lists.ts POST /:id/follow",

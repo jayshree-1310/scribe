@@ -17,6 +17,7 @@
  * ambient request state.
  */
 
+import { blockedIds } from "./blocks.js";
 import { Temporal } from "temporal-polyfill";
 import { or } from "@prisma/orm-postgres/orm-client";
 import { db } from "../prisma/db.js";
@@ -955,7 +956,9 @@ export interface DiscussionQuery {
 export async function listDiscussions(
   slugOrId: string,
   query: DiscussionQuery,
+  viewerId: string | null,
 ): Promise<Page<Discussion>> {
+  const blocked = await blockedIds(viewerId);
   const club = await findClubRow(slugOrId);
   if (!club) throw HttpError.notFound(CLUB_NOT_FOUND);
 
@@ -964,12 +967,14 @@ export async function listDiscussions(
   // Replies to a hidden thread go with it; see `listComments` in
   // `services/engagement.ts` for the same rule.
   if (parentId !== undefined) {
-    const parent = await db.orm.clubs.ClubDiscussion.select("id")
+    const parent = await db.orm.clubs.ClubDiscussion.select("id", "userId")
       .where((row) => row.id.eq(parentId))
       .where((row) => row.clubId.eq(club.id))
       .where((row) => row.hiddenAt.isNull())
       .first();
-    if (!parent) throw HttpError.notFound(DISCUSSION_NOT_FOUND);
+    if (!parent || blocked.includes(parent.userId)) {
+      throw HttpError.notFound(DISCUSSION_NOT_FOUND);
+    }
   }
 
   let collection = db.orm.clubs.ClubDiscussion.select(
@@ -991,6 +996,10 @@ export async function listDiscussions(
       ? collection.where((row) => row.parentId.isNull())
       : collection.where((row) => row.parentId.eq(parentId));
 
+  if (blocked.length > 0) {
+    collection = collection.where((row) => row.userId.notIn(blocked));
+  }
+
   const totals = await collection.aggregate((aggregate) => ({
     total: aggregate.count(),
   }));
@@ -1010,7 +1019,7 @@ export async function listDiscussions(
     .limit(query.limit)
     .all();
 
-  const items = await hydrateDiscussions(rows, parentId === undefined);
+  const items = await hydrateDiscussions(rows, parentId === undefined, blocked);
   const total = totals.total;
 
   return {
@@ -1036,6 +1045,7 @@ interface DiscussionRow {
 async function hydrateDiscussions(
   rows: DiscussionRow[],
   withReplyCounts: boolean,
+  blocked: string[] = [],
 ): Promise<Discussion[]> {
   if (rows.length === 0) return [];
 
@@ -1044,7 +1054,7 @@ async function hydrateDiscussions(
   const replyCounts = new Map<string, number>();
   if (withReplyCounts) {
     // One query for the whole page's replies rather than one per thread.
-    const replies = await db.orm.clubs.ClubDiscussion.select("parentId")
+    const replies = await db.orm.clubs.ClubDiscussion.select("parentId", "userId")
       .where((row) => row.parentId.in(rows.map((thread) => thread.id)))
       // Hidden replies do not count, or a thread offers to show three replies
       // and opens on two.
@@ -1052,7 +1062,7 @@ async function hydrateDiscussions(
       .all();
 
     for (const reply of replies) {
-      if (reply.parentId === null) continue;
+      if (reply.parentId === null || blocked.includes(reply.userId)) continue;
       replyCounts.set(reply.parentId, (replyCounts.get(reply.parentId) ?? 0) + 1);
     }
   }

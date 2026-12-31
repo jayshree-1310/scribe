@@ -14,9 +14,11 @@ import {
   type ScribbleReply,
 } from '../../data/ai-api'
 import { cn } from '../../lib/cn'
+import { inDialog } from '../../lib/in-dialog'
 import { useIsTouring, useTour } from '../../lib/tour'
 import { Icon } from '../ui/Icon'
 import { BookCover } from '../books/BookCover'
+import { ReportAnswer } from '../moderation/ReportAnswer'
 import './scribble.css'
 
 /**
@@ -259,11 +261,12 @@ export function ScribbleWidget() {
   const touring = useIsTouring()
   useEffect(() => registerReveal('scribble', setOpen), [registerReveal])
 
-  // Esc closes, matching the navigation drawer in `AppShell`.
+  // Esc closes, matching the navigation drawer in `AppShell`. In the report
+  // dialog it closes only the dialog.
   useEffect(() => {
     if (!open) return
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape' && !inDialog(event)) setOpen(false)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -670,6 +673,22 @@ function TurnView({ turn }: { turn: Turn }) {
                 </p>
               )}
             </>
+          ) : null}
+
+          {!turn.streaming &&
+          (turn.reply.intro || turn.reply.recommendations.length > 0) ? (
+            <ReportAnswer
+              surface="SCRIBBLE"
+              question={turn.question}
+              answer={[
+                turn.reply.intro,
+                ...turn.reply.recommendations.map(
+                  (item) => `${item.title}: ${item.reason}`,
+                ),
+              ]
+                .filter(Boolean)
+                .join('\n')}
+            />
           ) : null}
         </FromScribble>
       ) : null}

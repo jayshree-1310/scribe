@@ -20,6 +20,7 @@
  * does, so nothing here can act for the wrong user.
  */
 
+import { assertNotBlockedBy } from "./blocks.js";
 import { randomBytes } from "node:crypto";
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
@@ -431,6 +432,7 @@ export async function createFeedback(
     throw HttpError.forbidden("Only the story's beta readers can leave feedback.");
   }
   await assertNotSuspended(userId);
+  await assertNotBlockedByAuthor(chapter.storyId, userId);
 
   const body = normaliseBody(input.body);
 
@@ -479,6 +481,14 @@ export async function createFeedback(
   return feedback;
 }
 
+/** Refuses new words to an author who has blocked their writer. */
+async function assertNotBlockedByAuthor(storyId: string, userId: string): Promise<void> {
+  const story = await db.orm.content.Story.select("authorId")
+    .where((row) => row.id.eq(storyId))
+    .first();
+  if (story?.authorId) await assertNotBlockedBy(story.authorId, userId);
+}
+
 async function feedbackRow(id: string): Promise<FeedbackRow> {
   const row = await db.orm.beta.Feedback.select(...FEEDBACK_FIELDS)
     .where((feedback) => feedback.id.eq(id))
@@ -501,6 +511,8 @@ export async function updateFeedback(
     throw HttpError.notFound(FEEDBACK_NOT_FOUND);
   }
   await assertNotSuspended(userId);
+  // An old note is still a way to be read, so a block closes it too.
+  await assertNotBlockedByAuthor(row.storyId, userId);
 
   await db.orm.beta.Feedback.where((feedback) => feedback.id.eq(id)).update({
     body: normaliseBody(body),
@@ -545,6 +557,7 @@ export async function replyToFeedback(
   const row = await feedbackRow(id);
   await assertStoryOwned(userId, row.storyId);
   await assertNotSuspended(userId);
+  await assertNotBlockedBy(row.userId, userId);
 
   const reply = normaliseBody(body);
   const first = row.reply === null || row.reply === undefined;

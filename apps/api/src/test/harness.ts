@@ -1115,6 +1115,20 @@ export class TestApi {
       );
     }
 
+    // Both ends of a block, and the AI answers a fixture reported. Their
+    // reports went in the sweep above.
+    for (const userId of this.created.users) {
+      await deleteAll(() =>
+        db.orm.engagement.UserBlock.where((row) => row.blockerId.eq(userId)),
+      );
+      await deleteAll(() =>
+        db.orm.engagement.UserBlock.where((row) => row.blockedId.eq(userId)),
+      );
+      await deleteAll(() =>
+        db.orm.moderation.AiAnswer.where((row) => row.userId.eq(userId)),
+      );
+    }
+
     // Shelf and reading-position rows first: they reference both users and
     // stories, and a suite can have written either against a *seeded* story,
     // which the per-story sweep below never visits.

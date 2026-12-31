@@ -12,6 +12,7 @@
  * path, and the person doing the looking from `requireUserId(res)`.
  */
 
+import { blockUser, unblockUser } from "../services/blocks.js";
 import { Router } from "express";
 import { z } from "zod";
 import { pageSchema, parseOrThrow } from "../lib/validate.js";
@@ -129,6 +130,26 @@ router.get("/:username/following", async (req, res, next) => {
     const query = parseOrThrow(pageQuerySchema, req.query);
 
     res.json(await listFollowing(username, query, getUserId(req)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/:username/block", requireUser, async (req, res, next) => {
+  try {
+    const { username } = parseOrThrow(usernameParamSchema, req.params);
+    await blockUser(requireUserId(res), username);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/:username/block", requireUser, async (req, res, next) => {
+  try {
+    const { username } = parseOrThrow(usernameParamSchema, req.params);
+    await unblockUser(requireUserId(res), username);
+    res.status(204).end();
   } catch (error) {
     next(error);
   }

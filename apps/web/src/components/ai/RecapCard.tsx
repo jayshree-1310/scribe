@@ -6,6 +6,7 @@ import {
 } from '../../data/ai-api'
 import { ApiError } from '../../lib/api-client'
 import { Icon } from '../ui/Icon'
+import { ReportAnswer } from '../moderation/ReportAnswer'
 import './reader-ai.css'
 
 /**
@@ -166,6 +167,7 @@ export function RecapCard({ storyKey, chapterNumber }: RecapCardProps) {
             AI-generated summary — it may miss or misread something. The chapter
             itself is the real thing.
           </p>
+          <ReportAnswer surface="RECAP" answer={recap.text} />
         </>
       ) : null}
     </aside>

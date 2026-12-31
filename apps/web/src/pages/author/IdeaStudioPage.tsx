@@ -6,6 +6,7 @@ import { ApiError } from '../../lib/api-client'
 import * as aiApi from '../../data/ai-api'
 import * as authoringApi from '../../data/authoring-api'
 import * as storiesApi from '../../data/stories-api'
+import { ReportAnswer } from '../../components/moderation/ReportAnswer'
 import { Button } from '../../components/ui/Button'
 import { Card, SectionHead } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
@@ -491,6 +492,7 @@ export function IdeaStudioPage() {
                         Start a story
                       </Button>
                     ) : null}
+                    <ReportAnswer surface="IDEA_STUDIO" answer={JSON.stringify(value, null, 2)} />
                   </div>
                 </div>
               </Card>

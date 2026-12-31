@@ -64,6 +64,7 @@ import { HighlightsSheet } from '../components/reader/HighlightsSheet'
 import { BetaFeedbackSheet } from '../components/reader/BetaFeedbackSheet'
 import { ParagraphCommentsPanel } from '../components/reader/ParagraphCommentsPanel'
 import { paragraphBlocks } from '../lib/chapter-paragraphs'
+import { inDialog } from '../lib/in-dialog'
 import { QuoteCardDialog } from '../components/reader/QuoteCardDialog'
 import { ListenBar } from '../components/reader/ListenBar'
 import { useNarration } from '../hooks/useNarration'
@@ -1454,6 +1455,7 @@ export function ReaderPage() {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+      if (inDialog(event)) return
 
       if (paged && !event.defaultPrevented && !settingsOpen) {
         // Pages mode: the arrows, Page Up and Down and Space turn pages; past
@@ -1504,7 +1506,7 @@ export function ReaderPage() {
     const touch = event.touches[0]
     dragging.current = null
     touchStart.current =
-      event.touches.length === 1 && touch
+      event.touches.length === 1 && touch && !inDialog(event)
         ? { x: touch.clientX, y: touch.clientY, at: Date.now() }
         : null
   }, [])
@@ -1581,7 +1583,7 @@ export function ReaderPage() {
   )
   const onPagesClick = useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
-      if (event.detail > 1) return
+      if (event.detail > 1 || inDialog(event)) return
       const target = event.target as HTMLElement
       // Links, buttons, media controls and a passage with a note are theirs.
       if (target.closest('a, button, input, textarea, select, summary, audio, video, [role="button"]')) {
@@ -1853,6 +1855,7 @@ export function ReaderPage() {
               signedIn={signedIn}
               viewerId={session?.user.id ?? null}
               onCountChange={(delta) => changeParagraphCount(start, delta)}
+              onCountsStale={paragraphFetch.reload}
               onClose={closePanel}
             />
           )

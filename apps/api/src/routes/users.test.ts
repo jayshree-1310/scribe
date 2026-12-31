@@ -75,6 +75,7 @@ describe.skipIf(!available)("reading a public profile", () => {
       "followingCount",
       "id",
       "isAuthor",
+      "isBlocked",
       "isFollowing",
       "isMe",
       "joinedAt",

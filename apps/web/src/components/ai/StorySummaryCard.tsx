@@ -6,6 +6,7 @@ import { Button } from '../ui/Button'
 import { Card, SectionHead } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
+import { ReportAnswer } from '../moderation/ReportAnswer'
 import './story-summary.css'
 
 /**
@@ -114,6 +115,7 @@ export function StorySummaryCard({
               <Icon name="sparkle" size="0.85em" />
               AI-generated from the chapters themselves — it may miss or misread something.
             </p>
+            <ReportAnswer surface="STORY_SUMMARY" answer={summary.text} />
           </>
         ) : status.status === 'loading' && polls === 0 ? (
           <Skeleton height="4.5rem" radius="var(--radius-md)" />

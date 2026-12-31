@@ -147,6 +147,12 @@ export function StoryDetailPage() {
     [storyId, openThreadId],
   )
 
+  /** After a block, so the blocked person's words leave the page. */
+  function reloadComments() {
+    comments.reload()
+    replies.reload()
+  }
+
   const [tab, setTab] = useState<DetailTab>('chapters')
   const [inLibrary, setInLibrary] = useState(false)
   const [rateOpen, setRateOpen] = useState(false)
@@ -794,6 +800,7 @@ export function StoryDetailPage() {
                           targetId={comment.id}
                           noun="comment"
                           hidden={!signedIn || comment.user.id === myId}
+                          block={{ username: comment.user.username, onBlocked: reloadComments }}
                         />
                       </div>
 
@@ -833,6 +840,7 @@ export function StoryDetailPage() {
                                       targetId={reply.id}
                                       noun="reply"
                                       hidden={!signedIn || reply.user.id === myId}
+                                      block={{ username: reply.user.username, onBlocked: reloadComments }}
                                     />
                                   </div>
                                 </div>

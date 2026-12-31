@@ -127,7 +127,11 @@ The README has the short version.
 ## 🛡️ Moderation and administration
 
 - Report a comment, thread, post, story, chapter, profile, club, channel or
-  reading list
+  reading list, or an answer written by AI
+- Block somebody from their profile, or from the menu on their comment, club
+  thread or reply: their words and notifications disappear for you, and they
+  cannot follow you or comment on your stories. Beta feedback already
+  sent stays. Settings → Privacy lists blocked accounts
 - New comments, club and channel posts, and public reading lists are screened
   by an AI moderator; anything it flags goes to the same queue as reader
   reports, for a person to decide

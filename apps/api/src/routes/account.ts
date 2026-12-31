@@ -7,6 +7,7 @@
  * anything in the request.
  */
 
+import { listBlocked } from "../services/blocks.js";
 import { Router } from "express";
 import express from "express";
 import { z } from "zod";
@@ -165,6 +166,14 @@ router.delete("/me", async (req, res, next) => {
 router.delete("/avatar", async (_req, res, next) => {
   try {
     res.json(await removeAvatar(requireUserId(res)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/blocks", requireUser, async (_req, res, next) => {
+  try {
+    res.json({ items: await listBlocked(requireUserId(res)) });
   } catch (error) {
     next(error);
   }

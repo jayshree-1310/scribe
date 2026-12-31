@@ -6,6 +6,7 @@ import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { Spinner } from '../ui/Spinner'
 import { TextField } from '../ui/TextField'
+import { ReportAnswer } from '../moderation/ReportAnswer'
 import './assist.css'
 import './story-assistant.css'
 
@@ -358,6 +359,17 @@ export function StoryAssistant({ storyId, onApply }: StoryAssistantProps) {
                 <div className="story-assistant__answer">
                   <span className="story-assistant__badge">AI answer</span>
                   <p>{exchange.answer}</p>
+                  <ReportAnswer
+                    surface="STORY_ASSISTANT"
+                    question={exchange.question}
+                    answer={[
+                      exchange.answer,
+                      ...exchange.proposals.map(
+                        (proposal) =>
+                          `Suggested edit, chapter ${proposal.chapterNumber}: “${proposal.quote}” → “${proposal.replacement}” (${proposal.reason})`,
+                      ),
+                    ].join('\n\n')}
+                  />
                 </div>
               ) : null}
 

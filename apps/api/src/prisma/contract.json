@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "aiAnswer": {
+      "model": "AiAnswer",
+      "namespace": "moderation"
+    },
     "bookClub": {
       "model": "BookClub",
       "namespace": "clubs"
@@ -211,6 +215,10 @@
     "userBadge": {
       "model": "UserBadge",
       "namespace": "gamification"
+    },
+    "userBlock": {
+      "model": "UserBlock",
+      "namespace": "engagement"
     },
     "userPreference": {
       "model": "UserPreference",
@@ -2833,6 +2841,36 @@
                   "namespace": "gamification"
                 }
               },
+              "blockedBy": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "blockedId"
+                  ]
+                },
+                "to": {
+                  "model": "UserBlock",
+                  "namespace": "engagement"
+                }
+              },
+              "blocking": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "blockerId"
+                  ]
+                },
+                "to": {
+                  "model": "UserBlock",
+                  "namespace": "engagement"
+                }
+              },
               "challengeEntries": {
                 "cardinality": "1:N",
                 "on": {
@@ -3146,6 +3184,21 @@
                 "to": {
                   "model": "TwoFactorRecoveryCode",
                   "namespace": "auth"
+                }
+              },
+              "reportedAnswers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "AiAnswer",
+                  "namespace": "moderation"
                 }
               },
               "reportsFiled": {
@@ -6971,6 +7024,78 @@
               "namespaceId": "engagement",
               "table": "storyView"
             }
+          },
+          "UserBlock": {
+            "fields": {
+              "blockedId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "blockerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "blocked": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "blockedId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "auth"
+                }
+              },
+              "blocker": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "blockerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "blockedId": {
+                  "column": "blockedId"
+                },
+                "blockerId": {
+                  "column": "blockerId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                }
+              },
+              "namespaceId": "engagement",
+              "table": "userBlock"
+            }
           }
         }
       },
@@ -7474,6 +7599,83 @@
       },
       "moderation": {
         "models": {
+          "AiAnswer": {
+            "fields": {
+              "content": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "surface": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "content": {
+                  "column": "content"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "surface": {
+                  "column": "surface"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "moderation",
+              "table": "aiAnswer"
+            }
+          },
           "Report": {
             "fields": {
               "action": {
@@ -8118,6 +8320,10 @@
               {
                 "name": "READING_LIST",
                 "value": "READING_LIST"
+              },
+              {
+                "name": "AI_ANSWER",
+                "value": "AI_ANSWER"
               }
             ]
           }
@@ -9280,8 +9486,8 @@
                   "prefix": "moderationDecision_outcome_check"
                 },
                 {
-                  "expression": "\"targetType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST')",
-                  "name": "moderationDecision_targetType_check_9328c492",
+                  "expression": "\"targetType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST', 'AI_ANSWER')",
+                  "name": "moderationDecision_targetType_check_67d031f2",
                   "prefix": "moderationDecision_targetType_check"
                 }
               ],
@@ -13561,6 +13767,88 @@
                   ]
                 }
               ]
+            },
+            "userBlock": {
+              "columns": {
+                "blockedId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "blockerId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "blockerId"
+                    ],
+                    "namespaceId": "engagement",
+                    "tableName": "userBlock"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "blockedId"
+                    ],
+                    "namespaceId": "engagement",
+                    "tableName": "userBlock"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "blockedId"
+                  ],
+                  "name": "userBlock_blockedId_idx_e3047657",
+                  "prefix": "userBlock_blockedId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "blockerId"
+                  ],
+                  "name": "userBlock_blockerId_idx_a25bd35c",
+                  "prefix": "userBlock_blockerId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "blockerId",
+                  "blockedId"
+                ]
+              },
+              "uniques": []
             }
           }
         },
@@ -14139,6 +14427,73 @@
       "moderation": {
         "entries": {
           "table": {
+            "aiAnswer": {
+              "columns": {
+                "content": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "surface": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "moderation",
+                    "tableName": "aiAnswer"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "aiAnswer_userId_idx_a489d58a",
+                  "prefix": "aiAnswer_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "report": {
               "checks": [
                 {
@@ -14157,8 +14512,8 @@
                   "prefix": "report_status_check"
                 },
                 {
-                  "expression": "\"targetType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST')",
-                  "name": "report_targetType_check_9328c492",
+                  "expression": "\"targetType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST', 'AI_ANSWER')",
+                  "name": "report_targetType_check_67d031f2",
                   "prefix": "report_targetType_check"
                 }
               ],
@@ -14354,8 +14709,8 @@
             "notification": {
               "checks": [
                 {
-                  "expression": "\"sourceType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST')",
-                  "name": "notification_sourceType_check_84454683",
+                  "expression": "\"sourceType\" IN ('COMMENT', 'CLUB_DISCUSSION', 'CHANNEL_POST', 'STORY', 'CHAPTER', 'PROFILE', 'CLUB', 'CHANNEL', 'READING_LIST', 'AI_ANSWER')",
+                  "name": "notification_sourceType_check_2eb6d4c1",
                   "prefix": "notification_sourceType_check"
                 },
                 {
@@ -14640,7 +14995,8 @@
                 "PROFILE",
                 "CLUB",
                 "CHANNEL",
-                "READING_LIST"
+                "READING_LIST",
+                "AI_ANSWER"
               ]
             }
           }
@@ -14649,12 +15005,23 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2eecd33ca122707669459135cbada7dfd14000ec8e55160e5847054f7741c92f"
+    "storageHash": "15a6514d3c4a057edede7bb9db972e3a0b7bf4ca73fc7d3bba767093bd9069e6"
   },
   "execution": {
-    "executionHash": "ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a",
+    "executionHash": "b3749030672b43348b451495d8e5a135037f5ebb1ddec6b0485e763255688484",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "moderation",
+            "table": "aiAnswer"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv4",

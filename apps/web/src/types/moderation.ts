@@ -3,14 +3,9 @@
  *
  * These mirror the API responses in `apps/api/src/services/moderation.ts`
  * exactly, the same way `types/engagement.ts` mirrors the engagement service.
- *
- * Only the reader's half is modelled. The moderation queue -- `GET
- * /api/moderation/reports` and the resolve endpoint -- has no UI yet, so
- * putting its `Report` shape here would be a type nothing imports; it goes in
- * with the queue that reads it.
  */
 
-/** The kinds of user-written content that can be reported. */
+/** What can be reported: user-written content, and generated answers. */
 export type ReportTarget =
   | 'COMMENT'
   | 'CLUB_DISCUSSION'
@@ -21,6 +16,21 @@ export type ReportTarget =
   | 'CLUB'
   | 'CHANNEL'
   | 'READING_LIST'
+  | 'AI_ANSWER'
+
+/** Which AI feature wrote a reported answer. */
+export type AiSurface =
+  | 'SCRIBBLE'
+  | 'ASK_BOOK'
+  | 'EXPLAIN'
+  | 'RECAP'
+  | 'STORY_SUMMARY'
+  | 'WRITING_ASSIST'
+  | 'STORY_ASSISTANT'
+  | 'IDEA_STUDIO'
+
+/** The most answer text a report carries. */
+export const AI_ANSWER_MAX_LENGTH = 20_000
 
 export type ReportReason =
   | 'SPAM'
@@ -180,6 +190,7 @@ export const TARGET_LABELS: Record<ReportTarget, string> = {
   CLUB: 'Club',
   CHANNEL: 'Channel',
   READING_LIST: 'Reading list',
+  AI_ANSWER: 'AI answer',
 }
 
 /**

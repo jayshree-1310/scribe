@@ -254,10 +254,25 @@ function ReportRow({ report, onAct }: { report: Report; onAct: () => void }) {
         <div className="report-row__target">
           <Avatar user={report.target.author} size="sm" />
           <div className="report-row__target-body">
-            <Link to={report.target.href} className="report-row__author">
-              @{report.target.author.username}
-            </Link>
-            <p className="report-row__excerpt">{report.target.excerpt}</p>
+            {/* Nobody wrote a generated answer: name who was shown it. */}
+            {report.targetType === 'AI_ANSWER' ? (
+              <span className="report-row__author">
+                Shown to @{report.target.author.username}
+              </span>
+            ) : (
+              <Link to={report.target.href} className="report-row__author">
+                @{report.target.author.username}
+              </Link>
+            )}
+            <p
+              className={
+                report.targetType === 'AI_ANSWER'
+                  ? 'report-row__excerpt report-row__excerpt--answer'
+                  : 'report-row__excerpt'
+              }
+            >
+              {report.target.excerpt}
+            </p>
           </div>
         </div>
       ) : (
@@ -346,7 +361,9 @@ function ResolveDialog({
    * refused.
    */
   const gone = report.target === null
-  const actions = gone
+  // A generated answer has nothing to hide and nobody to suspend.
+  const answer = report.targetType === 'AI_ANSWER'
+  const actions = gone || answer
     ? REPORT_ACTIONS.filter((option) => option.value === 'DISMISS')
     : REPORT_ACTIONS
 
@@ -384,7 +401,9 @@ function ResolveDialog({
       description={
         gone
           ? 'The content is gone, so dismissing is the only way to close this.'
-          : 'Hiding tells the author what rule was applied. Everyone who reported it is told the outcome either way.'
+          : answer
+            ? 'An AI answer can only be reviewed and dismissed. The reader is told you looked.'
+            : 'Hiding tells the author what rule was applied. Everyone who reported it is told the outcome either way.'
       }
       footer={
         <>

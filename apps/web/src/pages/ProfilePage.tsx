@@ -104,6 +104,7 @@ export function ProfilePage() {
 
   const [viewingPicture, setViewingPicture] = useState(false)
   const [followBusy, setFollowBusy] = useState(false)
+  const [unblocking, setUnblocking] = useState(false)
 
   /**
    * The open tab, and the follow button's state after a write — null while it
@@ -260,6 +261,25 @@ export function ProfilePage() {
     }
   }
 
+  /** Blocking removes follows both ways, so the profile is read again. */
+  function onBlockChanged() {
+    setFollow(null)
+    profile.reload()
+  }
+
+  async function onUnblock() {
+    setUnblocking(true)
+    try {
+      await usersApi.unblockUser(handle)
+      onBlockChanged()
+      showToast({ message: `You unblocked @${handle}.` })
+    } catch (cause) {
+      showToast({ message: messageOf(cause), tone: 'error' })
+    } finally {
+      setUnblocking(false)
+    }
+  }
+
   async function onShare() {
     const url = window.location.href
     try {
@@ -390,13 +410,19 @@ export function ProfilePage() {
             </>
           ) : (
             <>
-              <Button
-                variant={following ? 'secondary' : 'primary'}
-                onClick={toggleFollow}
-                startIcon={<Icon name={following ? 'check' : 'user-plus'} size="1em" />}
-              >
-                {following ? 'Following' : 'Follow'}
-              </Button>
+              {data.isBlocked ? (
+                <Button loading={unblocking} onClick={() => void onUnblock()}>
+                  Unblock
+                </Button>
+              ) : (
+                <Button
+                  variant={following ? 'secondary' : 'primary'}
+                  onClick={toggleFollow}
+                  startIcon={<Icon name={following ? 'check' : 'user-plus'} size="1em" />}
+                >
+                  {following ? 'Following' : 'Follow'}
+                </Button>
+              )}
               <Button
                 iconOnly
                 aria-label="Share profile"
@@ -409,6 +435,9 @@ export function ProfilePage() {
                 noun="profile"
                 size="md"
                 hidden={!session}
+                {...(data.isBlocked
+                  ? {}
+                  : { block: { username: data.username, onBlocked: onBlockChanged } })}
               />
             </>
           )}

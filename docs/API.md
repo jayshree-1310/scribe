@@ -67,6 +67,7 @@ PATCH  /api/account/me      # displayName, username, email, bio; a new email als
 DELETE /api/account/me      # confirmation in the body, never the query string; takes clubs with no other owner
 POST   /api/account/avatar  # the image bytes as the request body
 DELETE /api/account/avatar
+GET    /api/account/blocks  # everybody the caller has blocked
 ```
 
 ## Public profiles & follows — `routes/users.ts`
@@ -83,9 +84,11 @@ GET    /api/users/:username/followers
 GET    /api/users/:username/following
 POST   /api/users/:username/follow      # idempotent, rate-limited, no self-follow
 DELETE /api/users/:username/follow      # idempotent
+POST   /api/users/:username/block       # idempotent; removes follows both ways
+DELETE /api/users/:username/block       # idempotent
 ```
 
-Reading is public; the two writes need a signed-in user. Follower counts are
+Reading is public; the writes need a signed-in user. Follower counts are
 computed from `engagement.Follow` on every read rather than denormalised:
 nothing sorts or filters on one, so a column would only be something that can
 drift. `storyCount` and the story list share `listStories`' visibility rule, so
@@ -487,10 +490,22 @@ Anyone signed in can report; the rest is for administrators
 ```text
 POST /api/reports                            # comment, thread, post, story, chapter,
                                              # profile, club, channel or reading list
+POST /api/reports/ai-answer                  # surface, question?, answer, reason, details?
 GET  /api/moderation/reports                 # the queue, by status
 POST /api/moderation/reports/:id/resolve     # dismiss, hide, or hide and suspend
 POST /api/moderation/users/:id/reinstate     # lift a suspension
 ```
+
+An AI answer is stored with its report (`moderation.AiAnswer`), as the
+reporter's client sent it, so it is their claim of what they were shown. It can
+only be dismissed: there is nothing to hide and nobody to suspend.
+
+Blocking (`services/blocks.ts`) is one-way and silent. The blocker's reads of
+comments, club threads, channel posts and notifications leave the blocked
+person out; the blocked person gets a 403 when they follow the blocker or
+comment on their stories. Beta feedback is refused both ways: a blocked reader
+cannot leave or edit a note on the blocker's story, and a blocked author cannot
+reply to the blocker's note. What was written before the block stays.
 
 ## Scribble (GenAI) — `routes/ai.ts`
 

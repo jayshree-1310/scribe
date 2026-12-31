@@ -37,6 +37,7 @@
  * ambient request state.
  */
 
+import { assertNotBlockedBy, blockedIds } from "./blocks.js";
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
@@ -302,10 +303,11 @@ async function hydrateComments(
     viewerId,
   );
 
+  const blocked = new Set(await blockedIds(viewerId));
   const replyCounts = new Map<string, number>();
   if (withReplyCounts) {
     // One query for the whole page's replies rather than one per thread.
-    const replies = await db.orm.engagement.Comment.select("parentId")
+    const replies = await db.orm.engagement.Comment.select("parentId", "userId")
       .where((row) => row.parentId.in(rows.map((thread) => thread.id)))
       // Hidden replies do not count, or a thread offers to show three replies
       // and opens on two.
@@ -313,7 +315,7 @@ async function hydrateComments(
       .all();
 
     for (const reply of replies) {
-      if (reply.parentId === null) continue;
+      if (reply.parentId === null || blocked.has(reply.userId)) continue;
       replyCounts.set(
         reply.parentId,
         (replyCounts.get(reply.parentId) ?? 0) + 1,
@@ -377,6 +379,7 @@ export async function listComments(
   const storyId = await visibleStoryId(slugOrId, viewerId);
 
   const { parentId, chapterId } = query;
+  const blocked = await blockedIds(viewerId);
   const threads = parentId === undefined;
 
   // A hidden thread is gone, and so are its replies: the replies of a thread
@@ -387,10 +390,14 @@ export async function listComments(
       .where((row) => row.id.eq(parentId))
       .where((row) => row.storyId.eq(storyId))
       .first();
-    if (!parent) throw HttpError.notFound(COMMENT_NOT_FOUND);
+    if (!parent || blocked.includes(parent.userId)) throw HttpError.notFound(COMMENT_NOT_FOUND);
   }
 
   let collection = commentsBase().where((row) => row.storyId.eq(storyId));
+
+  if (blocked.length > 0) {
+    collection = collection.where((row) => row.userId.notIn(blocked));
+  }
 
   collection = threads
     ? collection.where((row) => row.parentId.isNull())
@@ -470,6 +477,10 @@ export async function createComment(
   await assertNotSuspended(userId);
 
   const storyId = await visibleStoryId(slugOrId, userId);
+  const story = await db.orm.content.Story.select("authorId")
+    .where((row) => row.id.eq(storyId))
+    .first();
+  if (story?.authorId) await assertNotBlockedBy(story.authorId, userId);
   const timestamp = now();
 
   // A top-level comment's chapter and paragraph are looked up before the

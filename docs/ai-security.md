@@ -186,6 +186,7 @@ Decided as follows.
 | Recaps (`ChapterSummary`) | The chapter changes (regenerated) or goes | Explicit delete in `deleteAccount` and `deleteStory`; written from a member's prose, so it goes with it |
 | Story bible, extractions, continuity checks, findings, dismissals, chunks | The story or chapter goes | Cascade from story and chapter |
 | `ai.UsageEvent` | **90 days** (`AI_USAGE_RETENTION_DAYS`), or until the account is deleted | `pnpm --filter api ai:prune-usage`; `deleteAccount` deletes the account's rows |
+| Reported AI answers (`moderation.AiAnswer`) | The reporter's account is deleted | `deleteAccount` deletes the account's rows. The question and answer, kept because the moderator has nothing else to read |
 | Moderation decisions and scores | Kept | No text; a content hash and scores. They are the audit trail for an automated takedown |
 | Redis: budgets, rate windows, query vectors, result cache, generation sessions | Their TTL: at most a day | Expiry |
 | Logs | The log platform's retention | No content by default (§6) |

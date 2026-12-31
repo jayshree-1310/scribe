@@ -33,9 +33,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'2eecd33ca122707669459135cbada7dfd14000ec8e55160e5847054f7741c92f'>;
+  StorageHashBase<'15a6514d3c4a057edede7bb9db972e3a0b7bf4ca73fc7d3bba767093bd9069e6'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ffafbe3d81d58e97699bc97bebe635f595dae50bcfd81e69f743275c2341080a'>;
+  ExecutionHashBase<'b3749030672b43348b451495d8e5a135037f5ebb1ddec6b0485e763255688484'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -364,7 +364,8 @@ export type FieldOutputTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
       readonly targetId: CodecTypes['pg/text@1']['output'];
       readonly outcome: 'ALLOW' | 'REVIEW' | 'REJECT' | 'UNCHECKED';
       readonly category: CodecTypes['pg/text@1']['output'] | null;
@@ -764,6 +765,11 @@ export type FieldOutputTypes = {
       readonly day: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
+    readonly UserBlock: {
+      readonly blockerId: CodecTypes['pg/text@1']['output'];
+      readonly blockedId: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
   };
   readonly gamification: {
     readonly UserBadge: {
@@ -812,6 +818,13 @@ export type FieldOutputTypes = {
     };
   };
   readonly moderation: {
+    readonly AiAnswer: {
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly surface: CodecTypes['pg/text@1']['output'];
+      readonly content: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
     readonly Report: {
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly reporterId: CodecTypes['pg/text@1']['output'] | null;
@@ -824,7 +837,8 @@ export type FieldOutputTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
       readonly targetId: CodecTypes['pg/text@1']['output'];
       readonly reason: 'SPAM' | 'HARASSMENT' | 'HATE' | 'SEXUAL' | 'VIOLENCE' | 'SPOILER' | 'OTHER';
       readonly details: CodecTypes['pg/text@1']['output'] | null;
@@ -871,6 +885,7 @@ export type FieldOutputTypes = {
         | 'CLUB'
         | 'CHANNEL'
         | 'READING_LIST'
+        | 'AI_ANSWER'
         | null;
       readonly sourceId: CodecTypes['pg/text@1']['output'] | null;
       readonly readAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -1004,7 +1019,8 @@ export type FieldInputTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
       readonly targetId: CodecTypes['pg/text@1']['input'];
       readonly outcome: 'ALLOW' | 'REVIEW' | 'REJECT' | 'UNCHECKED';
       readonly category: CodecTypes['pg/text@1']['input'] | null;
@@ -1404,6 +1420,11 @@ export type FieldInputTypes = {
       readonly day: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
+    readonly UserBlock: {
+      readonly blockerId: CodecTypes['pg/text@1']['input'];
+      readonly blockedId: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
   };
   readonly gamification: {
     readonly UserBadge: {
@@ -1452,6 +1473,13 @@ export type FieldInputTypes = {
     };
   };
   readonly moderation: {
+    readonly AiAnswer: {
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly surface: CodecTypes['pg/text@1']['input'];
+      readonly content: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
     readonly Report: {
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly reporterId: CodecTypes['pg/text@1']['input'] | null;
@@ -1464,7 +1492,8 @@ export type FieldInputTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
       readonly targetId: CodecTypes['pg/text@1']['input'];
       readonly reason: 'SPAM' | 'HARASSMENT' | 'HATE' | 'SEXUAL' | 'VIOLENCE' | 'SPOILER' | 'OTHER';
       readonly details: CodecTypes['pg/text@1']['input'] | null;
@@ -1511,6 +1540,7 @@ export type FieldInputTypes = {
         | 'CLUB'
         | 'CHANNEL'
         | 'READING_LIST'
+        | 'AI_ANSWER'
         | null;
       readonly sourceId: CodecTypes['pg/text@1']['input'] | null;
       readonly readAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
@@ -1656,7 +1686,8 @@ export type StorageColumnTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
     };
     readonly moderationScore: {
       readonly category: CodecTypes['pg/text@1']['output'];
@@ -2044,6 +2075,11 @@ export type StorageColumnTypes = {
       readonly userId: CodecTypes['pg/text@1']['output'] | null;
       readonly visitorKey: CodecTypes['pg/text@1']['output'];
     };
+    readonly userBlock: {
+      readonly blockedId: CodecTypes['pg/text@1']['output'];
+      readonly blockerId: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
   };
   readonly gamification: {
     readonly userBadge: {
@@ -2092,6 +2128,13 @@ export type StorageColumnTypes = {
     };
   };
   readonly moderation: {
+    readonly aiAnswer: {
+      readonly content: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly surface: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'];
+    };
     readonly report: {
       readonly action: 'DISMISS' | 'HIDE' | 'SUSPEND' | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -2113,7 +2156,8 @@ export type StorageColumnTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
   };
@@ -2136,6 +2180,7 @@ export type StorageColumnTypes = {
         | 'CLUB'
         | 'CHANNEL'
         | 'READING_LIST'
+        | 'AI_ANSWER'
         | null;
       readonly title: CodecTypes['pg/text@1']['output'];
       readonly type:
@@ -2296,7 +2341,8 @@ export type StorageColumnInputTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
     };
     readonly moderationScore: {
       readonly category: CodecTypes['pg/text@1']['input'];
@@ -2684,6 +2730,11 @@ export type StorageColumnInputTypes = {
       readonly userId: CodecTypes['pg/text@1']['input'] | null;
       readonly visitorKey: CodecTypes['pg/text@1']['input'];
     };
+    readonly userBlock: {
+      readonly blockedId: CodecTypes['pg/text@1']['input'];
+      readonly blockerId: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
   };
   readonly gamification: {
     readonly userBadge: {
@@ -2732,6 +2783,13 @@ export type StorageColumnInputTypes = {
     };
   };
   readonly moderation: {
+    readonly aiAnswer: {
+      readonly content: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly surface: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/text@1']['input'];
+    };
     readonly report: {
       readonly action: 'DISMISS' | 'HIDE' | 'SUSPEND' | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -2753,7 +2811,8 @@ export type StorageColumnInputTypes = {
         | 'PROFILE'
         | 'CLUB'
         | 'CHANNEL'
-        | 'READING_LIST';
+        | 'READING_LIST'
+        | 'AI_ANSWER';
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
   };
@@ -2776,6 +2835,7 @@ export type StorageColumnInputTypes = {
         | 'CLUB'
         | 'CHANNEL'
         | 'READING_LIST'
+        | 'AI_ANSWER'
         | null;
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly type:
@@ -7037,6 +7097,68 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly userBlock: {
+              columns: {
+                readonly blockerId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly blockedId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['blockerId', 'blockedId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'userBlock_blockedId_idx_e3047657';
+                  readonly prefix: 'userBlock_blockedId_idx';
+                  readonly columns: readonly ['blockedId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'userBlock_blockerId_idx_a25bd35c';
+                  readonly prefix: 'userBlock_blockerId_idx';
+                  readonly columns: readonly ['blockerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'engagement' & NamespaceId;
+                    readonly tableName: 'userBlock';
+                    readonly columns: readonly ['blockerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'engagement' & NamespaceId;
+                    readonly tableName: 'userBlock';
+                    readonly columns: readonly ['blockedId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
         };
       };
@@ -7461,6 +7583,60 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly aiAnswer: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly userId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly surface: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly content: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'aiAnswer_userId_idx_a489d58a';
+                  readonly prefix: 'aiAnswer_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'moderation' & NamespaceId;
+                    readonly tableName: 'aiAnswer';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly report: {
               columns: {
                 readonly id: {
@@ -7803,6 +7979,7 @@ type ContractBase = Omit<
                 'CLUB',
                 'CHANNEL',
                 'READING_LIST',
+                'AI_ANSWER',
               ];
             };
           };
@@ -7845,6 +8022,10 @@ type ContractBase = Omit<
     readonly storyGenre: {
       readonly namespace: 'content' & NamespaceId;
       readonly model: 'StoryGenre';
+    };
+    readonly userBlock: {
+      readonly namespace: 'engagement' & NamespaceId;
+      readonly model: 'UserBlock';
     };
     readonly comment: { readonly namespace: 'engagement' & NamespaceId; readonly model: 'Comment' };
     readonly commentLike: {
@@ -7925,6 +8106,10 @@ type ContractBase = Omit<
     readonly notification: {
       readonly namespace: 'notifications' & NamespaceId;
       readonly model: 'Notification';
+    };
+    readonly aiAnswer: {
+      readonly namespace: 'moderation' & NamespaceId;
+      readonly model: 'AiAnswer';
     };
     readonly report: { readonly namespace: 'moderation' & NamespaceId; readonly model: 'Report' };
     readonly chapterSummary: {
@@ -9585,6 +9770,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly blockedBy: {
+                readonly to: {
+                  readonly namespace: 'engagement' & NamespaceId;
+                  readonly model: 'UserBlock';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['blockedId'];
+                };
+              };
+              readonly blocking: {
+                readonly to: {
+                  readonly namespace: 'engagement' & NamespaceId;
+                  readonly model: 'UserBlock';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['blockerId'];
+                };
+              };
               readonly challengeEntries: {
                 readonly to: {
                   readonly namespace: 'challenges' & NamespaceId;
@@ -9809,6 +10016,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'auth' & NamespaceId;
                   readonly model: 'TwoFactorRecoveryCode';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly reportedAnswers: {
+                readonly to: {
+                  readonly namespace: 'moderation' & NamespaceId;
+                  readonly model: 'AiAnswer';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -12328,6 +12546,52 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly UserBlock: {
+            readonly fields: {
+              readonly blockerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly blockedId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly blocked: {
+                readonly to: { readonly namespace: 'auth' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['blockedId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly blocker: {
+                readonly to: { readonly namespace: 'auth' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['blockerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'userBlock';
+              readonly namespaceId: 'engagement';
+              readonly fields: {
+                readonly blockerId: { readonly column: 'blockerId' };
+                readonly blockedId: { readonly column: 'blockedId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+              };
+            };
+          };
         };
       };
       readonly gamification: {
@@ -12657,6 +12921,54 @@ type ContractBase = Omit<
       };
       readonly moderation: {
         readonly models: {
+          readonly AiAnswer: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly surface: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly content: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'auth' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'aiAnswer';
+              readonly namespaceId: 'moderation';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly userId: { readonly column: 'userId' };
+                readonly surface: { readonly column: 'surface' };
+                readonly content: { readonly column: 'content' };
+                readonly createdAt: { readonly column: 'createdAt' };
+              };
+            };
+          };
           readonly Report: {
             readonly fields: {
               readonly id: {
@@ -12921,6 +13233,7 @@ type ContractBase = Omit<
               { readonly name: 'CLUB'; readonly value: 'CLUB' },
               { readonly name: 'CHANNEL'; readonly value: 'CHANNEL' },
               { readonly name: 'READING_LIST'; readonly value: 'READING_LIST' },
+              { readonly name: 'AI_ANSWER'; readonly value: 'AI_ANSWER' },
             ];
           };
           readonly ReportReason: {
@@ -12995,6 +13308,14 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly ref: {
+            readonly namespace: 'moderation';
+            readonly table: 'aiAnswer';
+            readonly column: 'id';
+          };
+          readonly onCreate: { readonly kind: 'generator'; readonly id: 'uuidv4' };
+        },
         {
           readonly ref: {
             readonly namespace: 'clubs';

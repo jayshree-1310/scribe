@@ -351,7 +351,7 @@ router.get("/:slug/discussions", async (req, res, next) => {
         parentId: query.parentId,
         page: query.page,
         limit: query.limit,
-      }),
+      }, getUserId(req)),
     );
   } catch (error) {
     next(error);

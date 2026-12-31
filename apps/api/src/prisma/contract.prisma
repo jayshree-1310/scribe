@@ -142,6 +142,10 @@ enum ReportTarget {
   /// entries. Taken down whole, as a club or channel is; see
   /// `services/reading-lists.ts`.
   READING_LIST
+  /// Something a model wrote, reported by the reader it was shown to. The
+  /// row is `moderation.AiAnswer`; nobody else can see it, so it can only be
+  /// reviewed and closed.
+  AI_ANSWER
 }
 
 /// Why a reader says something should not be there.
@@ -369,6 +373,9 @@ namespace auth {
     notificationMutes NotificationMute[]
     /// Ask This Book conversations this reader started; see `ai.Conversation`.
     conversations    ai.Conversation[]
+    blocking         engagement.UserBlock[] @relation("Blocker")
+    blockedBy        engagement.UserBlock[] @relation("Blocked")
+    reportedAnswers  moderation.AiAnswer[]
 
     /// Author search matches either name with `ILIKE '%term%'` (see
     /// `services/stories.ts`). Unindexed that was a scan of every account --
@@ -729,6 +736,21 @@ namespace content {
 }
 
 namespace engagement {
+  /// One reader blocking another. One-way: it hides the blocked person's
+  /// comments, posts and replies from the blocker, and stops them following or
+  /// commenting on the blocker. See `services/blocks.ts`.
+  model UserBlock {
+    blockerId String
+    blockedId String
+    createdAt DateTime @default(now())
+
+    blocker auth.User @relation("Blocker", fields: [blockerId], references: [id])
+    blocked auth.User @relation("Blocked", fields: [blockedId], references: [id])
+
+    @@id([blockerId, blockedId])
+    @@index([blockedId])
+  }
+
   /// A reader's comment on a story, or on one chapter of it when `chapterId`
   /// is set -- the reader's comment panel is chapter-scoped, the story page's
   /// thread is not.
@@ -1619,6 +1641,20 @@ namespace notifications {
 }
 
 namespace moderation {
+  /// The text of a reported AI answer. Most answers are never stored, so a
+  /// report keeps its own copy, as the reporter's client sent it.
+  model AiAnswer {
+    id        String   @id @default(uuid())
+    userId    String
+    surface   String
+    content   String
+    createdAt DateTime @default(now())
+
+    user auth.User @relation(fields: [userId], references: [id])
+
+    @@index([userId])
+  }
+
   /// One reader saying one thing should not be there.
   ///
   /// **The target is polymorphic and therefore not a foreign key.**

@@ -3,7 +3,7 @@
 A plan, not yet built. It says what the phone apps are, how they would be
 built, what has to change in the web app and the API, what the app stores
 require, and the order of the work. Each step is an item in `docs/ISSUES.md`
-(I-55, I-56 and I-61 to I-67).
+(I-61 to I-67; I-55 and I-56 are done).
 
 ---
 
@@ -132,21 +132,8 @@ inside the app.
 
 Scribe already has most of this: AI moderation of new comments, reporting with
 a moderation queue, hiding content, suspensions, account deletion, and the
-`/terms` and `/privacy` pages. Two pieces are missing:
-
-- **Blocking a user (I-55).** Block from someone's profile
-  and from the "…" menu on anything they wrote. After that, the blocker no
-  longer sees their comments, posts and replies, and the blocked person cannot
-  follow the blocker or comment on the blocker's stories. Notification fan-out
-  skips them. Settings lists blocked people, so they can be unblocked. This
-  needs a `Block` table and a filter in the read queries. It is useful on the
-  website as much as in the app.
-- **Reporting an AI answer (I-56).** Google Play's policy on generative AI
-  requires a way to report offensive output. Scribble, Ask This Book, Explain
-  this passage, recaps and the writing assistant have no report button. Each
-  answer gets one, feeding the existing moderation queue as a new kind of
-  target. The report has to keep the question and the answer, because neither
-  is stored anywhere else.
+`/terms` and `/privacy` pages. The two pieces that were missing are built:
+blocking a user (I-55) and reporting an AI answer (I-56).
 
 Also check that sign-up links the terms and that the terms say objectionable
 content is not tolerated. Apple asks for both.
@@ -251,7 +238,7 @@ For one developer:
 | 1    | `apps/mobile`: Capacitor project, builds against the production API, CORS origins, no service worker, icons and splash; runs on a simulator and a real phone; the table in section 4 checked on devices | 2–3 days     | I-61       |
 | 2    | Staying signed in: the refresh token in the body for the app, and secure storage                                                                                                                        | 2–4 days     | I-62       |
 | 3    | Native Google sign-in and Sign in with Apple, on the website too                                                                                                                                        | 3–5 days     | I-63       |
-| 4    | Blocking users, and reporting AI answers                                                                                                                                                                | 4–7 days     | I-55, I-56 |
+| 4    | Done: blocking users, reporting AI answers                                                                                                                                                              | 4–7 days     | I-55, I-56 |
 | 5    | The browser features in section 4                                                                                                                                                                       | 3–5 days     | I-64       |
 | 6    | Push notifications                                                                                                                                                                                      | About 5 days | I-65       |
 | 7    | Scribe links open the app                                                                                                                                                                               | 1–2 days     | I-66       |

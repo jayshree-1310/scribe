@@ -5,6 +5,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { TextField } from '../ui/TextField'
 import { ASSIST_LABELS } from './assist-actions'
+import { ReportAnswer } from '../moderation/ReportAnswer'
 import './assist.css'
 
 /**
@@ -214,6 +215,9 @@ export function AssistPanel({ request, onAccept, onClose }: AssistPanelProps) {
             >
               Regenerate
             </Button>
+            {!streaming && suggestion.trim().length > 0 ? (
+              <ReportAnswer surface="WRITING_ASSIST" answer={suggestion} />
+            ) : null}
             <p className="assist__note">
               Nothing changes in your chapter until you accept.
               {/*

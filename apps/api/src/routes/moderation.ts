@@ -21,6 +21,8 @@ import { HttpError } from "../lib/http-error.js";
 import { reserveAttempt } from "../lib/rate-limit.js";
 import { requireUser, requireUserId } from "../middleware/current-user.js";
 import {
+  AI_ANSWER_MAX_LENGTH,
+  AI_SURFACES,
   DETAILS_MAX_LENGTH,
   MAX_PAGE_SIZE,
   NOTE_MAX_LENGTH,
@@ -28,6 +30,7 @@ import {
   REPORT_REASONS,
   REPORT_STATUSES,
   REPORT_TARGETS,
+  createAiAnswerReport,
   createReport,
   listReports,
   reinstateUser,
@@ -54,13 +57,22 @@ function reportKey(userId: string): string {
 }
 
 const reportBodySchema = z.object({
-  targetType: z.enum(REPORT_TARGETS),
+  targetType: z.enum(REPORT_TARGETS).exclude(["AI_ANSWER"]),
   targetId: z.uuid("That content could not be found."),
   reason: z.enum(REPORT_REASONS),
   /**
    * `.trim()` before the length check, so a box of nothing but whitespace is
    * stored as no details rather than as a string of spaces.
    */
+  details: z.string().trim().max(DETAILS_MAX_LENGTH).optional(),
+});
+
+const aiReportBodySchema = z.object({
+  surface: z.enum(AI_SURFACES),
+  /** What was asked, on the surfaces where the reader typed something. */
+  question: z.string().trim().max(2000).optional(),
+  answer: z.string().trim().min(1).max(AI_ANSWER_MAX_LENGTH),
+  reason: z.enum(REPORT_REASONS),
   details: z.string().trim().max(DETAILS_MAX_LENGTH).optional(),
 });
 
@@ -117,6 +129,31 @@ router.post("/reports", async (req, res, next) => {
       reason: body.reason,
       details: body.details,
     }).catch(attempt.refundAndRethrow);
+
+    res.status(201).json({ report });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/reports/ai-answer", async (req, res, next) => {
+  try {
+    const body = parseOrThrow(aiReportBodySchema, req.body);
+    const userId = requireUserId(res);
+
+    const attempt = await reserveAttempt(
+      reportKey(userId),
+      REPORT_LIMIT,
+      REPORT_WINDOW_SECONDS,
+    );
+    if (attempt.limited) {
+      throw HttpError.tooManyRequests(
+        "You have reported a lot in a short time. Give it a moment and try again.",
+        attempt.retryAfter || REPORT_WINDOW_SECONDS,
+      );
+    }
+
+    const report = await createAiAnswerReport(userId, body).catch(attempt.refundAndRethrow);
 
     res.status(201).json({ report });
   } catch (error) {
