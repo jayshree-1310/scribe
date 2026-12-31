@@ -70,7 +70,7 @@
  *   `hiddenAt` treats a machine's call exactly as it treats a person's, and
  *   the classifier never learns the list. Its report sits in the same queue
  *   and is resolved by the same three actions; `DISMISS` is the override, and
- *   once a person has ruled on a row the classifier may not act on it again.
+ *   once a person has ruled, the classifier leaves those words alone.
  *
  * **Every public read path that had to learn about `hiddenAt`**, audited when
  * this landed, and the place to add to when a new one appears:

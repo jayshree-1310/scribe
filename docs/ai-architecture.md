@@ -101,7 +101,7 @@ design. A model call is the least interesting part of an AI feature.
 | `services/ai/prompts/continuity.ts` | The comparison prompt. Spends more words on what is not a contradiction than on what is, and has the model answer by label. |
 | `services/ai/moderation.ts` | Task AI 12: score a new comment per category, turn the scores into allow / review / reject in `decide`, and hand anything that needs a person to `services/moderation.ts`. Fire-and-forget from `createComment`; never fails or slows a post. |
 | `services/ai/prompts/moderation.ts` | The scoring prompt, built from the category list. Asks for numbers, never a verdict, and says in as many words that discussing a story's violence is not violence. |
-| `scripts/moderate-pending.ts` | `moderation:pending` — checks comments with no verdict: posted during an outage, or before the check existed. |
+| `scripts/moderate-pending.ts` | `moderation:pending` — checks content whose latest decision is `UNCHECKED` or missing: written or edited during an outage, or before the check existed. |
 | `services/ai/prompts/ask-book.ts` | The grounding rules, the fences, and `defang` — what stops a retrieved chapter closing its own fence and speaking as the application. |
 | `services/ai/prompts/base.ts` | Task AI 17: `definePrompt` (id, version, tuned-against, purpose, rationale, history), the shared `SCRIBE_BASE` / `DATA_RULE` every system prompt is built with, and `fenced` — the one way outside text enters a prompt, always defanged. |
 | `services/ai/prompts/registry.ts` | Every prompt by id; `resolvePrompt(id, version)` turns a stored row's pair into its definition and says whether it is current. |
@@ -768,8 +768,8 @@ compares the scores with `AI_MODERATION_REVIEW_THRESHOLD` (0.5) and
 The classifier can only touch content through `fileAutomatedReport` in
 `services/moderation.ts`, so every read path that filters on `hiddenAt` treats
 its call as it treats a moderator's. A moderator resolves an automated report
-with the usual actions, and once any person has ruled on a row the classifier
-may not act on it again.
+with the usual actions. Once a person has ruled, the classifier may not act on
+that row again until its words change (compared by content hash).
 
 Every run writes `ai.ModerationDecision` — outcome, deciding category, model,
 `MODERATION_PROMPT_VERSION`, the thresholds in force and a hash of the text —
