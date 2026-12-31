@@ -53,6 +53,22 @@ deployed, and I-1 and I-4 were not retested.
     side (`services/ai/bible-facts.ts`).
 - **Needs:** access to the Render dashboard.
 
+### I-97 · A few notifications can still hold old or removed words — Low
+
+- Text hidden by a moderator, or deleted, within milliseconds of being posted
+  can still be copied into a notification: the fan-outs do not check
+  `hiddenAt`, and a reply still saving when its thread is deleted is not locked.
+- Notifications written before 2026-12-31 are not backfilled. New-story and
+  beta ones from then record no source, so nothing reaches them. All expire
+  within 30 days.
+- Unpublishing a chapter or unlisting a story keeps its notifications.
+- Deleting or reordering chapters leaves older notification links and chapter
+  numbers pointing at the old numbering.
+- A reading list notification about a story already removed from the list is
+  not updated when the story is renamed or deleted.
+- No test covers the lock order, or the comment cleanup when a story, chapter
+  or account is deleted.
+
 ---
 
 ## 2. Production setup (no code)
@@ -332,6 +348,7 @@ rather than judging by eye.
 | — | Chapter version history. Saving a chapter keeps the text it replaces: at most one version per ten minutes of ordinary typing, plus one whenever a save cuts 200 characters or more. The newest 50 are kept per chapter. *Version history* in the chapter's menu in the editor compares a version with the current text and restores it; a restore keeps what it replaced, so it can be undone. Only the author can see versions, and a suspended author cannot restore over public text. Text saved before this shipped has no history until the next edit. Checked in Chrome on the dev app at desktop and phone widths. | 2026-12-31 |
 | I-55 | Readers can block each other: from a profile, or from the "…" menu on a comment, reply or club post. The blocker stops seeing that person's comments, replies, club and channel posts and notifications; both follows are removed; the blocked person cannot follow the blocker or comment on their stories, or send them new or edited beta feedback or replies to it (what was written before stays). They are not told. Settings → Privacy lists blocked accounts, with Unblock. Counts on club and channel cards still include hidden posts. | 2026-12-31 |
 | I-56 | AI answers can be reported. Scribble, Ask This Book, Explain, recaps, story summaries, the writing assistant, the story assistant and Idea Studio have a "Report answer" button when signed in. The report keeps the question, where the reader typed one, and the whole answer, as the reporter's browser sent them, and goes to the moderation queue, where it can only be dismissed. | 2026-12-31 |
+| — | Security: deleting a story or chapter removes the notifications quoting it, and renaming one (or rewriting a story description) updates them while the text is public and removes them otherwise. Reading list ones are removed, never rewritten. | 2026-12-31 |
 | — | Security: notifications no longer keep an old channel post title or reading list name. A rename of a post, list, channel or club updates them, a list made private shows as "A private list" to everyone but its owner, and deleting a post, list, channel, club, comment or club discussion (by its author, or with its story, chapter or account) removes them with their excerpts. | 2026-12-31 |
 | — | Security: an automated check whose text was edited while the model was thinking now drops that answer and checks the new text. A moderator can no longer dismiss a report over words that changed after they opened the queue. | 2026-12-31 |
 | — | Security: an edited channel post goes through the automated content check again, which can act on words written after a moderator's ruling. The catch-up sweep retries content whose latest check failed. A person can edit posts 30 times a day. | 2026-12-31 |

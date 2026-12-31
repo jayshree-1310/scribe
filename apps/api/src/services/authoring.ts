@@ -22,6 +22,7 @@ import { HttpError } from "../lib/http-error.js";
 import { uniqueSlug } from "../lib/slug.js";
 import { deleteAll } from "../prisma/delete-all.js";
 import { removeStory } from "./removal.js";
+import { removeChapterCopies, syncChapterCopies, syncStoryCopies } from "./notification-copies.js";
 import { scheduleContinuityCheck } from "./ai/continuity-queue.js";
 import { refreshStoryVector } from "./ai/embeddings.js";
 import { scheduleBibleRefresh, scheduleChapterEmbedding } from "./ai/job-schedule.js";
@@ -146,6 +147,7 @@ interface OwnedStoryRow {
   source: string;
   coverUrl: string | null;
   listedAt: unknown;
+  description: string | null;
 }
 
 /**
@@ -172,6 +174,7 @@ async function ownedStory(
     "title",
     "source",
     "coverUrl",
+    "description",
     "listedAt",
   )
     .where((story) => story.id.eq(storyId))
@@ -525,6 +528,14 @@ export async function updateStory(
   let replacedCover: string | null = null;
 
   await db.transaction(async (tx) => {
+    // So that two renames at once each see the title the other left behind.
+    await tx.query(
+      db.raw.sql`
+        SELECT 1 FROM "content"."story"
+         WHERE "id" = ${storyId} AND "authorId" = ${userId}
+           FOR NO KEY UPDATE
+      `.affectedCount().build(),
+    );
     const story = await ownedStory(tx, storyId, userId);
 
     // A listed story's title, description and cover are public text; a
@@ -580,6 +591,13 @@ export async function updateStory(
     }
 
     await tx.orm.content.Story.where((row) => row.id.eq(storyId)).update(changes);
+    // Only on a real change: the editor sends both with every autosave.
+    if (
+      "title" in changes ||
+      (input.description !== undefined && (input.description || null) !== story.description)
+    ) {
+      await syncStoryCopies(tx, storyId, "title" in changes ? story.title : null);
+    }
 
     if (input.genreIds) await replaceGenres(tx, storyId, input.genreIds);
   });
@@ -1310,8 +1328,11 @@ async function writeChapter(
     await tx.orm.content.Chapter.where((row) => row.id.eq(chapterId)).update(
       changes,
     );
-
     await touchStory(tx, chapter.storyId, timestamp);
+    // After the story is locked, the order a story rename takes.
+    if (patch.title !== undefined && patch.title !== chapter.title) {
+      await syncChapterCopies(tx, chapterId);
+    }
     return { storyId: chapter.storyId, patch };
   });
 
@@ -1344,6 +1365,21 @@ export async function deleteChapter(
   const storyId = await db.transaction(async (tx) => {
     const { chapter } = await ownedChapter(tx, chapterId, userId);
 
+    // The bells quote these words, and are found through the rows, so they go
+    // first. Locked, so that a fan-out still writing them finishes before that.
+    await tx.query(
+      db.raw.sql`SELECT "id" FROM "engagement"."comment" WHERE "chapterId" = ${chapterId} FOR UPDATE`.affectedCount().build(),
+    );
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'COMMENT'
+           AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "chapterId" = ${chapterId})
+      `.affectedCount().build(),
+    );
+
+    await removeChapterCopies(tx, chapterId);
+
     media.push(...(await mediaUrls(tx, [chapterId])));
 
     await deleteAll(() =>
@@ -1366,19 +1402,6 @@ export async function deleteChapter(
     // the chapter, so it goes first or the delete below fails.
     await deleteAll(() =>
       tx.orm.ai.ChapterSummary.where((row) => row.chapterId.eq(chapterId)),
-    );
-
-    // The bells quote these words, and are found through the rows, so they go
-    // first. Locked, so that a fan-out still writing them finishes before that.
-    await tx.query(
-      db.raw.sql`SELECT "id" FROM "engagement"."comment" WHERE "chapterId" = ${chapterId} FOR UPDATE`.affectedCount().build(),
-    );
-    await tx.query(
-      db.raw.sql`
-        DELETE FROM "notifications"."notification"
-         WHERE "sourceType" = 'COMMENT'
-           AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "chapterId" = ${chapterId})
-      `.affectedCount().build(),
     );
 
     // Likes on this chapter's comments, then the comments -- threads and

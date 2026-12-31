@@ -41,8 +41,8 @@
  *   quotes something a moderator can hide also records *what* it quoted, in
  *   `sourceType` / `sourceId`. That is the only handle `hideContent` in
  *   `services/moderation.ts` has on the copies, and without it hiding a
- *   comment would leave it legible in somebody's bell. `NEW_STORY` and
- *   `BADGE_EARNED` quote nothing hideable and leave both null.
+ *   comment would leave it legible in somebody's bell. `BADGE_EARNED` quotes
+ *   nothing hideable and leaves both null.
  * - **Nothing is kept forever, and the reader can say when.** Every row here
  *   is a pointer to content that outlives it, so a notification is the one
  *   thing in this codebase that is safe to delete on a timer. Two ceilings do
@@ -170,9 +170,8 @@ export const MAX_PAGE_SIZE = 50;
 export const EXCERPT_LENGTH = 180;
 
 /*
- * The list, channel, club and comment fan-outs end in `FOR SHARE OF` the rows
- * they quote. An edit or delete then waits until the copies exist, and can reach
- * them. The story, chapter and beta fan-outs do not do this yet.
+ * A fan-out that copies words ends in `FOR SHARE OF` the rows it quotes. An
+ * edit or delete then waits until the copies exist, and can reach them.
  */
 
 const NOTIFICATION_NOT_FOUND = "That notification could not be found.";
@@ -405,7 +404,7 @@ async function notifyListFollowers(entryId: string): Promise<void> {
                 AND earlier."type" = 'LIST_ADDITION'
                 AND earlier."readAt" IS NULL
            )
-       FOR SHARE OF list
+       FOR SHARE OF list, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -470,7 +469,7 @@ async function notifyListedAuthor(entryId: string): Promise<void> {
                 AND (earlier."readAt" IS NULL
                      OR earlier."excerpt" = left(story."title", ${EXCERPT_LENGTH}))
            )
-       FOR SHARE OF list
+       FOR SHARE OF list, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -557,7 +556,8 @@ async function notifyListOwner(listId: string, followerId: string): Promise<void
 async function notifyBetaFeedback(feedbackId: string): Promise<void> {
   const plan = db.raw.sql`
     INSERT INTO "notifications"."notification"
-      ("id", "userId", "type", "actorId", "title", "excerpt", "href", "createdAt")
+      ("id", "userId", "type", "actorId", "title", "excerpt", "href",
+       "sourceType", "sourceId", "createdAt")
     SELECT gen_random_uuid()::text,
            story."authorId",
            'BETA_FEEDBACK',
@@ -565,6 +565,8 @@ async function notifyBetaFeedback(feedbackId: string): Promise<void> {
            story."title",
            left('Chapter ' || chapter."chapterNumber" || ': ' || chapter."title", ${EXCERPT_LENGTH}),
            '/author/stories/' || story."slug" || '/beta',
+           'CHAPTER',
+           chapter."id",
            now()
       FROM "beta"."feedback" AS feedback
       JOIN "content"."story" AS story ON story."id" = feedback."storyId"
@@ -576,6 +578,7 @@ async function notifyBetaFeedback(feedbackId: string): Promise<void> {
               WHERE mute."userId" = story."authorId"
                 AND mute."type" = 'BETA_FEEDBACK'
            )
+       FOR SHARE OF chapter, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -591,7 +594,8 @@ async function notifyBetaFeedback(feedbackId: string): Promise<void> {
 async function notifyBetaReply(feedbackId: string): Promise<void> {
   const plan = db.raw.sql`
     INSERT INTO "notifications"."notification"
-      ("id", "userId", "type", "actorId", "title", "excerpt", "href", "createdAt")
+      ("id", "userId", "type", "actorId", "title", "excerpt", "href",
+       "sourceType", "sourceId", "createdAt")
     SELECT gen_random_uuid()::text,
            feedback."userId",
            'BETA_REPLY',
@@ -599,17 +603,22 @@ async function notifyBetaReply(feedbackId: string): Promise<void> {
            story."title",
            left('Chapter ' || chapter."chapterNumber" || ': ' || chapter."title", ${EXCERPT_LENGTH}),
            '/read/' || story."slug" || '/' || chapter."chapterNumber",
+           'CHAPTER',
+           chapter."id",
            now()
       FROM "beta"."feedback" AS feedback
       JOIN "content"."story" AS story ON story."id" = feedback."storyId"
       JOIN "content"."chapter" AS chapter ON chapter."id" = feedback."chapterId"
      WHERE feedback."id" = ${feedbackId}
+       AND story."hiddenAt" IS NULL
+       AND chapter."hiddenAt" IS NULL
        AND story."authorId" <> feedback."userId"
        AND NOT EXISTS (
              SELECT 1 FROM "auth"."notificationMute" AS mute
               WHERE mute."userId" = feedback."userId"
                 AND mute."type" = 'BETA_REPLY'
            )
+       FOR SHARE OF chapter, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -706,6 +715,7 @@ async function notifyThreadParticipants(commentId: string): Promise<void> {
               WHERE earlier."hiddenAt" IS NULL
            ) AS member ON member."parentId" = parent."id"
      WHERE reply."id" = ${commentId}
+       AND story."hiddenAt" IS NULL
        AND parent."paragraphStart" IS NOT NULL
        AND member."userId" <> reply."userId"
        AND member."userId" <> parent."userId"
@@ -714,7 +724,7 @@ async function notifyThreadParticipants(commentId: string): Promise<void> {
               WHERE mute."userId" = member."userId"
                 AND mute."type" = 'COMMENT_REPLY'
            )
-       FOR SHARE OF reply
+       FOR SHARE OF reply, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -759,13 +769,14 @@ async function notifyCommentParent(commentId: string): Promise<void> {
       JOIN "content"."story" AS story ON story."id" = reply."storyId"
       LEFT JOIN "content"."chapter" AS chapter ON chapter."id" = reply."chapterId"
      WHERE reply."id" = ${commentId}
+       AND story."hiddenAt" IS NULL
        AND parent."userId" <> reply."userId"
        AND NOT EXISTS (
              SELECT 1 FROM "auth"."notificationMute" AS mute
               WHERE mute."userId" = parent."userId"
                 AND mute."type" = 'COMMENT_REPLY'
            )
-       FOR SHARE OF reply
+       FOR SHARE OF reply, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -823,7 +834,7 @@ async function notifyStoryAuthor(commentId: string): Promise<void> {
               WHERE mute."userId" = story."authorId"
                 AND mute."type" = 'STORY_COMMENT'
            )
-       FOR SHARE OF comment
+       FOR SHARE OF comment, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -915,7 +926,8 @@ async function notifyClub(discussionId: string): Promise<void> {
 async function notifyFollowers(storyId: string): Promise<void> {
   const plan = db.raw.sql`
     INSERT INTO "notifications"."notification"
-      ("id", "userId", "type", "actorId", "title", "excerpt", "href", "createdAt")
+      ("id", "userId", "type", "actorId", "title", "excerpt", "href",
+       "sourceType", "sourceId", "createdAt")
     SELECT gen_random_uuid()::text,
            follow."followerId",
            'NEW_STORY',
@@ -923,6 +935,8 @@ async function notifyFollowers(storyId: string): Promise<void> {
            story."title",
            left(story."description", ${EXCERPT_LENGTH}),
            '/story/' || story."slug",
+           'STORY',
+           story."id",
            now()
       FROM "content"."story" AS story
       JOIN "engagement"."follow" AS follow ON follow."followingId" = story."authorId"
@@ -934,6 +948,7 @@ async function notifyFollowers(storyId: string): Promise<void> {
               WHERE mute."userId" = follow."followerId"
                 AND mute."type" = 'NEW_STORY'
            )
+       FOR SHARE OF story
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -979,6 +994,7 @@ async function notifyChapterReaders(chapterId: string): Promise<void> {
               WHERE mute."userId" = reader."userId"
                 AND mute."type" = 'NEW_CHAPTER'
            )
+       FOR SHARE OF chapter, story
   `.affectedCount().build();
 
   await db.runtime().query(plan);

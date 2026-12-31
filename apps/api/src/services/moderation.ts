@@ -98,6 +98,7 @@ import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
 import { invalidateReadCache } from "../lib/read-cache.js";
+import { removeListCopies } from "./notification-copies.js";
 import { notify } from "./notifications.js";
 import { assertAdmin, assertNotSuspended } from "./roles.js";
 import { toIso } from "./stories.js";
@@ -950,7 +951,27 @@ async function hideContent(tx: Tx, type: ReportTarget, id: string): Promise<void
    * threads or posts go too -- each would otherwise link to a page that now
    * 404s.
    */
-  if (type === "CLUB") {
+  if (type === "STORY") {
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'CHAPTER'
+           AND "sourceId" IN (SELECT "id" FROM "content"."chapter" WHERE "storyId" = ${id})
+      `.affectedCount().build(),
+    );
+    // Comment and reading list bells carry its title too.
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'COMMENT'
+           AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "storyId" = ${id})
+      `.affectedCount().build(),
+    );
+    const story = await tx.orm.content.Story.select("title")
+      .where((row) => row.id.eq(id))
+      .first();
+    if (story) await removeListCopies(tx, id, story.title);
+  } else if (type === "CLUB") {
     await tx.query(
       db.raw.sql`
         DELETE FROM "notifications"."notification"

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "../prisma/db.js";
 import { drainDeferredWrites } from "../services/deferred.js";
 import { TestApi, databaseAvailable } from "../test/harness.js";
 import {
@@ -865,5 +866,123 @@ describe.skipIf(!available)("access", () => {
     // the API should confirm exists.
     expect(response.status).toBe(404);
     expect((await inbox(subscriber)).items[0]?.readAt).toBeNull();
+  });
+});
+
+describe.skipIf(!available)("story and chapter copies", () => {
+  it("follow a rewrite, and go with what they quote", async () => {
+    const own = await api.createStory({
+      title: "Rude story",
+      description: "Rude blurb",
+      authorId: author,
+      listed: false,
+    });
+    const first = await api.createChapter({ storyId: own.id, number: 1 });
+    // A list with a follower, so that the list bell quotes the title too.
+    const list = await api.request<{ list: { id: string } }>("/api/lists", {
+      method: "POST",
+      as: bystander,
+      body: { name: "Shelf", isPublic: true },
+    });
+    expect(list.status).toBe(201);
+    await api.request(`/api/lists/${list.body.list.id}/follow`, { method: "POST", as: follower });
+
+    await api.request(`/api/author/stories/${own.id}/publish`, { method: "POST", as: author });
+    await api.request(`/api/lists/${list.body.list.id}/entries`, {
+      method: "POST",
+      as: bystander,
+      body: { storyId: own.id },
+    });
+    await settle();
+    const words = async () =>
+      (await inbox(follower)).items.map((item) => `${item.title} | ${item.excerpt}`).join("\n");
+    expect(await words()).toContain("Rude story | Rude blurb");
+    expect(await words()).toContain("Added Rude story");
+
+    // A blurb edit leaves the list bell, which quotes only the title.
+    await api.request(`/api/author/stories/${own.id}`, { method: "PATCH", as: author, body: { description: "Blurb two" } });
+    expect(await words()).toContain("Added Rude story");
+
+    // Beta feedback on a draft chapter outlives a rename.
+    const draft = await api.createChapter({ storyId: own.id, number: 9, published: false });
+    await db.orm.notifications.Notification.create({
+      userId: author,
+      type: "BETA_FEEDBACK",
+      title: "Rude story",
+      excerpt: "Chapter 9: Draft",
+      href: "/beta",
+      sourceType: "CHAPTER",
+      sourceId: draft,
+    });
+
+    // A comment bell carries the title, and so does a beta reply on a draft.
+    const comment = await api.request(`/api/stories/${own.slug}/comments`, {
+      method: "POST",
+      as: follower,
+      body: { content: "Nice one." },
+    });
+    expect(comment.status).toBe(201);
+    await db.orm.notifications.Notification.create({
+      userId: follower,
+      type: "BETA_REPLY",
+      title: "Rude story",
+      excerpt: "Chapter 9: Draft",
+      href: "/beta",
+      sourceType: "CHAPTER",
+      sourceId: draft,
+    });
+    await settle();
+    const commentTitle = async () =>
+      (await inbox(author)).items.find((item) => item.excerpt === "Nice one.")?.title;
+    expect(await commentTitle()).toBe("Rude story");
+
+    const renamed = await api.request(`/api/author/stories/${own.id}`, {
+      method: "PATCH",
+      as: author,
+      body: { title: "Kind story", description: "Kind blurb" },
+    });
+    expect(renamed.status).toBe(200);
+    expect(await words()).toContain("Kind story | Kind blurb");
+        expect(await words()).not.toContain("Rude");
+    expect(await words()).toContain("Kind story | Chapter 9: Draft");
+    expect(await commentTitle()).toBe("Kind story");
+    expect((await inbox(author)).items.map((item) => `${item.title} | ${item.excerpt}`)).toContain(
+      "Kind story | Chapter 9: Draft",
+    );
+
+    // A second chapter, published after the follower started reading.
+    const progress = await api.request("/api/reading/progress", {
+      method: "PUT",
+      as: follower,
+      body: { storyId: own.id, chapterId: first, position: 1 },
+    });
+    expect(progress.status).toBe(200);
+    const second = await api.createChapter({ storyId: own.id, number: 2, title: "Rude sequel", published: false });
+    await api.request(`/api/author/chapters/${second}/publish`, { method: "POST", as: author });
+    await settle();
+    expect(await words()).toContain("Chapter 2: Rude sequel");
+
+    await api.request(`/api/author/chapters/${second}`, { method: "PATCH", as: author, body: { title: "Kind sequel" } });
+    expect(await words()).toContain("Chapter 2: Kind sequel");
+    expect(await words()).not.toContain("Rude");
+
+    // Words written while nobody can read them reach nobody.
+    await api.request(`/api/author/chapters/${second}/unpublish`, { method: "POST", as: author });
+    await api.request(`/api/author/chapters/${second}`, { method: "PATCH", as: author, body: { title: "Hidden words" } });
+    expect(await words()).not.toContain("Hidden words");
+    expect(await words()).not.toContain("Chapter 2:");
+    await api.request(`/api/author/stories/${own.id}/unpublish`, { method: "POST", as: author });
+    await api.request(`/api/author/stories/${own.id}`, { method: "PATCH", as: author, body: { title: "Draft words", description: "Draft words" } });
+    expect(await words()).not.toContain("Draft words");
+    expect(await words()).toContain("A story | Chapter 9: Draft");
+    expect(await commentTitle()).toBe("A story");
+
+    expect((await api.request(`/api/author/chapters/${second}`, { method: "DELETE", as: author })).status).toBeLessThan(300);
+    expect(await words()).not.toContain("Kind sequel");
+
+    expect((await api.request(`/api/author/stories/${own.id}`, { method: "DELETE", as: author })).status).toBeLessThan(300);
+    expect(await words()).not.toContain("Kind story");
+
+    await api.request(`/api/lists/${list.body.list.id}`, { method: "DELETE", as: bystander });
   });
 });

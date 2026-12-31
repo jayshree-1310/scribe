@@ -25,6 +25,7 @@
  */
 
 import { db } from "../prisma/db.js";
+import { removeStoryCopies } from "./notification-copies.js";
 
 /**
  * The transaction context. Derived from `db.transaction` for the reason
@@ -79,6 +80,8 @@ export async function removeStory(tx: Tx, storyId: string): Promise<void> {
          AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "storyId" = ${storyId})
     `.affectedCount().build(),
   );
+
+  await removeStoryCopies(tx, storyId);
 
   // Likes on the story's comments, then the comments -- threads and replies
   // together, see the header.

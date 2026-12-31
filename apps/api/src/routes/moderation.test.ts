@@ -793,6 +793,40 @@ describe.skipIf(!available)("reporting a story or a chapter", () => {
   });
 });
 
+describe.skipIf(!available)("a hidden story's chapter notifications", () => {
+  it("go with the story", async () => {
+    const own = await api.createStory({ title: "Announced Story", authorId: author });
+    const first = await api.createChapter({ storyId: own.id, number: 1 });
+    await api.request("/api/reading/progress", {
+      method: "PUT",
+      as: other,
+      body: { storyId: own.id, chapterId: first },
+    });
+    const second = await api.createChapter({ storyId: own.id, number: 2, published: false });
+    await api.request(`/api/author/chapters/${second}/publish`, { method: "POST", as: author });
+    await drainDeferredWrites();
+    const titles = async () =>
+      (await api.request<{ items: { title: string }[] }>("/api/notifications", { as: other }))
+        .body.items.map((item) => item.title);
+    expect(await titles()).toContain("Announced Story");
+    await api.request(`/api/stories/${own.slug}/comments`, {
+      method: "POST",
+      as: other,
+      body: { content: "About to be hidden." },
+    });
+    await drainDeferredWrites();
+    const authorExcerpts = async () =>
+      (await api.request<{ items: { excerpt: string }[] }>("/api/notifications", { as: author }))
+        .body.items.map((item) => item.excerpt);
+    expect(await authorExcerpts()).toContain("About to be hidden.");
+
+    const filed = await fileReport(await api.createUser("mgchapt"), { targetType: "STORY", targetId: own.id });
+    expect((await resolve(moderator, filed.body.report.id, "HIDE")).status).toBe(200);
+    expect(await titles()).not.toContain("Announced Story");
+    expect(await authorExcerpts()).not.toContain("About to be hidden.");
+  });
+});
+
 describe.skipIf(!available)("a hidden thread's replies", () => {
   it("are gone with it, not listed by the thread's id", async () => {
     const thread = await api.createComment({ storyId: story.id, userId: offender, content: "Hide me." });
