@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Temporal } from "temporal-polyfill";
+import { db } from "../prisma/db.js";
 import { TestApi, databaseAvailable } from "../test/harness.js";
 import { flushNotifications } from "../services/notifications.js";
 import type { Notification } from "../services/notifications.js";
@@ -591,5 +592,50 @@ describe.skipIf(!available)("reading lists", () => {
     expect((await api.request(`/api/lists/${list.id}`, { method: "DELETE", as: curator })).status).toBe(204);
     expect((await getList(list.id, curator)).status).toBe(404);
     expect(await notificationsOf(follower)).toHaveLength(0);
+  });
+});
+
+describe.skipIf(!available)("list text limit", () => {
+  it("limits writes of words, not other changes", async () => {
+    const editor = await api.createUser("ledit");
+    const list = await createList(editor, { name: "Often edited" });
+    const patch = (body: Record<string, unknown>) =>
+      api.request(`/api/lists/${list.id}`, { method: "PATCH", as: editor, body });
+
+    for (let n = 1; n <= 100; n += 1) {
+      expect((await patch({ description: `Version ${n}` })).status, `edit ${n}`).toBe(200);
+    }
+
+    expect((await patch({ description: "One more" })).status).toBe(429);
+    expect((await addEntry(editor, list.id, tide.id, "A note")).status).toBe(429);
+    expect((await patch({ isPublic: true })).status).toBe(429);
+    // What the edit dialog sends to make a list private.
+    expect((await patch({ name: "Often edited", description: "Hidden", isPublic: false })).status).toBe(200);
+    expect((await addEntry(editor, list.id, tide.id)).status).toBe(201);
+    const note = await api.request(`/api/lists/${list.id}/entries/${tide.id}`, {
+      method: "PATCH",
+      as: editor,
+      body: { note: null },
+    });
+    expect(note.status).toBe(200);
+  }, 30_000);
+
+  it("refuses a note on a story readers can no longer see, without saving it", async () => {
+    const editor = await api.createUser("lgone", { isAuthor: true });
+    const story = await api.createStory({ title: "Withdrawn", authorId: editor });
+    const list = await createList(editor, { name: "Holds a draft" });
+    expect((await addEntry(editor, list.id, story.id)).status).toBe(201);
+    await db.orm.content.Story.where((row) => row.id.eq(story.id)).update({ listedAt: null });
+
+    const edit = await api.request(`/api/lists/${list.id}/entries/${story.id}`, {
+      method: "PATCH",
+      as: editor,
+      body: { note: "Should not land" },
+    });
+    expect(edit.status).toBe(404);
+    const saved = await db.orm.lists.ListEntry.select("note")
+      .where((row) => row.listId.eq(list.id))
+      .first();
+    expect(saved?.note).toBeNull();
   });
 });

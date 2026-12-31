@@ -1038,6 +1038,12 @@ export async function updateListEntry(
       .first();
     if (!entry) throw HttpError.notFound(ENTRY_NOT_FOUND);
 
+    // As on adding. Before the write: the read-back below would 404 after it,
+    // and the failed request would not count against the daily limit.
+    if (!(await readableStoryIds([storyId], tx.orm)).has(storyId)) {
+      throw HttpError.notFound(STORY_NOT_FOUND);
+    }
+
     await tx.orm.lists.ListEntry.where((row) => row.id.eq(entry.id)).update({
       note,
       updatedAt: timestamp,

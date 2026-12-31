@@ -74,7 +74,7 @@ types (`services/ai/jobs.ts`):
 | `bible.read` | `POST /api/ai/bible/:storyId/read` (the author); saving chapter text, three quiet minutes after the last save, for a story that already has a bible | Reads every stale chapter into the story bible, as the author, against their budget. A save-queued read skips a story with no bible and an author out of allowance |
 | `continuity.check` | Saving chapter text, a quiet minute after the last save (debounced by chapter) | Checks the chapter against the story bible, as the author; skipped for a story with no bible. With `AI_JOBS=off` the same check runs on an in-memory timer instead |
 | `usage.prune` | The worker, once a day | Deletes `ai.UsageEvent` rows past `AI_USAGE_RETENTION_DAYS` |
-| `summary.story` | A reader opening a story whose summary at their chapter is missing or stale; the author's Regenerate | Writes the story-so-far summary up to that chapter, reusing every chapter summary that is still current |
+| `summary.story` | A reader opening a story whose summary at their chapter is missing or stale; the author's Regenerate | Writes the story-so-far summary up to that chapter, reusing every chapter summary that is still current. A reader's missing summary is charged to that reader, queued at most once per five minutes, and skipped if their allowance runs out. |
 
 **Retries.** A failing job is retried on a doubling delay (5s, 10s, 20s … at
 most ten minutes), up to its type's attempt limit: 4 for embedding, 3 for a

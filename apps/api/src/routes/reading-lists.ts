@@ -175,12 +175,48 @@ router.post("/", requireUser, async (req, res, next) => {
   }
 });
 
+/**
+ * Writes of a list's words per reader per day: name, description and entry
+ * notes. Each can cost a moderation call that no token budget covers.
+ */
+const LIST_TEXT_LIMIT = 100;
+const LIST_TEXT_WINDOW_SECONDS = 24 * 60 * 60;
+
+/** Counts one such write, or refuses it. The caller refunds a failed one. */
+async function reserveListText(userId: string) {
+  const attempt = await reserveAttempt(
+    `lists:ratelimit:text:${userId}`,
+    LIST_TEXT_LIMIT,
+    LIST_TEXT_WINDOW_SECONDS,
+  );
+  if (attempt.limited) {
+    throw HttpError.tooManyRequests(
+      "You have edited your lists a lot today. Try again tomorrow.",
+      attempt.retryAfter || LIST_TEXT_WINDOW_SECONDS,
+    );
+  }
+  return attempt;
+}
+
 router.patch("/:id", requireUser, async (req, res, next) => {
   try {
     const { id } = parseOrThrow(idParamSchema, req.params);
     const body = parseOrThrow(listPatchSchema, req.body);
 
-    res.json({ list: await updateReadingList(requireUserId(res), id, body) });
+    const userId = requireUserId(res);
+    // Making a list public is checked too: its words are new to readers. A save
+    // that makes it private checks nothing, and must work at the limit.
+    const attempt =
+      body.isPublic !== false &&
+      (body.name !== undefined || body.description !== undefined || body.isPublic === true)
+        ? await reserveListText(userId)
+        : null;
+
+    const list = await updateReadingList(userId, id, body).catch(
+      attempt?.refundAndRethrow,
+    );
+
+    res.json({ list });
   } catch (error) {
     next(error);
   }
@@ -205,7 +241,13 @@ router.post("/:id/entries", requireUser, async (req, res, next) => {
     const { id } = parseOrThrow(idParamSchema, req.params);
     const body = parseOrThrow(entryBodySchema, req.body);
 
-    const entry = await addListEntry(requireUserId(res), id, body.storyId, body.note);
+    const userId = requireUserId(res);
+    // A story added without a note adds no words.
+    const attempt = body.note ? await reserveListText(userId) : null;
+
+    const entry = await addListEntry(userId, id, body.storyId, body.note).catch(
+      attempt?.refundAndRethrow,
+    );
 
     res.status(201).json({ entry });
   } catch (error) {
@@ -243,7 +285,15 @@ router.patch("/:id/entries/:storyId", requireUser, async (req, res, next) => {
     const { id, storyId } = parseOrThrow(entryParamSchema, req.params);
     const { note } = parseOrThrow(entryPatchSchema, req.body);
 
-    res.json({ entry: await updateListEntry(requireUserId(res), id, storyId, note) });
+    const userId = requireUserId(res);
+    // Clearing a note adds no words, and is always allowed.
+    const attempt = note ? await reserveListText(userId) : null;
+
+    const entry = await updateListEntry(userId, id, storyId, note).catch(
+      attempt?.refundAndRethrow,
+    );
+
+    res.json({ entry });
   } catch (error) {
     next(error);
   }

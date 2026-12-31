@@ -601,3 +601,23 @@ describe.skipIf(!available)("creating channels", () => {
     expect(eleventh.status).toBe(429);
   });
 });
+
+describe.skipIf(!available)("posting limit", () => {
+  it("allows thirty posts a day, and refusals do not use up the allowance", async () => {
+    const poster = await api.createUser("poster");
+    const channel = await api.createChannel({ name: `Busy ${api.runId}`, authorId: poster });
+    const post = (n: number) =>
+      api.request(`/api/channels/${channel.id}/posts`, {
+        method: "POST",
+        as: poster,
+        body: { title: `Post ${n}`, content: "News." },
+      });
+
+    await api.setSuspended(poster);
+    expect((await post(0)).status).toBe(403);
+    await api.setSuspended(poster, false);
+
+    for (let n = 1; n <= 30; n += 1) expect((await post(n)).status, `post ${n}`).toBe(201);
+    expect((await post(31)).status).toBe(429);
+  });
+});

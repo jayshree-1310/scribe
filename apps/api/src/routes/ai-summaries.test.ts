@@ -14,9 +14,12 @@ import "dotenv/config";
 
 import { createHash } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { drainJobs } from "../lib/jobs.js";
+import { HttpError } from "../lib/http-error.js";
+import { drainJobs, enqueue, getJob } from "../lib/jobs.js";
 import { connectRedis, redis } from "../lib/redis.js";
 import { db } from "../prisma/db.js";
+import { dailyBudgetKey } from "../services/ai/budget.js";
+import { SUMMARY_STORY_JOB } from "../services/ai/job-schedule.js";
 import { registerAiJobs } from "../services/ai/jobs.js";
 import { resetAiProvider, setAiProvider } from "../services/ai/provider.js";
 import { CHAPTER_LIMIT, ensureChapterSummary, getChapterRecap } from "../services/ai/recap.js";
@@ -209,6 +212,52 @@ describe.skipIf(!available)("story summaries", () => {
     expect(response.status).toBe(200);
     expect(fake.calls).toHaveLength(1); // Forced, though the stored one was current.
     expect((await api.request(`/api/ai/summaries/chapter/${chapters[0]}/regenerate`, { method: "POST", as: reader })).status).toBe(403);
+  });
+
+  it("charges a reader's missing summary to them, and queues nothing once they are out", async () => {
+    await db.orm.ai.StorySummary.where((row) => row.storyId.eq(story.id)).deleteAll();
+    await read(reader, 2);
+    await drainJobs();
+    expect(Number(await redis.get(dailyBudgetKey(reader)))).toBeGreaterThan(0);
+
+    await redis.set(dailyBudgetKey(reader), "1000000000", { EX: 60 });
+    fake.reset();
+    const status = await read(reader, 3);
+    expect(status.body).toMatchObject({ available: true, summary: null, generating: false });
+    await drainJobs();
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("skips, without retrying, a job whose reader has run out of allowance", async () => {
+    await db.orm.ai.StorySummary.where((row) => row.storyId.eq(story.id)).deleteAll();
+    await redis.set(dailyBudgetKey(reader), "1000000000", { EX: 60 });
+    const jobId = await enqueue(SUMMARY_STORY_JOB, { storyId: story.id, upToChapter: 1 }, { userId: reader });
+    await drainJobs();
+    expect(await getJob(jobId)).toMatchObject({ status: "done", result: { skipped: "limited" } });
+  });
+
+  it("does not queue a failing summary again on every poll", async () => {
+    await db.orm.ai.StorySummary.where((row) => row.storyId.eq(story.id)).deleteAll();
+    fake = fakeAiProvider(["unused"], { respond: (request) => (request.feature === "summary.story" ? "" : model(request)) });
+    setAiProvider(fake);
+    const reduces = () => fake.calls.filter((call) => call.feature === "summary.story").length;
+
+    await read(reader);
+    await drainJobs();
+    const first = reduces();
+    expect(first).toBeGreaterThan(0);
+
+    await read(reader);
+    await drainJobs();
+    expect(reduces()).toBe(first);
+  });
+
+  it("retries a summary the model service was too busy for", async () => {
+    await db.orm.ai.StorySummary.where((row) => row.storyId.eq(story.id)).deleteAll();
+    fake.failNext(HttpError.tooManyRequests("Busy.", 1));
+    const jobId = await enqueue(SUMMARY_STORY_JOB, { storyId: story.id, upToChapter: 1 }, { userId: reader });
+    await drainJobs();
+    expect((await getJob(jobId))?.status).toBe("failed");
   });
 });
 

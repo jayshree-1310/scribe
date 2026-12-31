@@ -60,7 +60,8 @@
  * Nobody's daily token budget. The check runs for the platform, not for the
  * commenter: charging them would let a reader talk their way out of being
  * moderated by exhausting their own budget first. What bounds the spend is the
- * comment rate limit, one call per comment, and `AI_MODERATION_MODEL`.
+ * rate limit on each write route (comments, discussions, channel posts and
+ * reading-list text), one call per write, and `AI_MODERATION_MODEL`.
  */
 
 import { createHash } from "node:crypto";

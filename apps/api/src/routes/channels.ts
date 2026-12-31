@@ -280,15 +280,37 @@ router.get("/:slug/posts", async (req, res, next) => {
   }
 });
 
+/**
+ * New posts per person per day. Each one notifies every subscriber and costs a
+ * moderation call that no token budget covers, so this is what bounds both.
+ */
+const CREATE_POST_LIMIT = 30;
+const CREATE_POST_WINDOW_SECONDS = 24 * 60 * 60;
+
 router.post("/:id/posts", requireUser, async (req, res, next) => {
   try {
     const { id } = parseOrThrow(idParamSchema, req.params);
     const body = parseOrThrow(postBodySchema, req.body);
 
-    const post = await createPost(requireUserId(res), id, {
+    const userId = requireUserId(res);
+
+    const attempt = await reserveAttempt(
+      `channels:ratelimit:post:${userId}`,
+      CREATE_POST_LIMIT,
+      CREATE_POST_WINDOW_SECONDS,
+    );
+    if (attempt.limited) {
+      throw HttpError.tooManyRequests(
+        "You have posted a lot today. Try again tomorrow.",
+        attempt.retryAfter || CREATE_POST_WINDOW_SECONDS,
+      );
+    }
+
+    // Charged only if it lands.
+    const post = await createPost(userId, id, {
       title: body.title,
       content: body.content,
-    });
+    }).catch(attempt.refundAndRethrow);
 
     res.status(201).json({ post });
   } catch (error) {

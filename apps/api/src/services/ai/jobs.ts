@@ -22,8 +22,8 @@
  * - `summary.story` -- `generateStorySummary` reuses every chapter summary and
  *   story summary whose input hash is unchanged, so a re-run writes nothing
  *   unless asked to `force` (the author's Regenerate, which is meant to).
- *   Runs as whoever queued it: the author for a regenerate, the platform for
- *   a reader's missing summary.
+ *   Runs as whoever queued it, the author for a regenerate or the reader who
+ *   found it missing, so it is charged to them.
  */
 
 import { HttpError } from "../../lib/http-error.js";
@@ -123,12 +123,22 @@ export function registerAiJobs(): void {
     async handler(payload, { job, signal }) {
       const storyId = String(payload["storyId"] ?? "");
       const upTo = typeof payload["upToChapter"] === "number" ? payload["upToChapter"] : null;
-      const result = await runAs(
-        job.userId,
-        () => generateStorySummary(storyId, upTo, { force: payload["force"] === true, signal }),
-        job.requestId,
-      );
-      return { calls: result.calls, upToChapter: result.summary?.upToChapter ?? null };
+      const force = payload["force"] === true;
+      try {
+        const result = await runAs(
+          job.userId,
+          () => generateStorySummary(storyId, upTo, { force, signal }),
+          job.requestId,
+        );
+        return { calls: result.calls, upToChapter: result.summary?.upToChapter ?? null };
+      } catch (error) {
+        // As for an automatic bible read: nobody pressed a button, so a reader
+        // out of allowance is not a failure to retry and dead-letter.
+        // Only the allowance: a busy model service is a 429 too, and is retried.
+        const spent = error instanceof HttpError && error.details?.["limit"] === "daily_token_budget";
+        if (!force && spent) return { skipped: "limited" };
+        throw error;
+      }
     },
   });
 
