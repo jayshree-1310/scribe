@@ -449,6 +449,169 @@ describe.skipIf(!available)("beyond comments", () => {
     expect(report?.details).toContain("95%");
   });
 
+  it("drops the answer about words that were edited while the model was thinking", async () => {
+    const channel = await api.createChannel({ name: "Overtaken Channel", authorId: writer });
+    let release = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    setAiProvider({
+      name: "first-call-slow",
+      complete: async (request) => {
+        calls += 1;
+        if (calls > 1) return fake.complete(request);
+        reply = scores({ spam: 0.95 });
+        const answer = await fake.complete(request);
+        await gate;
+        return answer;
+      },
+      stream: (request) => fake.stream(request),
+    });
+
+    const created = await api.request<{ post: { id: string } }>(`/api/channels/${channel.id}/posts`, {
+      method: "POST",
+      as: writer,
+      body: { title: "Draft", content: "Buy cheap watches at example.test" },
+    });
+    const id = created.body.post.id;
+    posted.push(id);
+    await expect.poll(() => calls).toBe(1);
+
+    reply = scores();
+    await api.request(`/api/channels/posts/${id}`, {
+      method: "PATCH",
+      as: writer,
+      body: { content: "Thank you for reading." },
+    });
+    await api.request(`/api/channels/posts/${id}`, {
+      method: "PATCH",
+      as: writer,
+      body: { content: "Thank you all for reading." },
+    });
+    expect(calls).toBe(1);
+    release();
+    await drainDeferredWrites();
+
+    // One check at a time: the slow one, then one for the new words.
+    expect(calls).toBe(2);
+
+    expect((await decisionsFor(id)).map((row) => row.outcome)).toEqual(["ALLOW"]);
+    expect(await reportsOn(id)).toHaveLength(0);
+  });
+
+  it("acts on the second answer even if the text changed again", async () => {
+    const channel = await api.createChannel({ name: "Restless Channel", authorId: writer });
+    const releases: (() => void)[] = [];
+    setAiProvider({
+      name: "held",
+      complete: async (request) => {
+        if (releases.length < 2) {
+          reply = scores({ spam: 0.95 });
+          const answer = await fake.complete(request);
+          await new Promise<void>((resolve) => releases.push(resolve));
+          return answer;
+        }
+        reply = scores();
+        return fake.complete(request);
+      },
+      stream: (request) => fake.stream(request),
+    });
+
+    const created = await api.request<{ post: { id: string } }>(`/api/channels/${channel.id}/posts`, {
+      method: "POST",
+      as: writer,
+      body: { title: "Spam", content: "Buy cheap watches 1" },
+    });
+    const id = created.body.post.id;
+    posted.push(id);
+
+    for (const [round, content] of ["Buy cheap watches 2", "Buy cheap watches 3"].entries()) {
+      await expect.poll(() => releases.length).toBe(round + 1);
+      const edited = await api.request(`/api/channels/posts/${id}`, {
+        method: "PATCH",
+        as: writer,
+        body: { content },
+      });
+      expect(edited.status).toBe(200);
+      releases[round]!();
+    }
+    await drainDeferredWrites();
+
+    const post = await db.orm.channels.ChannelPost.select("hiddenAt")
+      .where((row) => row.id.eq(id))
+      .first();
+    expect(post?.hiddenAt).not.toBeNull();
+  });
+
+  it("sends nothing from a list made private while the model was thinking", async () => {
+    let release = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    setAiProvider({
+      name: "slow",
+      complete: async (request) => {
+        calls += 1;
+        await gate;
+        return fake.complete(request);
+      },
+      stream: (request) => fake.stream(request),
+    });
+
+    const list = await api.request<{ list: { id: string; slug: string } }>("/api/lists", {
+      method: "POST",
+      as: commenter,
+      body: { name: "Open for now", isPublic: true },
+    });
+    posted.push(list.body.list.id);
+    await expect.poll(() => calls).toBe(1);
+
+    const hidden = await api.request(`/api/lists/${list.body.list.slug}`, {
+      method: "PATCH",
+      as: commenter,
+      body: { name: "For my eyes only", isPublic: false },
+    });
+    expect(hidden.status).toBe(200);
+    release();
+    await drainDeferredWrites();
+
+    expect(calls).toBe(1);
+    expect(await decisionsFor(list.body.list.id)).toHaveLength(0);
+  });
+
+  it("refuses a dismissal of words that have since changed", async () => {
+    const channel = await api.createChannel({ name: "Stale Channel", authorId: writer });
+    reply = scores({ spam: 0.6 });
+    const created = await api.request<{ post: { id: string } }>(`/api/channels/${channel.id}/posts`, {
+      method: "POST",
+      as: writer,
+      body: { title: "Borderline", content: "Have a look at my other story." },
+    });
+    const id = created.body.post.id;
+    posted.push(id);
+    await drainDeferredWrites();
+    const [seen] = await reportsOn(id);
+
+    await api.request(`/api/channels/posts/${id}`, {
+      method: "PATCH",
+      as: writer,
+      body: { content: "Have a look at my other stories." },
+    });
+    await drainDeferredWrites();
+
+    const dismiss = (version: string) =>
+      api.request(`/api/moderation/reports/${seen!.id}/resolve`, {
+        method: "POST",
+        as: moderator,
+        body: { action: "DISMISS", version },
+      });
+    expect((await dismiss(seen!.target!.version)).status).toBe(409);
+    const [fresh] = await reportsOn(id);
+    expect((await dismiss(fresh!.target!.version)).status).toBe(200);
+  });
+
   it("keeps a ruling on a list whose words did not change", async () => {
     fake.failNext(HttpError.unavailable("down"));
     const list = await api.request<{ list: { id: string; slug: string } }>("/api/lists", {

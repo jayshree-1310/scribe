@@ -101,6 +101,7 @@ const reportIdParamSchema = z.object({
 const resolveBodySchema = z.object({
   action: z.enum(REPORT_ACTIONS),
   note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
+  version: z.string().max(64).optional(),
 });
 
 /* Reporting -------------------------------------------------------------- */
@@ -193,6 +194,7 @@ router.post("/moderation/reports/:id/resolve", async (req, res, next) => {
       report: await resolveReport(requireUserId(res), id, {
         action: body.action,
         note: body.note,
+        version: body.version,
       }),
     });
   } catch (error) {

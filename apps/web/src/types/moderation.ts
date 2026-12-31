@@ -122,6 +122,8 @@ export interface ReportedContent {
   type: ReportTarget
   id: string
   excerpt: string
+  /** Fingerprint of the text shown; sent back with a dismissal. */
+  version: string
   hidden: boolean
   author: ModerationUser
   /** Where to go and read it in context, as a web-app path. */

@@ -93,7 +93,7 @@ export async function listReports(
  */
 export async function resolveReport(
   id: string,
-  input: { action: ReportAction; note?: string },
+  input: { action: ReportAction; note?: string; version?: string },
 ): Promise<Report> {
   const { report } = await request<{ report: Report }>(
     `/moderation/reports/${encodeURIComponent(id)}/resolve`,

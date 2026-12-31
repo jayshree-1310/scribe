@@ -61,16 +61,16 @@
  * commenter: charging them would let a reader talk their way out of being
  * moderated by exhausting their own budget first. What bounds the spend is the
  * rate limit on each write route (comments, discussions, channel posts and
- * reading-list text), one call per write, and `AI_MODERATION_MODEL`.
+ * reading-list text), about one call per write, and `AI_MODERATION_MODEL`.
  */
 
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "../../lib/http-error.js";
 import { logger } from "../../lib/logger.js";
 import { db } from "../../prisma/db.js";
 import {
   fileAutomatedReport,
+  versionOf,
   readModerationTarget,
   type ReportReason,
   type ReportTarget,
@@ -266,11 +266,6 @@ export function decide(
 
 /* Classifying ------------------------------------------------------------- */
 
-/** What was read, without keeping it. */
-function hashOf(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
-}
-
 /**
  * Why there is no verdict, as a fixed word.
  *
@@ -417,6 +412,24 @@ export async function moderateContent(
   targetType: ReportTarget,
   targetId: string,
 ): Promise<ModerationResult | null> {
+  const result = await checkOnce(targetType, targetId, false);
+  if (result !== "overtaken") return result;
+
+  // Once only: dropping every outdated answer would let constant editing hold
+  // off the hide for as long as it went on.
+  const retried = await checkOnce(targetType, targetId, true);
+  return retried === "overtaken" ? null : retried;
+}
+
+/**
+ * One look at the text as it is now. "overtaken" if it changed meanwhile and
+ * `acceptChanged` is off; text that is gone, hidden or private is never acted on.
+ */
+async function checkOnce(
+  targetType: ReportTarget,
+  targetId: string,
+  acceptChanged: boolean,
+): Promise<ModerationResult | "overtaken" | null> {
   const config = loadAiModerationConfig();
   if (!config.enabled) return null;
 
@@ -426,8 +439,17 @@ export async function moderateContent(
   // left for a classifier to protect anybody from.
   if (!target || target.hidden) return null;
 
-  const contentHash = hashOf(target.body);
+  const contentHash = versionOf(target.body);
   if (await alreadyJudged(targetType, targetId, contentHash)) return null;
+
+  // An edit can land while the model is thinking. The first such answer is
+  // dropped and the new words are checked, so that a slow check does not hide a
+  // corrected text.
+  const overtaken = async (): Promise<boolean> => {
+    const current = await readModerationTarget(targetType, targetId);
+    if (!current || current.hidden) return true;
+    return !acceptChanged && versionOf(current.body) !== contentHash;
+  };
 
   let classified: Awaited<ReturnType<typeof classify>>;
   try {
@@ -438,6 +460,7 @@ export async function moderateContent(
     // Anything the provider seam raises is "the model could not be asked".
     // Anything else is a bug in this file and should look like one.
     if (!(error instanceof HttpError)) throw error;
+    if (await overtaken()) return "overtaken";
 
     await recordDecision({
       targetType,
@@ -454,6 +477,8 @@ export async function moderateContent(
 
     return { outcome: "UNCHECKED", category: null, reportId: null };
   }
+
+  if (await overtaken()) return "overtaken";
 
   const ruling = decide(classified.scores, config);
 
@@ -495,6 +520,12 @@ export async function moderateContent(
 const pending = new Set<Promise<unknown>>();
 
 /**
+ * Targets being checked now, and whether each was written to since. One check
+ * at a time per target, so quick edits cannot multiply model calls.
+ */
+const running = new Map<string, { again: boolean }>();
+
+/**
  * Schedules a check and returns immediately.
  *
  * `void`, like `notify`, so a write path cannot await it by accident and no
@@ -505,9 +536,26 @@ const pending = new Set<Promise<unknown>>();
 export function moderate(targetType: ReportTarget, targetId: string): void {
   if (!loadAiModerationConfig().enabled) return;
 
-  const work = moderateContent(targetType, targetId).catch((error: unknown) => {
-    logger.warn({ err: error, targetType }, "moderation: check failed");
-  });
+  const key = `${targetType}:${targetId}`;
+  const current = running.get(key);
+  if (current) {
+    current.again = true;
+    return;
+  }
+
+  const state = { again: false };
+  running.set(key, state);
+
+  const work = (async () => {
+    do {
+      state.again = false;
+      // Caught here, so a failed check does not cancel the one waiting.
+      await moderateContent(targetType, targetId).catch((error: unknown) => {
+        logger.warn({ err: error, targetType }, "moderation: check failed");
+      });
+    } while (state.again);
+    running.delete(key);
+  })();
 
   pending.add(work);
   void work.finally(() => pending.delete(work));

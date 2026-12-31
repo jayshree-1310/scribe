@@ -509,6 +509,9 @@ An AI answer is stored with its report (`moderation.AiAnswer`), as the
 reporter's client sent it, so it is their claim of what they were shown. It can
 only be dismissed: there is nothing to hide and nobody to suspend.
 
+Each report's `target.version` fingerprints the text shown. A `DISMISS` that
+sends it back as `version` gets a 409 if the text has changed since.
+
 Blocking (`services/blocks.ts`) is one-way and silent. The blocker's reads of
 comments, club threads, channel posts and notifications leave the blocked
 person out; the blocked person gets a 403 when they follow the blocker or

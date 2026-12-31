@@ -93,6 +93,7 @@
  * for something that was taken down is credit for nothing.
  */
 
+import { createHash } from "node:crypto";
 import { Temporal } from "temporal-polyfill";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
@@ -218,6 +219,8 @@ export interface ReportedContent {
   id: string;
   /** The body, cut to `EXCERPT_LENGTH` -- except an AI answer, which is whole. */
   excerpt: string;
+  /** Fingerprint of the text shown; sent back with a dismissal. */
+  version: string;
   hidden: boolean;
   author: ModerationUser;
   /** Where to go and read it in context, as a web-app path. */
@@ -308,6 +311,11 @@ function isoOf(value: unknown): string {
 
 function emptyPage<T>(page: number, limit: number): Page<T> {
   return { items: [], page, limit, total: 0, totalPages: 0, hasMore: false };
+}
+
+/** What was read, without keeping it. */
+export function versionOf(body: string): string {
+  return createHash("sha256").update(body).digest("hex");
 }
 
 function excerptOf(body: string): string {
@@ -1208,6 +1216,7 @@ async function hydrateReports(rows: ReportRow[]): Promise<Report[]> {
                   target.type === "AI_ANSWER"
                     ? target.body
                     : excerptOf(target.body),
+                version: versionOf(target.body),
                 hidden: target.hidden,
                 author,
                 href: target.href,
@@ -1303,7 +1312,9 @@ export async function readModerationTarget(
   id: string,
 ): Promise<ModerationTarget | null> {
   const target = await loadTarget(type, id);
-  return target ? { body: target.body, hidden: target.hidden } : null;
+  // A private list is its owner's alone: its words are never sent to a model.
+  if (!target || (type === "READING_LIST" && target.reachable === false)) return null;
+  return { body: target.body, hidden: target.hidden };
 }
 
 export interface AutomatedReportInput {
@@ -1530,6 +1541,8 @@ export async function listReports(
 export interface ResolveInput {
   action: ReportAction;
   note?: string | undefined;
+  /** `ReportedContent.version` as the moderator saw it. */
+  version?: string;
 }
 
 /**
@@ -1582,6 +1595,19 @@ export async function resolveReport(
     // got to it. Dismissing still works, which is how such a report is closed.
     throw HttpError.notFound(
       "That content no longer exists, so it can only be dismissed.",
+    );
+  }
+
+  // A dismissal approves what the moderator read. An open report can outlive
+  // that text, and approving the new words unseen would restore and protect them.
+  if (
+    input.action === "DISMISS" &&
+    input.version !== undefined &&
+    target &&
+    versionOf(target.body) !== input.version
+  ) {
+    throw HttpError.conflict(
+      "That content changed after you opened it. Read it again before dismissing.",
     );
   }
 

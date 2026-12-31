@@ -204,6 +204,11 @@ export function ModerationQueuePage() {
           report={acting}
           onClose={() => setActing(null)}
           onResolved={onResolved}
+          onStale={(message) => {
+            setActing(null)
+            showToast({ tone: 'error', message })
+            setRevision((current) => current + 1)
+          }}
         />
       ) : null}
     </>
@@ -350,10 +355,13 @@ function ResolveDialog({
   report,
   onClose,
   onResolved,
+  onStale,
 }: {
   report: Report
   onClose: () => void
   onResolved: (report: Report) => void
+  /** The content changed under the moderator; the queue is re-read. */
+  onStale: (message: string) => void
 }) {
   /**
    * A report whose content is gone can only be dismissed -- the API says so
@@ -380,9 +388,14 @@ function ResolveDialog({
       const updated = await moderationApi.resolveReport(report.id, {
         action,
         ...(note.trim() ? { note: note.trim() } : {}),
+        ...(report.target ? { version: report.target.version } : {}),
       })
       onResolved(updated)
     } catch (cause) {
+      if (action === 'DISMISS' && cause instanceof ApiError && cause.status === 409) {
+        onStale(cause.message)
+        return
+      }
       setError(
         cause instanceof ApiError
           ? cause.message
