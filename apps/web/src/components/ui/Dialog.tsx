@@ -16,7 +16,7 @@ interface DialogProps {
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg'
   /**
-   * When false, Esc and backdrop clicks are ignored — set this while a submit
+   * When false, Esc, backdrop clicks and the close button are ignored — set this while a submit
    * is in flight so a stray click can't discard the user's work.
    */
   dismissible?: boolean
@@ -120,6 +120,7 @@ export function Dialog({
               size="sm"
               iconOnly
               aria-label="Close dialog"
+              disabled={!dismissible}
               onClick={onClose}
               startIcon={<Icon name="close" />}
             />

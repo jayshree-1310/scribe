@@ -1190,6 +1190,11 @@ export async function listRevisions(
   return rows.map((row) => ({ ...row, replacedAt: toIso(row.replacedAt)! }));
 }
 
+/**
+ * One version as restoring it would leave the chapter: without the
+ * `[media:<id>]` lines of attachments removed since. The file is gone, so the
+ * line would only show as a raw tag.
+ */
 async function loadRevision(
   client: Orm,
   chapterId: string,
@@ -1209,7 +1214,21 @@ async function loadRevision(
 
   if (!row) throw HttpError.notFound(REVISION_NOT_FOUND);
 
-  return { ...row, replacedAt: toIso(row.replacedAt)! };
+  const media = await client.orm.content.Multimedia.select("id")
+    .where((item) => item.chapterId.eq(chapterId))
+    .all();
+  const attached = new Set(media.map((item) => item.id));
+  const content = row.content.replace(
+    /^\[media:([\w-]+)\]$\n{0,2}/gm,
+    (line, id: string) => (attached.has(id) ? line : ""),
+  );
+
+  return {
+    ...row,
+    // A tag on the last line leaves the blank lines above it behind.
+    content: content === row.content ? content : content.trimEnd(),
+    replacedAt: toIso(row.replacedAt)!,
+  };
 }
 
 export async function getRevision(
@@ -1252,10 +1271,25 @@ async function writeChapter(
   chapterId: string,
   change: ChapterPatch | { revisionId: string },
 ): Promise<AuthoredChapter> {
-  const timestamp = now();
   const restoring = "revisionId" in change;
 
   const { storyId, patch } = await db.transaction(async (tx) => {
+    // Holds the chapter until this commits. Without it, two saves at once (a
+    // phone and a laptop) could both read the same old text, and the one
+    // written first would end up in neither the chapter nor its history.
+    // Only the author's own row, so nobody else can make their saves wait, and
+    // `NO KEY` because a like holds the story while it checks that the chapter
+    // exists: a full `FOR UPDATE` would block that check and deadlock.
+    await tx.query(
+      db.raw.sql`
+        SELECT 1 FROM "content"."chapter" AS c
+          JOIN "content"."story" AS s ON s."id" = c."storyId"
+         WHERE c."id" = ${chapterId} AND s."authorId" = ${userId}
+           FOR NO KEY UPDATE OF c
+      `.affectedCount().build(),
+    );
+    const timestamp = now();
+
     const { chapter, story } = await ownedChapter(tx, chapterId, userId);
 
     await assertMayChangePublic(tx.orm, userId, isPublic(chapter, story));

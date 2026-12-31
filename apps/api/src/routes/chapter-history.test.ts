@@ -176,6 +176,86 @@ describe.skipIf(!available)("chapter version history", () => {
     });
   });
 
+  it("loses no text when several saves land at once", async () => {
+    const texts = Array.from({ length: 8 }, (_, index) =>
+      `Draft ${index}. `.repeat(40).trim(),
+    );
+    const chapter = await newChapter(texts[0]!);
+    await Promise.all(texts.slice(1).map((content) => edit(chapter, { content })));
+
+    const { body } = await api.request(`/api/author/chapters/${chapter}/revisions`, {
+      as: authorId,
+    });
+    const kept = await Promise.all(
+      body.revisions.map(async (version: { id: string }) =>
+        (await read(chapter, version.id)).body.revision.content,
+      ),
+    );
+    const now = await db.orm.content.Chapter.select("content")
+      .where((row) => row.id.eq(chapter))
+      .first();
+
+    // Each text exactly once: in the chapter, or in its history.
+    expect([...kept, now!.content].sort()).toEqual([...texts].sort());
+  });
+
+  it("does not deadlock with a like on the same chapter", async () => {
+    const chapter = await newChapter("Liked while it is being edited.");
+
+    let saving: Promise<void> | undefined;
+    await db.transaction(async (tx) => {
+      // The order a like takes its locks in: the story, then the chapter it
+      // points at. The save, started in between, holds the chapter and waits
+      // for the story.
+      await tx.query(
+        db.raw.sql`
+          UPDATE "content"."story" SET "likeCount" = "likeCount" + 1
+           WHERE "id" = (SELECT "storyId" FROM "content"."chapter" WHERE "id" = ${chapter})
+        `.affectedCount().build(),
+      );
+      saving = edit(chapter, { content: "Edited while it is being liked." });
+      saving.catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      await tx.query(
+        db.raw.sql`
+          INSERT INTO "engagement"."chapterLike" ("userId", "chapterId", "createdAt")
+          VALUES (${intruderId}, ${chapter}, now())
+        `.affectedCount().build(),
+      );
+    });
+
+    await saving;
+  });
+
+  it("restores without the tags of attachments removed since", async () => {
+    const chapter = await newChapter("Before.");
+    const added = await api.request(`/api/author/chapters/${chapter}/multimedia`, {
+      method: "POST",
+      as: authorId,
+      body: { type: "LINK", url: "https://example.com/map", caption: "Map" },
+    });
+    expect(added.status).toBe(201);
+    const kept = `[media:${added.body.multimedia.id}]`;
+    const gone = `[media:${crypto.randomUUID()}]`;
+
+    const version = await db.orm.content.ChapterRevision.select("id").create({
+      chapterId: chapter,
+      title: "One",
+      content: `Start.\n\n${gone}\n\nMiddle.\n\n${kept}\n\nEnd.\n\n${gone}`,
+      wordCount: 5,
+      replacedAt: Temporal.Now.instant(),
+    });
+
+    const expected = `Start.\n\nMiddle.\n\n${kept}\n\nEnd.`;
+
+    // What the author is shown before restoring is what they then get.
+    expect((await read(chapter, version.id)).body.revision.content).toBe(expected);
+    const { status, body } = await restore(chapter, version.id);
+    expect(status).toBe(200);
+    expect(body.chapter.content).toBe(expected);
+  });
+
   it("404s anybody but the author, and a version of a different chapter", async () => {
     const chapter = await newChapter("Private.");
     await edit(chapter, { content: "Still private." });

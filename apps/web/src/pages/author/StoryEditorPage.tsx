@@ -1563,12 +1563,15 @@ export function StoryEditorPage() {
                       </MenuItem>
                     ) : null}
 
-                    <MenuItem
-                      icon={<Icon name="clock" size="1rem" />}
-                      onSelect={() => void openHistory(chapter)}
-                    >
-                      Version history
-                    </MenuItem>
+                    {/* A chapter never saved has no history, and asking would create it. */}
+                    {chapter.id !== null ? (
+                      <MenuItem
+                        icon={<Icon name="clock" size="1rem" />}
+                        onSelect={() => void openHistory(chapter)}
+                      >
+                        Version history
+                      </MenuItem>
+                    ) : null}
 
                     {index > 0 ? (
                       <MenuItem
