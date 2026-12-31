@@ -457,6 +457,17 @@ export async function updateChannel(
       row.id.eq(channel.id),
     ).update(changes);
 
+    if (changes["name"] !== undefined) {
+      await tx.query(
+        db.raw.sql`
+          UPDATE "notifications"."notification"
+             SET "title" = ${input.name!}
+           WHERE "sourceType" = 'CHANNEL_POST'
+             AND "sourceId" IN (SELECT "id" FROM "channels"."channelPost" WHERE "channelId" = ${channel.id})
+        `.affectedCount().build(),
+      );
+    }
+
     return channel.id;
   });
 
@@ -763,6 +774,11 @@ export async function deletePost(
   await db.transaction(async (tx) => {
     const post = await ownedPost(tx, postId, userId);
 
+    await tx.orm.channels.ChannelPost.where((row) =>
+      row.id.eq(post.id),
+    ).delete();
+
+    // After the post: deleting it waits for a fan-out still writing its bells.
     await tx.query(
       db.raw.sql`
         DELETE FROM "notifications"."notification"
@@ -770,10 +786,6 @@ export async function deletePost(
            AND "sourceId" = ${post.id}
       `.affectedCount().build(),
     );
-
-    await tx.orm.channels.ChannelPost.where((row) =>
-      row.id.eq(post.id),
-    ).delete();
   });
 }
 

@@ -1368,6 +1368,19 @@ export async function deleteChapter(
       tx.orm.ai.ChapterSummary.where((row) => row.chapterId.eq(chapterId)),
     );
 
+    // The bells quote these words, and are found through the rows, so they go
+    // first. Locked, so that a fan-out still writing them finishes before that.
+    await tx.query(
+      db.raw.sql`SELECT "id" FROM "engagement"."comment" WHERE "chapterId" = ${chapterId} FOR UPDATE`.affectedCount().build(),
+    );
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'COMMENT'
+           AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "chapterId" = ${chapterId})
+      `.affectedCount().build(),
+    );
+
     // Likes on this chapter's comments, then the comments -- threads and
     // replies in one statement, for the reason `services/removal.ts` gives.
     await tx.query(

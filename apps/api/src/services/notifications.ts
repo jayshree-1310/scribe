@@ -169,6 +169,12 @@ export const MAX_PAGE_SIZE = 50;
  */
 export const EXCERPT_LENGTH = 180;
 
+/*
+ * The list, channel, club and comment fan-outs end in `FOR SHARE OF` the rows
+ * they quote. An edit or delete then waits until the copies exist, and can reach
+ * them. The story, chapter and beta fan-outs do not do this yet.
+ */
+
 const NOTIFICATION_NOT_FOUND = "That notification could not be found.";
 
 /* Events ----------------------------------------------------------------- */
@@ -399,6 +405,7 @@ async function notifyListFollowers(entryId: string): Promise<void> {
                 AND earlier."type" = 'LIST_ADDITION'
                 AND earlier."readAt" IS NULL
            )
+       FOR SHARE OF list
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -463,6 +470,7 @@ async function notifyListedAuthor(entryId: string): Promise<void> {
                 AND (earlier."readAt" IS NULL
                      OR earlier."excerpt" = left(story."title", ${EXCERPT_LENGTH}))
            )
+       FOR SHARE OF list
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -532,6 +540,7 @@ async function notifyListOwner(listId: string, followerId: string): Promise<void
                                   AND block."blockedId" = earlier."actorId"
                              )))
            )
+       FOR SHARE OF list
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -638,6 +647,7 @@ async function notifySubscribers(postId: string): Promise<void> {
               WHERE mute."userId" = sub."userId"
                 AND mute."type" = 'CHANNEL_POST'
            )
+       FOR SHARE OF post, ch
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -704,6 +714,7 @@ async function notifyThreadParticipants(commentId: string): Promise<void> {
               WHERE mute."userId" = member."userId"
                 AND mute."type" = 'COMMENT_REPLY'
            )
+       FOR SHARE OF reply
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -754,6 +765,7 @@ async function notifyCommentParent(commentId: string): Promise<void> {
               WHERE mute."userId" = parent."userId"
                 AND mute."type" = 'COMMENT_REPLY'
            )
+       FOR SHARE OF reply
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -811,6 +823,7 @@ async function notifyStoryAuthor(commentId: string): Promise<void> {
               WHERE mute."userId" = story."authorId"
                 AND mute."type" = 'STORY_COMMENT'
            )
+       FOR SHARE OF comment
   `.affectedCount().build();
 
   await db.runtime().query(plan);
@@ -856,6 +869,7 @@ async function notifyClub(discussionId: string): Promise<void> {
               WHERE mute."userId" = member."userId"
                 AND mute."type" = 'CLUB_DISCUSSION'
            )
+       FOR SHARE OF post, club
   `.affectedCount().build();
 
   const reply = db.raw.sql`
@@ -882,6 +896,7 @@ async function notifyClub(discussionId: string): Promise<void> {
               WHERE mute."userId" = parent."userId"
                 AND mute."type" = 'COMMENT_REPLY'
            )
+       FOR SHARE OF post, club
   `.affectedCount().build();
 
   await db.runtime().query(thread);

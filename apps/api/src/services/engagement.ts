@@ -623,6 +623,19 @@ export async function deleteComment(
       throw HttpError.forbidden("That comment is not yours to delete.");
     }
 
+    // The bells quote these words, and are found through the rows, so they go
+    // first. Locked, so that a fan-out still writing them finishes before that.
+    await tx.query(
+      db.raw.sql`SELECT "id" FROM "engagement"."comment" WHERE "id" = ${row.id} OR "parentId" = ${row.id} FOR UPDATE`.affectedCount().build(),
+    );
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'COMMENT'
+           AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "id" = ${row.id} OR "parentId" = ${row.id})
+      `.affectedCount().build(),
+    );
+
     /**
      * Likes before the rows they point at, and the replies' likes before the
      * thread's: `commentLike_commentId_fkey` would otherwise refuse the

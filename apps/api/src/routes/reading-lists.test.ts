@@ -249,6 +249,8 @@ describe.skipIf(!available)("reading lists", () => {
     expect(await titles()).toEqual(["Kind name"]);
     await patch({ isPublic: false, name: "Secret name" });
     expect(await titles()).toEqual(["A private list"]);
+    // The owner's own follow bell keeps the name: it is theirs.
+    expect((await notificationsOf(curator, "LIST_FOLLOW")).map((item) => item.title)).toContain("Secret name");
     await patch({ isPublic: true });
     expect(await titles()).toEqual(["Secret name"]);
     // Deleting sweeps its bells, so the tests below start as they expect.

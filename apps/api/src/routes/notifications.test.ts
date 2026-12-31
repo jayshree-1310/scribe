@@ -139,6 +139,25 @@ describe.skipIf(!available)("channel posts", () => {
     expect((await api.request(path, { method: "DELETE", as: author })).status).toBeLessThan(300);
     expect(await excerpts()).not.toContain("Kind title");
   });
+
+  it("follows a renamed channel, and goes when the channel does", async () => {
+    const own = await api.createChannel({ name: "Rude channel", authorId: author });
+    await api.subscribeToChannel({ channelId: own.id, userId: subscriber });
+    await api.request(`/api/channels/${own.id}/posts`, {
+      method: "POST",
+      as: author,
+      body: { title: "Hello", content: "Body." },
+    });
+    await settle();
+    const titles = async () => (await inbox(subscriber)).items.map((item) => item.title);
+
+    await api.request(`/api/channels/${own.id}`, { method: "PATCH", as: author, body: { name: "Kind channel" } });
+    expect(await titles()).toContain("Kind channel");
+    expect(await titles()).not.toContain("Rude channel");
+
+    expect((await api.request(`/api/channels/${own.id}`, { method: "DELETE", as: author })).status).toBeLessThan(300);
+    expect(await titles()).not.toContain("Kind channel");
+  });
 });
 
 describe.skipIf(!available)("club discussions", () => {
@@ -176,6 +195,51 @@ describe.skipIf(!available)("club discussions", () => {
     // ...and the rest of the club does not. A thread with twenty replies is
     // otherwise twenty notifications for every member.
     expect((await inbox(reader)).total).toBe(before);
+  });
+
+  it("follows a renamed club, and goes when the club does", async () => {
+    const own = await api.createClub({ name: "Rude club", creatorId: author });
+    await api.request(`/api/clubs/${own.slug}/join`, { method: "POST", as: subscriber });
+    const thread = await api.request(`/api/clubs/${own.slug}/discussions`, {
+      method: "POST",
+      as: author,
+      body: { body: "Hello." },
+    });
+    expect(thread.status).toBe(201);
+    await settle();
+    const titles = async () => (await inbox(subscriber)).items.map((item) => item.title);
+    expect(await titles()).toContain("Rude club");
+
+    await api.request(`/api/clubs/${own.slug}`, { method: "PATCH", as: author, body: { name: "Kind club" } });
+    expect(await titles()).toContain("Kind club");
+    expect(await titles()).not.toContain("Rude club");
+
+    expect((await api.request(`/api/clubs/${own.slug}`, { method: "DELETE", as: author })).status).toBeLessThan(300);
+    expect(await titles()).not.toContain("Kind club");
+  });
+
+  it("keeps no excerpt of a deleted thread or its replies", async () => {
+    const path = `/api/clubs/${club.slug}/discussions`;
+    const thread = await api.request<{ discussion: { id: string } }>(path, {
+      method: "POST",
+      as: author,
+      body: { body: "A thread to retract." },
+    });
+    expect(thread.status).toBe(201);
+    await api.request(path, {
+      method: "POST",
+      as: member,
+      body: { body: "An answer to retract.", parentId: thread.body.discussion.id },
+    });
+    await settle();
+    const excerpts = async () =>
+      [...(await inbox(member)).items, ...(await inbox(author)).items].map((item) => item.excerpt);
+    expect(await excerpts()).toEqual(expect.arrayContaining(["A thread to retract.", "An answer to retract."]));
+
+    const gone = await api.request(`/api/clubs/discussions/${thread.body.discussion.id}`, { method: "DELETE", as: author });
+    expect(gone.status).toBeLessThan(300);
+    expect(await excerpts()).not.toContain("A thread to retract.");
+    expect(await excerpts()).not.toContain("An answer to retract.");
   });
 });
 
@@ -226,6 +290,22 @@ describe.skipIf(!available)("story comments", () => {
      * the rule it is about.
      */
     expect(await countStoryComments()).toBe(before);
+  });
+
+  it("keeps no excerpt of a deleted comment", async () => {
+    const posted = await api.request<{ comment: { id: string } }>(`/api/stories/${story.slug}/comments`, {
+      method: "POST",
+      as: member,
+      body: { content: "Words to take back." },
+    });
+    expect(posted.status).toBe(201);
+    await settle();
+    const excerpts = async () => (await inbox(author)).items.map((item) => item.excerpt);
+    expect(await excerpts()).toContain("Words to take back.");
+
+    const gone = await api.request(`/api/comments/${posted.body.comment.id}`, { method: "DELETE", as: member });
+    expect(gone.status).toBeLessThan(300);
+    expect(await excerpts()).not.toContain("Words to take back.");
   });
 
   it("tells the author of the comment a reply answers", async () => {

@@ -816,19 +816,23 @@ export async function updateReadingList(
     // the list by it, as with channels and stories.
     await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).update(changes);
 
-    // Bells hold a copy of the name. It follows a rename while the list is
-    // public; a private list's name is its owner's alone, and is not checked,
-    // so its bells carry neither the old name nor the new one.
-    if (reworded || revisibled) {
-      const shown = (input.isPublic ?? list.isPublic)
-        ? (input.name ?? list.name)
-        : PRIVATE_LIST_TITLE;
+    // Bells hold a copy of the name. A private list's name is its owner's
+    // alone, and is not checked, so nobody else's bells carry it. Read from the
+    // saved row: another save may have changed it since `list` was read.
+    // On what was sent, not on what differs from the row read above: an
+    // overlapping save may have changed that since. Safe to run twice.
+    if (input.name !== undefined || input.isPublic !== undefined) {
       await tx.query(
         db.raw.sql`
-          UPDATE "notifications"."notification"
-             SET "title" = ${shown}
-           WHERE "sourceType" = 'READING_LIST'
-             AND "sourceId" = ${list.id}
+          UPDATE "notifications"."notification" AS bell
+             SET "title" = CASE
+                   WHEN saved."isPublic" OR bell."userId" = saved."userId" THEN saved."name"
+                   ELSE ${PRIVATE_LIST_TITLE}::text
+                 END
+            FROM "lists"."readingList" AS saved
+           WHERE saved."id" = ${list.id}
+             AND bell."sourceType" = 'READING_LIST'
+             AND bell."sourceId" = saved."id"
         `.affectedCount().build(),
       );
     }
@@ -856,6 +860,10 @@ export async function deleteReadingList(
   await db.transaction(async (tx) => {
     const list = await ownedList(tx, slugOrId, userId);
 
+    // The list first: the delete waits for any fan-out still writing bells
+    // about it, so the sweep below sees them.
+    await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).delete();
+
     await tx.query(
       db.raw.sql`
         DELETE FROM "notifications"."notification"
@@ -863,8 +871,6 @@ export async function deleteReadingList(
            AND "sourceId" = ${list.id}
       `.affectedCount().build(),
     );
-
-    await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).delete();
   });
 }
 

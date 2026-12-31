@@ -587,6 +587,18 @@ export async function deleteAccount(
      * the ORM's row-at-a-time delete can take a thread before its replies (see
      * `services/removal.ts`). Likes on any of those rows go first.
      */
+    // The bells quote these words, and are found through the rows, so they go
+    // first. Locked, so that a fan-out still writing them finishes before that.
+    await tx.query(
+      db.raw.sql`SELECT "id" FROM "engagement"."comment" WHERE "userId" = ${userId} OR "parentId" IN (SELECT "id" FROM "engagement"."comment" WHERE "userId" = ${userId}) FOR UPDATE`.affectedCount().build(),
+    );
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'COMMENT'
+           AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "userId" = ${userId} OR "parentId" IN (SELECT "id" FROM "engagement"."comment" WHERE "userId" = ${userId}))
+      `.affectedCount().build(),
+    );
     await tx.query(
       db.raw.sql`
         DELETE FROM "engagement"."commentLike"
@@ -738,6 +750,19 @@ export async function deleteAccount(
     for (const { id: channelId } of channels) {
       await removeChannel(tx, channelId);
     }
+
+    // The bells quote these words, and are found through the rows, so they go
+    // first. Locked, so that a fan-out still writing them finishes before that.
+    await tx.query(
+      db.raw.sql`SELECT "id" FROM "clubs"."clubDiscussion" WHERE "userId" = ${userId} OR "parentId" IN (SELECT "id" FROM "clubs"."clubDiscussion" WHERE "userId" = ${userId}) FOR UPDATE`.affectedCount().build(),
+    );
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'CLUB_DISCUSSION'
+           AND "sourceId" IN (SELECT "id" FROM "clubs"."clubDiscussion" WHERE "userId" = ${userId} OR "parentId" IN (SELECT "id" FROM "clubs"."clubDiscussion" WHERE "userId" = ${userId}))
+      `.affectedCount().build(),
+    );
 
     /**
      * What they posted in other people's clubs, and the replies under their

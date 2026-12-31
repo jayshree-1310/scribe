@@ -706,6 +706,18 @@ export async function updateClub(
       changes,
     );
 
+    // Thread and reply bells hold a copy of the name.
+    if (changes["name"] !== undefined) {
+      await tx.query(
+        db.raw.sql`
+          UPDATE "notifications"."notification"
+             SET "title" = ${input.name!}
+           WHERE "sourceType" = 'CLUB_DISCUSSION'
+             AND "sourceId" IN (SELECT "id" FROM "clubs"."clubDiscussion" WHERE "clubId" = ${club.id})
+        `.affectedCount().build(),
+      );
+    }
+
     return club.id;
   });
 
@@ -1211,6 +1223,19 @@ export async function deleteDiscussion(
         throw HttpError.forbidden("That post is not yours to delete.");
       }
     }
+
+    // The bells quote these words, and are found through the rows, so they go
+    // first. Locked, so that a fan-out still writing them finishes before that.
+    await tx.query(
+      db.raw.sql`SELECT "id" FROM "clubs"."clubDiscussion" WHERE "id" = ${row.id} OR "parentId" = ${row.id} FOR UPDATE`.affectedCount().build(),
+    );
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'CLUB_DISCUSSION'
+           AND "sourceId" IN (SELECT "id" FROM "clubs"."clubDiscussion" WHERE "id" = ${row.id} OR "parentId" = ${row.id})
+      `.affectedCount().build(),
+    );
 
     // The post and, for a thread, every reply under it, in one statement:
     // Postgres checks the self-referencing foreign key at the end of the

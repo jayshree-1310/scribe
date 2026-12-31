@@ -67,6 +67,19 @@ export async function removeStory(tx: Tx, storyId: string): Promise<void> {
     `.affectedCount().build(),
   );
 
+  // The bells quote these words, and are found through the rows, so they go
+  // first. Locked, so that a fan-out still writing them finishes before that.
+  await tx.query(
+    db.raw.sql`SELECT "id" FROM "engagement"."comment" WHERE "storyId" = ${storyId} FOR UPDATE`.affectedCount().build(),
+  );
+  await tx.query(
+    db.raw.sql`
+      DELETE FROM "notifications"."notification"
+       WHERE "sourceType" = 'COMMENT'
+         AND "sourceId" IN (SELECT "id" FROM "engagement"."comment" WHERE "storyId" = ${storyId})
+    `.affectedCount().build(),
+  );
+
   // Likes on the story's comments, then the comments -- threads and replies
   // together, see the header.
   await tx.query(
@@ -120,6 +133,22 @@ export async function removeStory(tx: Tx, storyId: string): Promise<void> {
 
 /** Deletes a club with its whole membership roll and every discussion in it. */
 export async function removeClub(tx: Tx, clubId: string): Promise<void> {
+  // The bells first: they are found through the rows. Locked, so that a
+  // fan-out still writing them finishes before they are removed.
+  await tx.query(
+    db.raw.sql`SELECT "id" FROM "clubs"."clubDiscussion" WHERE "clubId" = ${clubId} FOR UPDATE`.affectedCount().build(),
+  );
+  // Then the club itself, whose name the bells also quote.
+  await tx.query(
+    db.raw.sql`SELECT "id" FROM "clubs"."bookClub" WHERE "id" = ${clubId} FOR UPDATE`.affectedCount().build(),
+  );
+  await tx.query(
+    db.raw.sql`
+      DELETE FROM "notifications"."notification"
+       WHERE "sourceType" = 'CLUB_DISCUSSION'
+         AND "sourceId" IN (SELECT "id" FROM "clubs"."clubDiscussion" WHERE "clubId" = ${clubId})
+    `.affectedCount().build(),
+  );
   await tx.query(
     db.raw.sql`DELETE FROM "clubs"."clubDiscussion" WHERE "clubId" = ${clubId}`.affectedCount().build(),
   );
@@ -133,7 +162,15 @@ export async function removeClub(tx: Tx, clubId: string): Promise<void> {
 
 /** Deletes a channel with all its posts and subscriptions. */
 export async function removeChannel(tx: Tx, channelId: string): Promise<void> {
-  // The bells first: they are found through the posts.
+  // The bells first: they are found through the rows. Locked, so that a
+  // fan-out still writing them finishes before they are removed.
+  await tx.query(
+    db.raw.sql`SELECT "id" FROM "channels"."channelPost" WHERE "channelId" = ${channelId} FOR UPDATE`.affectedCount().build(),
+  );
+  // Then the channel itself, whose name the bells also quote.
+  await tx.query(
+    db.raw.sql`SELECT "id" FROM "channels"."broadcastChannel" WHERE "id" = ${channelId} FOR UPDATE`.affectedCount().build(),
+  );
   await tx.query(
     db.raw.sql`
       DELETE FROM "notifications"."notification"
