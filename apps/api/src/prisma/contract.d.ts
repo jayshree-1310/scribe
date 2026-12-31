@@ -33,9 +33,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'15a6514d3c4a057edede7bb9db972e3a0b7bf4ca73fc7d3bba767093bd9069e6'>;
+  StorageHashBase<'cd66289bf18e66ace01d13396097e963b1d633c3d0a09dd13ab6db65854229de'>;
 export type ExecutionHash =
-  ExecutionHashBase<'b3749030672b43348b451495d8e5a135037f5ebb1ddec6b0485e763255688484'>;
+  ExecutionHashBase<'86e6e9b6b7bdfbb0e3870eae21bee18fb8496b143dd5ee250e15be2802d03bb1'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -636,6 +636,14 @@ export type FieldOutputTypes = {
       readonly hiddenAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly hiddenPublishedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly scheduledAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+    };
+    readonly ChapterRevision: {
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly chapterId: CodecTypes['pg/text@1']['output'];
+      readonly title: CodecTypes['pg/text@1']['output'];
+      readonly content: CodecTypes['pg/text@1']['output'];
+      readonly wordCount: CodecTypes['pg/int4@1']['output'];
+      readonly replacedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly Genre: {
       readonly id: CodecTypes['pg/text@1']['output'];
@@ -1292,6 +1300,14 @@ export type FieldInputTypes = {
       readonly hiddenPublishedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly scheduledAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
     };
+    readonly ChapterRevision: {
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly chapterId: CodecTypes['pg/text@1']['input'];
+      readonly title: CodecTypes['pg/text@1']['input'];
+      readonly content: CodecTypes['pg/text@1']['input'];
+      readonly wordCount: CodecTypes['pg/int4@1']['input'];
+      readonly replacedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
     readonly Genre: {
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
@@ -1947,6 +1963,14 @@ export type StorageColumnTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly wordCount: CodecTypes['pg/int4@1']['output'];
     };
+    readonly chapterRevision: {
+      readonly chapterId: CodecTypes['pg/text@1']['output'];
+      readonly content: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly replacedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly title: CodecTypes['pg/text@1']['output'];
+      readonly wordCount: CodecTypes['pg/int4@1']['output'];
+    };
     readonly genre: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly hue: CodecTypes['pg/int4@1']['output'];
@@ -2600,6 +2624,14 @@ export type StorageColumnInputTypes = {
       readonly storyId: CodecTypes['pg/text@1']['input'];
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly wordCount: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly chapterRevision: {
+      readonly chapterId: CodecTypes['pg/text@1']['input'];
+      readonly content: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly replacedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly title: CodecTypes['pg/text@1']['input'];
       readonly wordCount: CodecTypes['pg/int4@1']['input'];
     };
     readonly genre: {
@@ -5831,6 +5863,71 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly chapterRevision: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly chapterId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly title: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly content: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly wordCount: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly replacedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'chapterRevision_chapterId_replacedAt_idx_33259602';
+                  readonly prefix: 'chapterRevision_chapterId_replacedAt_idx';
+                  readonly columns: readonly ['chapterId', 'replacedAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'chapterRevision_chapterId_idx_411dd3d6';
+                  readonly prefix: 'chapterRevision_chapterId_idx';
+                  readonly columns: readonly ['chapterId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'content' & NamespaceId;
+                    readonly tableName: 'chapterRevision';
+                    readonly columns: readonly ['chapterId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'content' & NamespaceId;
+                    readonly tableName: 'chapter';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly genre: {
               columns: {
                 readonly id: {
@@ -8013,6 +8110,10 @@ type ContractBase = Omit<
     };
     readonly story: { readonly namespace: 'content' & NamespaceId; readonly model: 'Story' };
     readonly chapter: { readonly namespace: 'content' & NamespaceId; readonly model: 'Chapter' };
+    readonly chapterRevision: {
+      readonly namespace: 'content' & NamespaceId;
+      readonly model: 'ChapterRevision';
+    };
     readonly multimedia: {
       readonly namespace: 'content' & NamespaceId;
       readonly model: 'Multimedia';
@@ -11254,6 +11355,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['chapterId'];
                 };
               };
+              readonly revisions: {
+                readonly to: {
+                  readonly namespace: 'content' & NamespaceId;
+                  readonly model: 'ChapterRevision';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['chapterId'];
+                };
+              };
               readonly story: {
                 readonly to: {
                   readonly namespace: 'content' & NamespaceId;
@@ -11304,6 +11416,62 @@ type ContractBase = Omit<
                 readonly hiddenAt: { readonly column: 'hiddenAt' };
                 readonly hiddenPublishedAt: { readonly column: 'hiddenPublishedAt' };
                 readonly scheduledAt: { readonly column: 'scheduledAt' };
+              };
+            };
+          };
+          readonly ChapterRevision: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly chapterId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly content: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly wordCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly replacedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly chapter: {
+                readonly to: {
+                  readonly namespace: 'content' & NamespaceId;
+                  readonly model: 'Chapter';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['chapterId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'chapterRevision';
+              readonly namespaceId: 'content';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly chapterId: { readonly column: 'chapterId' };
+                readonly title: { readonly column: 'title' };
+                readonly content: { readonly column: 'content' };
+                readonly wordCount: { readonly column: 'wordCount' };
+                readonly replacedAt: { readonly column: 'replacedAt' };
               };
             };
           };
@@ -13384,6 +13552,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly namespace: 'engagement';
             readonly table: 'chapterRead';
+            readonly column: 'id';
+          };
+          readonly onCreate: { readonly kind: 'generator'; readonly id: 'uuidv4' };
+        },
+        {
+          readonly ref: {
+            readonly namespace: 'content';
+            readonly table: 'chapterRevision';
             readonly column: 'id';
           };
           readonly onCreate: { readonly kind: 'generator'; readonly id: 'uuidv4' };

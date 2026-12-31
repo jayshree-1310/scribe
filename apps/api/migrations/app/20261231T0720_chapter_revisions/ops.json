@@ -1,0 +1,161 @@
+[
+  {
+    "id": "table.chapterRevision",
+    "label": "Create table \"chapterRevision\"",
+    "summary": "Creates table \"chapterRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "content",
+        "objectType": "table",
+        "name": "chapterRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"chapterRevision\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"content\".\"chapterRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"chapterRevision\"",
+        "sql": "CREATE TABLE \"content\".\"chapterRevision\" (\n  \"chapterId\" text NOT NULL,\n  \"content\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"replacedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"title\" text NOT NULL,\n  \"wordCount\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"chapterRevision\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"content\".\"chapterRevision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.chapterRevision.chapterRevision_chapterId_idx_411dd3d6",
+    "label": "Create index \"chapterRevision_chapterId_idx_411dd3d6\" on \"chapterRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "content",
+        "objectType": "index",
+        "name": "chapterRevision_chapterId_idx_411dd3d6",
+        "table": "chapterRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"chapterRevision_chapterId_idx_411dd3d6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"content\".\"chapterRevision_chapterId_idx_411dd3d6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"chapterRevision_chapterId_idx_411dd3d6\"",
+        "sql": "CREATE INDEX \"chapterRevision_chapterId_idx_411dd3d6\" ON \"content\".\"chapterRevision\" (\"chapterId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"chapterRevision_chapterId_idx_411dd3d6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"content\".\"chapterRevision_chapterId_idx_411dd3d6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.chapterRevision.chapterRevision_chapterId_replacedAt_idx_33259602",
+    "label": "Create index \"chapterRevision_chapterId_replacedAt_idx_33259602\" on \"chapterRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "content",
+        "objectType": "index",
+        "name": "chapterRevision_chapterId_replacedAt_idx_33259602",
+        "table": "chapterRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"chapterRevision_chapterId_replacedAt_idx_33259602\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"content\".\"chapterRevision_chapterId_replacedAt_idx_33259602\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"chapterRevision_chapterId_replacedAt_idx_33259602\"",
+        "sql": "CREATE INDEX \"chapterRevision_chapterId_replacedAt_idx_33259602\" ON \"content\".\"chapterRevision\" (\"chapterId\", \"replacedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"chapterRevision_chapterId_replacedAt_idx_33259602\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"content\".\"chapterRevision_chapterId_replacedAt_idx_33259602\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.chapterRevision.chapterRevision_chapterId_fkey",
+    "label": "Add foreign key \"chapterRevision_chapterId_fkey\" on \"chapterRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "content",
+        "objectType": "foreignKey",
+        "name": "chapterRevision_chapterId_fkey",
+        "table": "chapterRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"chapterRevision_chapterId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "chapterRevision_chapterId_fkey",
+          "content",
+          "\"content\".\"chapterRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"chapterRevision_chapterId_fkey\"",
+        "sql": "ALTER TABLE \"content\".\"chapterRevision\"\nADD CONSTRAINT \"chapterRevision_chapterId_fkey\"\nFOREIGN KEY (\"chapterId\")\nREFERENCES \"content\".\"chapter\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"chapterRevision_chapterId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "chapterRevision_chapterId_fkey",
+          "content",
+          "\"content\".\"chapterRevision\""
+        ]
+      }
+    ]
+  }
+]

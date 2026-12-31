@@ -100,6 +100,9 @@ The README has the short version.
   write; they turn it on in Settings → Account
 - Create and manage stories, with genres, cover and description
 - Write chapters in a markdown editor with live preview and autosave
+- **Version history** — earlier versions of a chapter are kept while the author
+  writes; compare one with the current text and restore it from the chapter's
+  menu. A restore can be undone the same way
 - Reorder chapters; publish or unpublish either a story or a single chapter
 - **Schedule a chapter** to publish itself at a set time; readers see a
   countdown and are notified when it goes live

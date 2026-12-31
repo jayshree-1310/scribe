@@ -213,9 +213,18 @@ POST   /api/author/chapters/:id/unpublish
 PUT    /api/author/chapters/:id/schedule    # publish by itself at a set time
 DELETE /api/author/chapters/:id/schedule
 
+GET    /api/author/chapters/:id/revisions              # earlier versions, newest first, without their text
+GET    /api/author/chapters/:id/revisions/:revisionId
+POST   /api/author/chapters/:id/revisions/:revisionId/restore
+
 POST   /api/author/chapters/:id/multimedia   # takes a URL, not a file
 DELETE /api/author/multimedia/:id
 ```
+
+Saving a chapter keeps the text it replaces when the newest kept version is at
+least ten minutes old, or when the save cuts 200 characters or more. A restore
+always keeps what it replaces. Each chapter keeps its newest 50 versions; they
+are deleted with the chapter.
 
 ## Comments & ratings — `routes/engagement.ts`
 

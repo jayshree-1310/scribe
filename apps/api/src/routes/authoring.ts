@@ -22,14 +22,17 @@ import {
   createStory,
   deleteChapter,
   deleteStory,
+  getRevision,
   listMyChapters,
   listMyStories,
+  listRevisions,
   publishChapter,
   scheduleChapter,
   unscheduleChapter,
   publishStory,
   removeMultimedia,
   reorderChapters,
+  restoreRevision,
   unpublishChapter,
   unpublishStory,
   updateChapter,
@@ -274,6 +277,41 @@ router.post("/chapters/:id/publish", async (req, res, next) => {
     const { id } = parseOrThrow(idParamSchema, req.params);
 
     res.json({ chapter: await publishChapter(requireUserId(res), id) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const revisionParamSchema = z.object({
+  id: z.uuid("That chapter could not be found."),
+  revisionId: z.uuid("That version could not be found."),
+});
+
+router.get("/chapters/:id/revisions", async (req, res, next) => {
+  try {
+    const { id } = parseOrThrow(idParamSchema, req.params);
+
+    res.json({ revisions: await listRevisions(requireUserId(res), id) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/chapters/:id/revisions/:revisionId", async (req, res, next) => {
+  try {
+    const { id, revisionId } = parseOrThrow(revisionParamSchema, req.params);
+
+    res.json({ revision: await getRevision(requireUserId(res), id, revisionId) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/chapters/:id/revisions/:revisionId/restore", async (req, res, next) => {
+  try {
+    const { id, revisionId } = parseOrThrow(revisionParamSchema, req.params);
+
+    res.json({ chapter: await restoreRevision(requireUserId(res), id, revisionId) });
   } catch (error) {
     next(error);
   }

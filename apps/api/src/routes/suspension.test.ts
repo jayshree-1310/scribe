@@ -51,6 +51,7 @@ const GUARDED = new Set([
   // to work on. See `assertMayChangePublic` in `services/authoring.ts`.
   "authoring.ts PATCH /stories/:id",
   "authoring.ts PATCH /chapters/:id",
+  "authoring.ts POST /chapters/:id/revisions/:revisionId/restore",
   "authoring.ts POST /chapters/:id/multimedia",
   // Beta feedback is private, but it is text that reaches another person.
   "beta.ts POST /feedback",
@@ -351,15 +352,27 @@ describe("suspension coverage", () => {
       "utf8",
     );
 
-    for (const fn of ["updateStory", "updateChapter", "addMultimedia"]) {
-      const start = source.indexOf(`export async function ${fn}(`);
-      expect(start, `authoring.ts no longer exports ${fn}`).toBeGreaterThan(-1);
+    const bodyOf = (fn: string): string => {
+      const start = source.indexOf(`function ${fn}(`);
+      expect(start, `authoring.ts no longer has ${fn}`).toBeGreaterThan(-1);
 
       const end = source.indexOf("\nexport ", start + 1);
-      const body = source.slice(start, end === -1 ? undefined : end);
+      return source.slice(start, end === -1 ? undefined : end);
+    };
+
+    for (const fn of ["updateStory", "writeChapter", "addMultimedia"]) {
       expect(
-        body.includes("assertMayChangePublic"),
+        bodyOf(fn).includes("assertMayChangePublic("),
         `authoring.ts ${fn} does not call assertMayChangePublic`,
+      ).toBe(true);
+    }
+
+    // Typing and restoring a version both change a chapter through the one
+    // guarded function.
+    for (const fn of ["updateChapter", "restoreRevision"]) {
+      expect(
+        bodyOf(fn).includes("return writeChapter("),
+        `authoring.ts ${fn} does not go through writeChapter`,
       ).toBe(true);
     }
   });

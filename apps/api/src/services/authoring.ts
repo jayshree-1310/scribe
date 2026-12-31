@@ -76,6 +76,19 @@ export interface AuthoredMedia {
   displayOrder: number;
 }
 
+/** An earlier version of a chapter, as the history list shows it. */
+export interface ChapterRevisionSummary {
+  id: string;
+  title: string;
+  wordCount: number;
+  /** When a later save replaced it. */
+  replacedAt: string;
+}
+
+export interface ChapterRevision extends ChapterRevisionSummary {
+  content: string;
+}
+
 export const MULTIMEDIA_TYPES = ["IMAGE", "AUDIO", "VIDEO", "LINK"] as const;
 
 export type MultimediaType = (typeof MULTIMEDIA_TYPES)[number];
@@ -1079,22 +1092,178 @@ export async function createChapter(
   return loadChapter(chapterId);
 }
 
+/* Version history -------------------------------------------------------- */
+
+const REVISION_NOT_FOUND = "That version is no longer kept.";
+
+/** Ordinary typing keeps one version per this long; autosave fires every 1.5s. */
+const REVISION_GAP_MS = 10 * 60 * 1000;
+/** A save that takes out this many characters at once always keeps a version. */
+const REVISION_CUT_LENGTH = 200;
+/** Versions kept per chapter. The oldest go first. */
+const REVISIONS_KEPT = 50;
+
+/** How much of `before` is gone from `after`, between what they start and end with alike. */
+function cutLength(before: string, after: string): number {
+  const shortest = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < shortest && before[start] === after[start]) start += 1;
+  let end = 0;
+  while (
+    end < shortest - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end += 1;
+  }
+  return before.length - start - end;
+}
+
+/**
+ * Keeps the chapter as it stands, before a save replaces it.
+ *
+ * Not on every save: autosave would fill the history with half-sentences. A
+ * version is kept when the last one is `REVISION_GAP_MS` old, which covers the
+ * first save of a session, or when the save cuts a passage, which is the
+ * moment an author will want back.
+ */
+async function keepRevision(
+  tx: Tx,
+  chapter: OwnedChapterRow,
+  next: ChapterPatch,
+  timestamp: Temporal.Instant,
+  always: boolean,
+): Promise<void> {
+  const title = next.title ?? chapter.title;
+  const content = next.content ?? chapter.content;
+  if (title === chapter.title && content === chapter.content) return;
+  if (chapter.content.trim().length === 0) return;
+
+  if (!always && cutLength(chapter.content, content) < REVISION_CUT_LENGTH) {
+    const last = await tx.orm.content.ChapterRevision.select("replacedAt")
+      .where((row) => row.chapterId.eq(chapter.id))
+      .orderBy((row) => row.replacedAt.desc())
+      .first();
+    const age = last
+      ? timestamp.epochMilliseconds - Date.parse(String(last.replacedAt))
+      : Infinity;
+    if (age < REVISION_GAP_MS) return;
+  }
+
+  await tx.orm.content.ChapterRevision.create({
+    chapterId: chapter.id,
+    title: chapter.title,
+    content: chapter.content,
+    wordCount: countWords(chapter.content),
+    replacedAt: timestamp,
+  });
+
+  await tx.query(
+    db.raw.sql`
+      DELETE FROM "content"."chapterRevision"
+       WHERE "id" IN (
+         SELECT "id" FROM "content"."chapterRevision"
+          WHERE "chapterId" = ${chapter.id}
+          ORDER BY "replacedAt" DESC, "id" DESC
+         OFFSET ${REVISIONS_KEPT}
+       )
+    `.affectedCount().build(),
+  );
+}
+
+/** A chapter's earlier versions, newest first. Never more than `REVISIONS_KEPT`. */
+export async function listRevisions(
+  userId: string,
+  chapterId: string,
+): Promise<ChapterRevisionSummary[]> {
+  await ownedChapter(db, chapterId, userId);
+
+  const rows = await db.orm.content.ChapterRevision.select(
+    "id",
+    "title",
+    "wordCount",
+    "replacedAt",
+  )
+    .where((row) => row.chapterId.eq(chapterId))
+    .orderBy([(row) => row.replacedAt.desc(), (row) => row.id.desc()])
+    .all();
+
+  return rows.map((row) => ({ ...row, replacedAt: toIso(row.replacedAt)! }));
+}
+
+async function loadRevision(
+  client: Orm,
+  chapterId: string,
+  revisionId: string,
+): Promise<ChapterRevision> {
+  const row = await client.orm.content.ChapterRevision.select(
+    "id",
+    "title",
+    "content",
+    "wordCount",
+    "replacedAt",
+  )
+    .where((revision) => revision.id.eq(revisionId))
+    // Ownership was checked on this chapter, so the version has to be one of its.
+    .where((revision) => revision.chapterId.eq(chapterId))
+    .first();
+
+  if (!row) throw HttpError.notFound(REVISION_NOT_FOUND);
+
+  return { ...row, replacedAt: toIso(row.replacedAt)! };
+}
+
+export async function getRevision(
+  userId: string,
+  chapterId: string,
+  revisionId: string,
+): Promise<ChapterRevision> {
+  await ownedChapter(db, chapterId, userId);
+  return loadRevision(db, chapterId, revisionId);
+}
+
+/**
+ * Puts an earlier version's title and text back. What it replaces is always
+ * kept, so a restore can itself be undone.
+ */
+export function restoreRevision(
+  userId: string,
+  chapterId: string,
+  revisionId: string,
+): Promise<AuthoredChapter> {
+  return writeChapter(userId, chapterId, { revisionId });
+}
+
 /**
  * Edits a chapter's title or body. `wordCount` is rewritten whenever the body
  * is, because the chapter list and every reading-time estimate read it rather
  * than the prose.
  */
-export async function updateChapter(
+export function updateChapter(
   userId: string,
   chapterId: string,
   patch: ChapterPatch,
 ): Promise<AuthoredChapter> {
-  const timestamp = now();
+  return writeChapter(userId, chapterId, patch);
+}
 
-  const storyId = await db.transaction(async (tx) => {
+/** The one path that changes a chapter's words, whether typed or restored. */
+async function writeChapter(
+  userId: string,
+  chapterId: string,
+  change: ChapterPatch | { revisionId: string },
+): Promise<AuthoredChapter> {
+  const timestamp = now();
+  const restoring = "revisionId" in change;
+
+  const { storyId, patch } = await db.transaction(async (tx) => {
     const { chapter, story } = await ownedChapter(tx, chapterId, userId);
 
     await assertMayChangePublic(tx.orm, userId, isPublic(chapter, story));
+
+    const patch: ChapterPatch = restoring
+      ? await loadRevision(tx, chapterId, change.revisionId)
+      : change;
+    await keepRevision(tx, chapter, patch, timestamp, restoring);
 
     const changes: Record<string, unknown> = { updatedAt: timestamp };
 
@@ -1109,7 +1278,7 @@ export async function updateChapter(
     );
 
     await touchStory(tx, chapter.storyId, timestamp);
-    return chapter.storyId;
+    return { storyId: chapter.storyId, patch };
   });
 
   // After the commit, and only when the prose moved: a retitled chapter says

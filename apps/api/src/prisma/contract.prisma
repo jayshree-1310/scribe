@@ -658,6 +658,8 @@ namespace content {
     /// The generated recap of this chapter, if one has ever been asked for.
     /// Optional because it is derived and lazy: most chapters never have one.
     summary        ai.ChapterSummary?
+    /// Earlier versions, for the author's version history.
+    revisions      ChapterRevision[]
     /// This chapter's embedded passages; see `ai.ChapterChunk`.
     embeddingChunks ai.ChapterChunk[]
     /// Places an Ask This Book answer cited this chapter.
@@ -676,6 +678,22 @@ namespace content {
     @@unique([storyId, chapterNumber])
     // The release tick's one question: what is due? Mostly nulls, so small.
     @@index([scheduledAt])
+  }
+
+  /// How a chapter read before a later save replaced it. Written by
+  /// `keepRevision` in `services/authoring.ts`, which also decides which saves
+  /// are worth one and prunes the oldest. Only the author ever sees these.
+  model ChapterRevision {
+    id         String   @id @default(uuid())
+    chapterId  String
+    title      String
+    content    String
+    wordCount  Int
+    replacedAt DateTime @default(now())
+
+    chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+    @@index([chapterId, replacedAt])
   }
 
   model Multimedia {

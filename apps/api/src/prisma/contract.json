@@ -48,6 +48,10 @@
       "model": "ChapterRead",
       "namespace": "engagement"
     },
+    "chapterRevision": {
+      "model": "ChapterRevision",
+      "namespace": "content"
+    },
     "chapterSummary": {
       "model": "ChapterSummary",
       "namespace": "ai"
@@ -5038,6 +5042,21 @@
                   "namespace": "engagement"
                 }
               },
+              "revisions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "chapterId"
+                  ]
+                },
+                "to": {
+                  "model": "ChapterRevision",
+                  "namespace": "content"
+                }
+              },
               "story": {
                 "cardinality": "N:1",
                 "on": {
@@ -5125,6 +5144,93 @@
               },
               "namespaceId": "content",
               "table": "chapter"
+            }
+          },
+          "ChapterRevision": {
+            "fields": {
+              "chapterId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "content": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "replacedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "title": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "wordCount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "chapter": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "chapterId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Chapter",
+                  "namespace": "content"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "chapterId": {
+                  "column": "chapterId"
+                },
+                "content": {
+                  "column": "content"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "replacedAt": {
+                  "column": "replacedAt"
+                },
+                "title": {
+                  "column": "title"
+                },
+                "wordCount": {
+                  "column": "wordCount"
+                }
+              },
+              "namespaceId": "content",
+              "table": "chapterRevision"
             }
           },
           "Genre": {
@@ -12103,6 +12209,88 @@
                 }
               ]
             },
+            "chapterRevision": {
+              "columns": {
+                "chapterId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "content": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "replacedAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "title": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "wordCount": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "chapterId"
+                    ],
+                    "namespaceId": "content",
+                    "tableName": "chapterRevision"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "content",
+                    "tableName": "chapter"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "chapterId"
+                  ],
+                  "name": "chapterRevision_chapterId_idx_411dd3d6",
+                  "prefix": "chapterRevision_chapterId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "chapterId",
+                    "replacedAt"
+                  ],
+                  "name": "chapterRevision_chapterId_replacedAt_idx_33259602",
+                  "prefix": "chapterRevision_chapterId_replacedAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "genre": {
               "columns": {
                 "createdAt": {
@@ -15005,10 +15193,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "15a6514d3c4a057edede7bb9db972e3a0b7bf4ca73fc7d3bba767093bd9069e6"
+    "storageHash": "cd66289bf18e66ace01d13396097e963b1d633c3d0a09dd13ab6db65854229de"
   },
   "execution": {
-    "executionHash": "b3749030672b43348b451495d8e5a135037f5ebb1ddec6b0485e763255688484",
+    "executionHash": "86e6e9b6b7bdfbb0e3870eae21bee18fb8496b143dd5ee250e15be2802d03bb1",
     "mutations": {
       "defaults": [
         {
@@ -15119,6 +15307,17 @@
             "column": "id",
             "namespace": "engagement",
             "table": "chapterRead"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "content",
+            "table": "chapterRevision"
           }
         },
         {

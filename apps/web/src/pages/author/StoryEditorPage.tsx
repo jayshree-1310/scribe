@@ -14,6 +14,7 @@ import {
 import * as storiesApi from '../../data/stories-api'
 import * as authoringApi from '../../data/authoring-api'
 import type { AuthoredMedia } from '../../data/authoring-api'
+import { ChapterHistoryDialog } from './ChapterHistoryDialog'
 import { ScheduleChapterDialog } from './ScheduleChapterDialog'
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -910,6 +911,42 @@ export function StoryEditorPage() {
     }
   }
 
+  /** The chapter whose earlier versions are open, if any. */
+  const [historyOf, setHistoryOf] = useState<{ key: string; id: string } | null>(null)
+  const historyChapter = chapters.find((entry) => entry.key === historyOf?.key)
+
+  /** Saves first, so the text being compared is the text a restore replaces. */
+  async function openHistory(chapter: DraftChapter) {
+    setChapterBusy(chapter.key)
+    try {
+      const id = await savedChapterId(chapter)
+      if (id !== null) setHistoryOf({ key: chapter.key, id })
+    } finally {
+      setChapterBusy(null)
+    }
+  }
+
+  /** Throws on failure, so the dialog can show the server's reason. */
+  async function restoreVersion(chapter: DraftChapter, revisionId: string) {
+    // Anything typed while the dialog was opening goes to the server first, so
+    // it is kept as a version and no later save can undo the restore.
+    const id = await savedChapterId(chapter)
+    if (id === null) return
+
+    const result = await authoringApi.restoreChapterRevision(id, revisionId)
+
+    // Not `patchChapter`: the server already has this text.
+    setChapters((current) =>
+      current.map((entry) =>
+        entry.key === chapter.key
+          ? { ...entry, title: result.title, body: result.content, dirty: false }
+          : entry,
+      ),
+    )
+    setHistoryOf(null)
+    showToast({ message: 'Version restored. What it replaced is in the history.' })
+  }
+
   async function removeChapter(chapter: DraftChapter) {
     // Never leave the story with no chapter at all: the editor has nothing to
     // show, and a story needs somewhere to write.
@@ -1526,6 +1563,13 @@ export function StoryEditorPage() {
                       </MenuItem>
                     ) : null}
 
+                    <MenuItem
+                      icon={<Icon name="clock" size="1rem" />}
+                      onSelect={() => void openHistory(chapter)}
+                    >
+                      Version history
+                    </MenuItem>
+
                     {index > 0 ? (
                       <MenuItem
                         icon={<Icon name="chevron-up" size="1rem" />}
@@ -1811,6 +1855,16 @@ export function StoryEditorPage() {
           scheduledAt={scheduling.scheduledAt}
           onClose={() => setScheduling(null)}
           onSchedule={(at) => scheduleChapterAt(scheduling, at)}
+        />
+      ) : null}
+
+      {historyOf && historyChapter ? (
+        <ChapterHistoryDialog
+          chapterId={historyOf.id}
+          current={historyChapter}
+          onClose={() => setHistoryOf(null)}
+          saving={saving}
+          onRestore={(revisionId) => restoreVersion(historyChapter, revisionId)}
         />
       ) : null}
 

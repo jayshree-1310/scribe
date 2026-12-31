@@ -215,6 +215,53 @@ export async function unpublishChapter(
   return chapter
 }
 
+/* Version history -------------------------------------------------------- */
+
+/** An earlier version of a chapter, as the history list shows it. */
+export interface ChapterRevisionSummary {
+  id: string
+  title: string
+  wordCount: number
+  /** When a later save replaced it. */
+  replacedAt: string
+}
+
+export interface ChapterRevision extends ChapterRevisionSummary {
+  content: string
+}
+
+/** Newest first. The API keeps a bounded number, so there are no pages. */
+export async function listChapterRevisions(
+  chapterId: string,
+): Promise<ChapterRevisionSummary[]> {
+  const { revisions } = await request<{ revisions: ChapterRevisionSummary[] }>(
+    `/author/chapters/${chapterId}/revisions`,
+  )
+  return revisions
+}
+
+export async function getChapterRevision(
+  chapterId: string,
+  revisionId: string,
+): Promise<ChapterRevision> {
+  const { revision } = await request<{ revision: ChapterRevision }>(
+    `/author/chapters/${chapterId}/revisions/${revisionId}`,
+  )
+  return revision
+}
+
+/** Puts a version back. What it replaces is kept as a version too. */
+export async function restoreChapterRevision(
+  chapterId: string,
+  revisionId: string,
+): Promise<AuthoredChapter> {
+  const { chapter } = await request<{ chapter: AuthoredChapter }>(
+    `/author/chapters/${chapterId}/revisions/${revisionId}/restore`,
+    { method: 'POST' },
+  )
+  return chapter
+}
+
 /* Multimedia ------------------------------------------------------------- */
 
 export async function addMultimedia(
