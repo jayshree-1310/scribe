@@ -58,6 +58,9 @@ export const MAX_ENTRIES_PER_LIST = 100;
 export const NAME_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 1000;
 export const NOTE_MAX_LENGTH = 500;
+/** What a notification calls a list that has since been made private. */
+const PRIVATE_LIST_TITLE = "A private list";
+
 /** One page can hold all of a reader's lists, which is how they are asked for. */
 export const MAX_PAGE_SIZE = MAX_LISTS_PER_USER;
 
@@ -812,6 +815,23 @@ export async function updateReadingList(
     // The slug stays through a rename: followers and shared links address
     // the list by it, as with channels and stories.
     await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).update(changes);
+
+    // Bells hold a copy of the name. It follows a rename while the list is
+    // public; a private list's name is its owner's alone, and is not checked,
+    // so its bells carry neither the old name nor the new one.
+    if (reworded || revisibled) {
+      const shown = (input.isPublic ?? list.isPublic)
+        ? (input.name ?? list.name)
+        : PRIVATE_LIST_TITLE;
+      await tx.query(
+        db.raw.sql`
+          UPDATE "notifications"."notification"
+             SET "title" = ${shown}
+           WHERE "sourceType" = 'READING_LIST'
+             AND "sourceId" = ${list.id}
+        `.affectedCount().build(),
+      );
+    }
 
     return { listId: list.id, isPublic: input.isPublic ?? list.isPublic, reworded };
   });

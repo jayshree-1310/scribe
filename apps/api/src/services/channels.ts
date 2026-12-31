@@ -17,7 +17,7 @@ import { or } from "@prisma/orm-postgres/orm-client";
 import { db } from "../prisma/db.js";
 import { HttpError } from "../lib/http-error.js";
 import { uniqueSlug } from "../lib/slug.js";
-import { notify } from "./notifications.js";
+import { EXCERPT_LENGTH, notify } from "./notifications.js";
 import { moderate } from "./ai/moderation.js";
 import { removeChannel } from "./removal.js";
 import { assertNotSuspended } from "./roles.js";
@@ -732,6 +732,19 @@ export async function updatePost(
     await tx.orm.channels.ChannelPost.where((row) => row.id.eq(post.id)).update(
       changes,
     );
+
+    // Bells hold a copy of the title. The check only reads the post, so an old
+    // title left in one would never be judged again.
+    if (input.title !== undefined) {
+      await tx.query(
+        db.raw.sql`
+          UPDATE "notifications"."notification"
+             SET "excerpt" = left(${input.title}::text, ${EXCERPT_LENGTH})
+           WHERE "sourceType" = 'CHANNEL_POST'
+             AND "sourceId" = ${post.id}
+        `.affectedCount().build(),
+      );
+    }
   });
 
   const row = await postsBase().where((post) => post.id.eq(postId)).first();
@@ -749,6 +762,14 @@ export async function deletePost(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const post = await ownedPost(tx, postId, userId);
+
+    await tx.query(
+      db.raw.sql`
+        DELETE FROM "notifications"."notification"
+         WHERE "sourceType" = 'CHANNEL_POST'
+           AND "sourceId" = ${post.id}
+      `.affectedCount().build(),
+    );
 
     await tx.orm.channels.ChannelPost.where((row) =>
       row.id.eq(post.id),

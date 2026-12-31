@@ -121,6 +121,24 @@ describe.skipIf(!available)("channel posts", () => {
     // not an accident of who happens to be listening.
     expect(await typesFor(author)).not.toContain("CHANNEL_POST");
   });
+
+  it("follows a retitled post, and goes when the post does", async () => {
+    const created = await api.request<{ post: { id: string } }>(`/api/channels/${channel.slug}/posts`, {
+      method: "POST",
+      as: author,
+      body: { title: "Rude title", content: "Body." },
+    });
+    await settle();
+    const excerpts = async () => (await inbox(subscriber)).items.map((item) => item.excerpt);
+    const path = `/api/channels/posts/${created.body.post.id}`;
+
+    expect((await api.request(path, { method: "PATCH", as: author, body: { title: "Kind title" } })).status).toBe(200);
+    expect(await excerpts()).toContain("Kind title");
+    expect(await excerpts()).not.toContain("Rude title");
+
+    expect((await api.request(path, { method: "DELETE", as: author })).status).toBeLessThan(300);
+    expect(await excerpts()).not.toContain("Kind title");
+  });
 });
 
 describe.skipIf(!available)("club discussions", () => {

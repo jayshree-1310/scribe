@@ -167,7 +167,7 @@ export const MAX_PAGE_SIZE = 50;
  * process: the excerpt is written by the same statement that chooses who
  * receives it.
  */
-const EXCERPT_LENGTH = 180;
+export const EXCERPT_LENGTH = 180;
 
 const NOTIFICATION_NOT_FOUND = "That notification could not be found.";
 

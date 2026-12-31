@@ -133,6 +133,14 @@ export async function removeClub(tx: Tx, clubId: string): Promise<void> {
 
 /** Deletes a channel with all its posts and subscriptions. */
 export async function removeChannel(tx: Tx, channelId: string): Promise<void> {
+  // The bells first: they are found through the posts.
+  await tx.query(
+    db.raw.sql`
+      DELETE FROM "notifications"."notification"
+       WHERE "sourceType" = 'CHANNEL_POST'
+         AND "sourceId" IN (SELECT "id" FROM "channels"."channelPost" WHERE "channelId" = ${channelId})
+    `.affectedCount().build(),
+  );
   await tx.query(
     db.raw.sql`DELETE FROM "channels"."channelPost" WHERE "channelId" = ${channelId}`.affectedCount().build(),
   );

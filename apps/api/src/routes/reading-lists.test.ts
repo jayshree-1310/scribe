@@ -232,6 +232,29 @@ describe.skipIf(!available)("reading lists", () => {
     expect(page.body.items[0]?.following).toBe(true);
   });
 
+  it("keeps no old name in a bell after a rename or going private", async () => {
+    const renamed = await createList(curator, { name: "Rude name", isPublic: true });
+    await follow(follower, renamed.id);
+    expect((await addEntry(curator, renamed.id, tide.id)).status).toBe(201);
+    await flushNotifications();
+
+    const titles = async () =>
+      (await notificationsOf(follower))
+        .filter((item) => item.href === `/lists/${renamed.slug}`)
+        .map((item) => item.title);
+    const patch = (body: Record<string, unknown>) =>
+      api.request(`/api/lists/${renamed.id}`, { method: "PATCH", as: curator, body });
+
+    expect((await patch({ name: "Kind name" })).status).toBe(200);
+    expect(await titles()).toEqual(["Kind name"]);
+    await patch({ isPublic: false, name: "Secret name" });
+    expect(await titles()).toEqual(["A private list"]);
+    await patch({ isPublic: true });
+    expect(await titles()).toEqual(["Secret name"]);
+    // Deleting sweeps its bells, so the tests below start as they expect.
+    await api.request(`/api/lists/${renamed.id}`, { method: "DELETE", as: curator });
+  });
+
   it("tells the owner about a new follower, once per follower and per sitting", async () => {
     // The follow in the test above, announced once although it was repeated.
     let bell = await notificationsOf(curator, "LIST_FOLLOW");
