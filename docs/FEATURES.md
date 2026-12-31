@@ -103,6 +103,8 @@ The README has the short version.
 - Author mode — writing options are hidden from readers who did not choose to
   write; they turn it on in Settings → Account
 - Create and manage stories, with genres, cover and description
+- A large still cover is made smaller in the browser before it is uploaded, so pages
+  load faster and chat apps can show it in a link preview
 - Write chapters in a markdown editor with live preview and autosave
 - **Version history** — earlier versions of a chapter are kept while the author
   writes; compare one with the current text and restore it from the chapter's

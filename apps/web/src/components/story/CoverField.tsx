@@ -7,6 +7,7 @@ import {
 import { ApiError } from '../../lib/api-client'
 import { formatFileSize } from '../../lib/format'
 import { useObjectUrl } from '../../lib/object-url'
+import { shrinkCover } from '../../lib/shrink-cover'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { StoryCover } from './StoryCover'
@@ -89,7 +90,7 @@ export function CoverField({ story, onChange, disabled = false }: CoverFieldProp
     setPicked(file)
     setBusy('uploading')
     try {
-      const stored = await uploadImage(file)
+      const stored = await uploadImage(await shrinkCover(file))
       await onChange(stored.url)
     } catch (cause) {
       // The local preview would otherwise keep showing a cover that was never
