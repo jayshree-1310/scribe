@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { connectRedis, redis } from "../lib/redis.js";
 import { drainDeferredWrites } from "../services/deferred.js";
 import { TestApi, databaseAvailable } from "../test/harness.js";
 
@@ -194,6 +195,25 @@ describe.skipIf(!available)("a block and what was already there", () => {
     expect((await block(beta, author)).status).toBe(204);
     expect((await reply()).status).toBe(403);
     expect((await block(beta, author, "DELETE")).status).toBe(204);
+  });
+
+  it("limits blocks and unblocks together, per person", async () => {
+    const key = `rl:block:${other}`;
+    await connectRedis();
+    await redis.set(key, "118", { EX: 600 });
+    try {
+      expect((await block(other, beta)).status).toBe(204);
+      expect((await block(other, beta, "DELETE")).status).toBe(204);
+
+      expect((await block(other, beta)).status).toBe(429);
+      expect((await block(other, beta, "DELETE")).status).toBe(429);
+
+      // Somebody else's budget is their own.
+      expect((await block(author, beta)).status).toBe(204);
+      expect((await block(author, beta, "DELETE")).status).toBe(204);
+    } finally {
+      await redis.del(key);
+    }
   });
 
   it("leaves no follow behind when a follow and a block race", async () => {

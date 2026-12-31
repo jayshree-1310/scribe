@@ -506,6 +506,8 @@ person out; the blocked person gets a 403 when they follow the blocker or
 comment on their stories. Beta feedback is refused both ways: a blocked reader
 cannot leave or edit a note on the blocker's story, and a blocked author cannot
 reply to the blocker's note. What was written before the block stays.
+Blocking and unblocking share a limit of 120 per 10 minutes per person, then a
+429.
 
 ## Scribble (GenAI) — `routes/ai.ts`
 

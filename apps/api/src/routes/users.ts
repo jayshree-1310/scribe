@@ -54,6 +54,30 @@ function followKey(userId: string): string {
   return `rl:follow:${userId}`;
 }
 
+/** Blocks and unblocks one caller may make per window, counted together. */
+const BLOCK_LIMIT = 120;
+
+const BLOCK_WINDOW_SECONDS = 10 * 60;
+
+/**
+ * Charges one block or unblock. Unlike a follow, a refused request is not
+ * given back: nothing honest fails here often, and the limit is there to
+ * bound what a script can make the database do.
+ */
+async function chargeBlock(userId: string): Promise<void> {
+  const attempt = await reserveAttempt(
+    `rl:block:${userId}`,
+    BLOCK_LIMIT,
+    BLOCK_WINDOW_SECONDS,
+  );
+  if (attempt.limited) {
+    throw HttpError.tooManyRequests(
+      "You have blocked or unblocked a lot of people in a short time. Give it a moment and try again.",
+      attempt.retryAfter || BLOCK_WINDOW_SECONDS,
+    );
+  }
+}
+
 /**
  * Deliberately *not* `usernameSchema` from `lib/auth-schemas.ts`: that one
  * encodes the rules for *creating* an account, and a lookup must not turn a
@@ -138,7 +162,9 @@ router.get("/:username/following", async (req, res, next) => {
 router.post("/:username/block", requireUser, async (req, res, next) => {
   try {
     const { username } = parseOrThrow(usernameParamSchema, req.params);
-    await blockUser(requireUserId(res), username);
+    const userId = requireUserId(res);
+    await chargeBlock(userId);
+    await blockUser(userId, username);
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -148,7 +174,9 @@ router.post("/:username/block", requireUser, async (req, res, next) => {
 router.delete("/:username/block", requireUser, async (req, res, next) => {
   try {
     const { username } = parseOrThrow(usernameParamSchema, req.params);
-    await unblockUser(requireUserId(res), username);
+    const userId = requireUserId(res);
+    await chargeBlock(userId);
+    await unblockUser(userId, username);
     res.status(204).end();
   } catch (error) {
     next(error);
