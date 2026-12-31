@@ -49,7 +49,7 @@ export function previewOf(
   story: Pick<Story, "slug" | "title" | "description" | "coverUrl" | "author">,
   chapter?: Pick<ChapterSummary, "number" | "title">,
 ): SharePreview {
-  const author = story.author.displayName?.trim() || story.author.username;
+  const author = authorName(story.author);
   const byline = `${story.title} by ${author}`;
 
   return {
@@ -62,6 +62,20 @@ export function previewOf(
       : webLink("/icons/icon-512.png"),
     url: webLink(sharePath(story.slug, chapter?.number)),
   };
+}
+
+/**
+ * The name the app shows for this author (`storyAuthorName` in the web app):
+ * password accounts are never asked for a display name, so the username is
+ * title-cased as a stand-in.
+ */
+function authorName({ displayName, username }: Story["author"]): string {
+  const titled = username
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  return displayName?.trim() || titled || username;
 }
 
 /** "Chapter 3 · The Lantern", without repeating an untitled chapter's number. */

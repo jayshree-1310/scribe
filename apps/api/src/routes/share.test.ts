@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEV_USER_HEADER } from "../middleware/current-user.js";
 import { db } from "../prisma/db.js";
+import { previewOf } from "../services/share.js";
 import { TestApi, databaseAvailable } from "../test/harness.js";
 
 const api = new TestApi();
@@ -51,6 +52,23 @@ async function open(path: string, as?: string) {
     refresh: html.match(/http-equiv="refresh" content="([^"]*)"/)?.[1],
   };
 }
+
+describe("the author's name", () => {
+  const titleBy = (displayName: string | null, username = "amara_okonkwo") =>
+    previewOf({
+      slug: "tides",
+      title: "Tides",
+      description: null,
+      coverUrl: null,
+      author: { id: "a", username, displayName, avatarUrl: null },
+    }).title;
+
+  it("is the display name, or else the username as the app writes it", () => {
+    expect(titleBy("Amara O.")).toBe("Tides by Amara O.");
+    expect(titleBy(null)).toBe("Tides by Amara Okonkwo");
+    expect(titleBy("  ", "j.r-hale")).toBe("Tides by J R Hale");
+  });
+});
 
 describe.skipIf(!available)("GET /s/:slug", () => {
   it("previews a story and sends the reader on to it", async () => {
