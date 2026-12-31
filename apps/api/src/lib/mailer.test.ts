@@ -60,6 +60,18 @@ describe("links", () => {
     });
     expect(webLink("/reset-password/x")).toBe("https://web.example/reset-password/x");
   });
+
+  it("treats an empty WEB_APP_URL as unset", async () => {
+    const { webLink } = await load({ WEB_APP_URL: "", CORS_ORIGIN: "https://web.example" });
+    expect(webLink("/s/x")).toBe("https://web.example/s/x");
+  });
+
+  it("takes the first address when Compose passes the whole CORS list on", async () => {
+    const { webLink } = await load({
+      WEB_APP_URL: "https://web.example, https://preview.example",
+    });
+    expect(webLink("/s/x")).toBe("https://web.example/s/x");
+  });
 });
 
 describe("the log transport", () => {

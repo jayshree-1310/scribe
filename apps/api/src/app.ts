@@ -36,6 +36,7 @@ import readingRouter from "./routes/reading.js";
 import readingListsRouter from "./routes/reading-lists.js";
 import recommendationsRouter from "./routes/recommendations.js";
 import seasonsRouter from "./routes/seasons.js";
+import shareRouter from "./routes/share.js";
 import statsRouter from "./routes/stats.js";
 import storiesRouter from "./routes/stories.js";
 import uploadsRouter from "./routes/uploads.js";
@@ -261,6 +262,9 @@ app.use("/api", gamificationRouter);
  * `routes/moderation.ts`.
  */
 app.use("/api", moderationRouter);
+
+/** Share links with previews. Pages, not JSON, so outside `/api`. */
+app.use("/s", shareRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

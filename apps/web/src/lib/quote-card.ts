@@ -13,6 +13,7 @@
 
 import { withoutMediaTokens } from './chapter-media'
 import { coverPalette } from './cover'
+import { shareLink } from './share-link'
 
 /**
  * The three shapes a card is drawn in. Square is the default and fits most
@@ -250,7 +251,7 @@ export function quoteCardLink(
   chapterNumber: number,
   passage?: string,
 ): string {
-  const chapter = `${origin}/read/${encodeURIComponent(slug)}/${chapterNumber}`
+  const chapter = shareLink(origin, slug, chapterNumber)
   const words = (passage ?? '').replace(/[*_]/g, '').split(/\s+/).filter(Boolean)
   if (words.length === 0) return chapter
   return `${chapter}?quote=${encodeURIComponent(words.slice(0, LINK_PASSAGE_WORDS).join(' '))}`

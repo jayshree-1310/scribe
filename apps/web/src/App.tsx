@@ -33,6 +33,7 @@ import { PrivacyPage, TermsPage } from './pages/LegalPage'
 import { HomePage } from './pages/HomePage'
 import { DiscoverPage } from './pages/DiscoverPage'
 import { BookDetailPage } from './pages/BookDetailPage'
+import { ShareRedirect } from './pages/ShareRedirect'
 import { StoryDetailPage } from './pages/StoryDetailPage'
 import { ReaderPage } from './pages/ReaderPage'
 import { MyLibraryPage } from './pages/MyLibraryPage'
@@ -264,6 +265,8 @@ const router = createBrowserRouter(
       </Route>
 
       {/* Convenience redirects ---------------------------- */}
+      <Route path="/s/:slug" element={<ShareRedirect />} />
+      <Route path="/s/:slug/:chapter" element={<ShareRedirect />} />
       <Route path="/stories" element={<Navigate to="/discover" replace />} />
       <Route path="/books" element={<Navigate to="/discover" replace />} />
 

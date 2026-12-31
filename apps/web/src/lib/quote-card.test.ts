@@ -140,14 +140,14 @@ describe('quoteCardLink', () => {
   it('opens the chapter, and is printed without its scheme', () => {
     const link = quoteCardLink('https://scribe.example', 'the-lamplighter', 2)
 
-    expect(link).toBe('https://scribe.example/read/the-lamplighter/2')
-    expect(quoteCardAddress(link)).toBe('scribe.example/read/the-lamplighter/2')
+    expect(link).toBe('https://scribe.example/s/the-lamplighter/2')
+    expect(quoteCardAddress(link)).toBe('scribe.example/s/the-lamplighter/2')
   })
 
   it('carries the passage so the chapter opens at it, without markers or excess', () => {
     const link = quoteCardLink('https://scribe.example', 'the-lamplighter', 2, 'The lamp went **cold**,\nand *nobody* noticed.')
     expect(link).toBe(
-      'https://scribe.example/read/the-lamplighter/2?quote=The%20lamp%20went%20cold%2C%20and%20nobody%20noticed.',
+      'https://scribe.example/s/the-lamplighter/2?quote=The%20lamp%20went%20cold%2C%20and%20nobody%20noticed.',
     )
 
     const long = Array.from({ length: 100 }, (_, i) => `w${i}`).join(' ')

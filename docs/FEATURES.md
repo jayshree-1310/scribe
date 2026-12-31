@@ -17,6 +17,10 @@ The README has the short version.
   for their story; the image can be downloaded, shared or copied to the
   clipboard, and the link shared with a card opens the chapter at that
   passage
+- **Link previews** — a story's Share button and a quote card's link give an
+  address that shows the title, author, description and cover in chat apps and
+  on social sites, then opens the story or chapter. The address in the browser's
+  own bar has no story preview
 - **Paragraph comments** — a public thread beside any paragraph or heading, opened from a
   marker in the margin and read in a side panel next to the text; everyone already in a thread is
   notified when somebody replies to it

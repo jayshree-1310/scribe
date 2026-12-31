@@ -270,6 +270,11 @@ services:
         name: Content-Type
         value: application/manifest+json
     routes:
+      # Share links: the API answers them with the tags chat apps build a
+      # preview from (apps/api/src/routes/share.ts). Must stay above `/*`.
+      - type: rewrite
+        source: /s/*
+        destination: https://scribe-new.onrender.com/s/*
       # Client-side routing: unknown paths are React Router's, not 404s.
       # Files that exist (sw.js, the manifest, icons) are served as they are.
       - type: rewrite

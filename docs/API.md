@@ -156,6 +156,20 @@ GET /api/stories/:slug/chapters
 GET /api/stories/:slug/chapters/:number
 ```
 
+## Share links — `routes/share.ts`
+
+The one part of the API that serves pages rather than JSON, and that is not
+under `/api`. The web host passes `/s/*` through to it.
+
+```text
+GET /s/:slug            # preview tags for the story, then on to /story/:slug
+GET /s/:slug/:chapter   # the same for a chapter, on to /read/:slug/:chapter; the query is kept
+```
+
+Always answered as a signed-out reader sees the story. A draft, a story or
+chapter taken down and one that never existed get the same 404 page, which
+names nothing and still sends the reader on to the app.
+
 ## Site stats — `routes/stats.ts`
 
 ```text

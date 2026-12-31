@@ -107,6 +107,8 @@ no port but nginx's is published.
 ```bash
 cp .env.example .env                 # root .env, used by this stack only
 # fill in POSTGRES_PASSWORD, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET
+# on a public server also set WEB_APP_URL, or emails and link previews
+# point at localhost
 docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml run --rm api-migrate
 ```

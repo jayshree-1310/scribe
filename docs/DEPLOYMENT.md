@@ -127,8 +127,33 @@ fails *after* a successful build, with `Publish directory ... does not exist!`
 below a clean `✓ built in 345ms` — so read the last line, not the build
 output.
 
-Then **Redirects/Rewrites** → source `/*`, destination `/index.html`, action
-**Rewrite**. This is the React Router fallback that `apps/web/nginx.conf`
+Then **Redirects/Rewrites**, two rules in this order, both with the action
+**Rewrite**:
+
+| Source | Destination |
+| --- | --- |
+| `/s/*` | `https://scribe-new.onrender.com/s/*` |
+| `/*` | `/index.html` |
+
+The first passes share links to the API, which answers with the tags chat apps
+build a preview from. Render uses the first rule that matches, so it must sit
+above the second. Without it share links still open the story, but have no
+preview. To check it, this should print the story's title:
+
+```bash
+curl -s https://scribe-web-7mpz.onrender.com/s/<story-slug> | grep og:title
+```
+
+Also open a link copied from a quote card and check it lands on the passage:
+that link carries a query (`?quote=…`), and Render's docs do not say whether a
+rewrite passes one on.
+
+This rule has a cost: a shared link now waits for the API. After 15 idle
+minutes that is about 50 seconds for the first person to open one, where a
+`/story/` link shows the app at once, and a chat app may give up and show no
+preview. Only an API that stays awake removes the wait.
+
+The second rule is the React Router fallback that `apps/web/nginx.conf`
 handled with `try_files`. A redirect instead of a rewrite rewrites the address
 bar and breaks deep links.
 

@@ -36,17 +36,17 @@ const WEB_APP_URL = resolveWebAppUrl();
  * the web app's origin already, and is configured by the operator rather than
  * read from a request -- else the local dev server. Without the middle step a
  * deployment that forgot `WEB_APP_URL` mailed links to `localhost`.
+ *
+ * An empty value counts as unset, because Docker Compose passes one for a
+ * variable left blank in `.env`.
  */
 function resolveWebAppUrl(): string {
-  const firstCorsOrigin = process.env.CORS_ORIGIN?.split(",")
+  const configured = [process.env.WEB_APP_URL, process.env.CORS_ORIGIN]
+    .flatMap((value) => value?.split(",") ?? [])
     .map((origin) => origin.trim())
     .find(Boolean);
 
-  return (
-    process.env.WEB_APP_URL ??
-    firstCorsOrigin ??
-    "http://localhost:1302"
-  ).replace(/\/$/, "");
+  return (configured ?? "http://localhost:1302").replace(/\/$/, "");
 }
 
 /** Builds an absolute link into the web app for an email to carry. */

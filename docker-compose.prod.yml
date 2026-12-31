@@ -60,6 +60,8 @@ services:
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-30d}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-}
+      # The public address, for links in emails and in link previews.
+      WEB_APP_URL: ${WEB_APP_URL:-${CORS_ORIGIN:-http://localhost:${WEB_PORT:-8080}}}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # nginx is the single hop in front of the API, so one forwarded address
       # can be trusted for rate-limit bucketing.

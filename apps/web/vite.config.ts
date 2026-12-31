@@ -75,6 +75,12 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_PROXY_TARGET || 'http://localhost:1303',
           changeOrigin: true,
         },
+        // Share links, which the API answers with preview tags. A pattern,
+        // because a plain '/s' would also take '/src' and '/story'.
+        '^/s/': {
+          target: env.VITE_API_PROXY_TARGET || 'http://localhost:1303',
+          changeOrigin: true,
+        },
       },
     },
   }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAsync } from '../hooks/useAsync'
 import { useToast } from '../lib/toast'
 import { coverWash } from '../lib/cover'
+import { shareLink } from '../lib/share-link'
 import {
   formatCount,
   formatDate,
@@ -338,7 +339,7 @@ export function StoryDetailPage() {
   }
 
   async function onShare() {
-    const url = window.location.href
+    const url = shareLink(window.location.origin, data.slug)
     try {
       if (navigator.share) {
         await navigator.share({ title: data.title, url })
