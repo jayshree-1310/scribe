@@ -802,6 +802,17 @@ describe.skipIf(!available)("a hidden story's chapter notifications", () => {
       as: other,
       body: { storyId: own.id, chapterId: first },
     });
+    const list = await api.request<{ list: { id: string } }>("/api/lists", {
+      method: "POST",
+      as: reporter,
+      body: { name: "Followed shelf", isPublic: true },
+    });
+    await api.request(`/api/lists/${list.body.list.id}/follow`, { method: "POST", as: other });
+    await api.request(`/api/lists/${list.body.list.id}/entries`, {
+      method: "POST",
+      as: reporter,
+      body: { storyId: own.id },
+    });
     const second = await api.createChapter({ storyId: own.id, number: 2, published: false });
     await api.request(`/api/author/chapters/${second}/publish`, { method: "POST", as: author });
     await drainDeferredWrites();
@@ -809,6 +820,10 @@ describe.skipIf(!available)("a hidden story's chapter notifications", () => {
       (await api.request<{ items: { title: string }[] }>("/api/notifications", { as: other }))
         .body.items.map((item) => item.title);
     expect(await titles()).toContain("Announced Story");
+    const excerpts = async () =>
+      (await api.request<{ items: { excerpt: string }[] }>("/api/notifications", { as: other }))
+        .body.items.map((item) => item.excerpt);
+    expect(await excerpts()).toContain("Added Announced Story");
     await api.request(`/api/stories/${own.slug}/comments`, {
       method: "POST",
       as: other,
@@ -823,6 +838,8 @@ describe.skipIf(!available)("a hidden story's chapter notifications", () => {
     const filed = await fileReport(await api.createUser("mgchapt"), { targetType: "STORY", targetId: own.id });
     expect((await resolve(moderator, filed.body.report.id, "HIDE")).status).toBe(200);
     expect(await titles()).not.toContain("Announced Story");
+    expect(await excerpts()).not.toContain("Added Announced Story");
+    await api.request(`/api/lists/${list.body.list.id}`, { method: "DELETE", as: reporter });
     expect(await authorExcerpts()).not.toContain("About to be hidden.");
   });
 });

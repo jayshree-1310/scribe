@@ -1585,11 +1585,11 @@ namespace notifications {
   /// **The actor is a foreign key; the subject is a copy.** `actorId` joins to
   /// `auth.User` on every read, so a renamed handle or a changed avatar is
   /// current wherever it appears. `title`, `excerpt` and `href` are captured
-  /// at fan-out time and never refreshed, because the alternative is five
-  /// different joins for five types and a list that breaks the day somebody
-  /// deletes a story. A notification is a record of a moment; reading the
-  /// moment's wording back as it was is right, and reading a stale name for
-  /// the person is not.
+  /// at fan-out time rather than joined on read, because the alternative is
+  /// five different joins for five types. Names and titles that authors
+  /// rewrite or delete are then updated or removed in the copies (see
+  /// `services/notification-copies.ts` and the services that own the rows), so
+  /// that removed words do not live on in a bell.
   ///
   /// **`href` is a path, not an id.** What a notification links to is a
   /// decision about the web app's routes, and the route is already known at
@@ -1625,9 +1625,9 @@ namespace notifications {
     /// Where clicking it goes, as a web-app path.
     href    String
 
-    /// The row `excerpt` was copied from, when that row is one a moderator
-    /// can hide -- null for `NEW_STORY` and `BADGE_EARNED`, which quote
-    /// nothing hideable.
+    /// The row the copied words came from, when an edit, a deletion or a
+    /// moderator has to be able to find them again -- null for types such as
+    /// `BADGE_EARNED`, which quote nothing anybody can rewrite.
     ///
     /// The excerpt is a *copy*, so hiding the comment it came from does not
     /// hide it; without these two columns there would be no way to find the

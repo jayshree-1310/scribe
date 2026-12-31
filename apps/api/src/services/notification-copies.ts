@@ -18,7 +18,8 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * Only public words are copied. A suspended author may still edit a draft, so
  * a copy of an unlisted story or unpublished chapter is removed instead. Beta
  * bells are about drafts and stay: feedback goes to the author, who wrote the
- * words, and a reader's reply shows "A story" while the story is unlisted.
+ * words, and a reader's reply shows "A story" while the story is unlisted and
+ * only the chapter's number while its title is not public.
  *
  * `oldTitle` is null when only the description changed.
  */
@@ -37,6 +38,19 @@ export async function syncStoryCopies(tx: Tx, storyId: string, oldTitle: string 
   );
   await tx.query(
     db.raw.sql`
+      DELETE FROM "notifications"."notification" AS bell
+       USING "content"."story" AS story
+       WHERE story."id" = ${storyId}
+         AND story."listedAt" IS NULL
+         AND bell."sourceType" = 'STORY'
+         AND bell."sourceId" = story."id"
+    `.affectedCount().build(),
+  );
+  if (oldTitle === null) return;
+
+  // What follows is about the title.
+  await tx.query(
+    db.raw.sql`
       UPDATE "notifications"."notification" AS bell
          SET "title" = CASE
                WHEN bell."type" = 'BETA_REPLY' AND story."listedAt" IS NULL THEN 'A story'
@@ -49,17 +63,6 @@ export async function syncStoryCopies(tx: Tx, storyId: string, oldTitle: string 
               OR (story."listedAt" IS NOT NULL AND chapter."publishedAt" IS NOT NULL))
          AND bell."sourceType" = 'CHAPTER'
          AND bell."sourceId" = chapter."id"
-    `.affectedCount().build(),
-  );
-  // Two statements, so that each finds its rows through the source index.
-  await tx.query(
-    db.raw.sql`
-      DELETE FROM "notifications"."notification" AS bell
-       USING "content"."story" AS story
-       WHERE story."id" = ${storyId}
-         AND story."listedAt" IS NULL
-         AND bell."sourceType" = 'STORY'
-         AND bell."sourceId" = story."id"
     `.affectedCount().build(),
   );
   await tx.query(
@@ -87,7 +90,7 @@ export async function syncStoryCopies(tx: Tx, storyId: string, oldTitle: string 
   );
   // Removed, not rewritten: two stories on a list can share a title, and a
   // match on it must never put one author's words under the other's.
-  if (oldTitle !== null) await removeListCopies(tx, storyId, oldTitle);
+  await removeListCopies(tx, storyId, oldTitle);
 }
 
 /** The reading list bells that quote this title for a list holding the story. */
@@ -112,11 +115,16 @@ export async function syncChapterCopies(tx: Tx, chapterId: string): Promise<void
   await tx.query(
     db.raw.sql`
       UPDATE "notifications"."notification" AS bell
-         SET "excerpt" = left('Chapter ' || chapter."chapterNumber" || ': ' || chapter."title", ${EXCERPT_LENGTH})
+         SET "excerpt" = CASE
+               WHEN bell."type" = 'BETA_REPLY'
+                    AND (chapter."publishedAt" IS NULL OR story."listedAt" IS NULL)
+               THEN 'Chapter ' || chapter."chapterNumber"
+               ELSE left('Chapter ' || chapter."chapterNumber" || ': ' || chapter."title", ${EXCERPT_LENGTH})
+             END
         FROM "content"."chapter" AS chapter
         JOIN "content"."story" AS story ON story."id" = chapter."storyId"
        WHERE chapter."id" = ${chapterId}
-         AND (bell."type" = 'BETA_FEEDBACK'
+         AND (bell."type" IN ('BETA_FEEDBACK', 'BETA_REPLY')
               OR (chapter."publishedAt" IS NOT NULL AND story."listedAt" IS NOT NULL))
          AND bell."sourceType" = 'CHAPTER'
          AND bell."sourceId" = chapter."id"

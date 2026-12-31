@@ -971,6 +971,19 @@ describe.skipIf(!available)("story and chapter copies", () => {
     await api.request(`/api/author/chapters/${second}`, { method: "PATCH", as: author, body: { title: "Hidden words" } });
     expect(await words()).not.toContain("Hidden words");
     expect(await words()).not.toContain("Chapter 2:");
+    // A beta reader's reply bell on that draft keeps only the number.
+    await db.orm.notifications.Notification.create({
+      userId: follower,
+      type: "BETA_REPLY",
+      title: "Kind story",
+      excerpt: "Chapter 2: Old name",
+      href: "/beta",
+      sourceType: "CHAPTER",
+      sourceId: second,
+    });
+    await api.request(`/api/author/chapters/${second}`, { method: "PATCH", as: author, body: { title: "Newer words" } });
+    expect(await words()).not.toContain("Old name");
+    expect(await words()).toContain("Kind story | Chapter 2\n");
     await api.request(`/api/author/stories/${own.id}/unpublish`, { method: "POST", as: author });
     await api.request(`/api/author/stories/${own.id}`, { method: "PATCH", as: author, body: { title: "Draft words", description: "Draft words" } });
     expect(await words()).not.toContain("Draft words");
@@ -982,6 +995,19 @@ describe.skipIf(!available)("story and chapter copies", () => {
 
     expect((await api.request(`/api/author/stories/${own.id}`, { method: "DELETE", as: author })).status).toBeLessThan(300);
     expect(await words()).not.toContain("Kind story");
+
+    // A story deleted without a rename first takes its list bell with it.
+    await api.request("/api/notifications/read-all", { method: "POST", as: follower });
+    const spare = await api.createStory({ title: "Spare story", authorId: author });
+    await api.request(`/api/lists/${list.body.list.id}/entries`, {
+      method: "POST",
+      as: bystander,
+      body: { storyId: spare.id },
+    });
+    await settle();
+    expect(await words()).toContain("Added Spare story");
+    await api.request(`/api/author/stories/${spare.id}`, { method: "DELETE", as: author });
+    expect(await words()).not.toContain("Added Spare story");
 
     await api.request(`/api/lists/${list.body.list.id}`, { method: "DELETE", as: bystander });
   });
