@@ -619,5 +619,14 @@ describe.skipIf(!available)("posting limit", () => {
 
     for (let n = 1; n <= 30; n += 1) expect((await post(n)).status, `post ${n}`).toBe(201);
     expect((await post(31)).status).toBe(429);
+
+    const existing = await api.createChannelPost({ channelId: channel.id, title: "Old", content: "Old." });
+    const edit = (n: number, id = existing) =>
+      api.request(`/api/channels/posts/${id}`, { method: "PATCH", as: poster, body: { content: `Edit ${n}` } });
+
+    // A refused edit is given back.
+    expect((await edit(0, "00000000-0000-0000-0000-000000000000")).status).toBe(404);
+    for (let n = 1; n <= 30; n += 1) expect((await edit(n)).status, `edit ${n}`).toBe(200);
+    expect((await edit(31)).status).toBe(429);
   });
 });

@@ -713,6 +713,18 @@ export async function updatePost(
   await db.transaction(async (tx) => {
     const post = await ownedPost(tx, postId, userId);
 
+    const current = await tx.orm.channels.ChannelPost.select("title", "content")
+      .where((row) => row.id.eq(post.id))
+      .first();
+    // A save that changes nothing is not a write: `updatedAt` can reopen a
+    // moderator's ruling.
+    if (
+      (input.title === undefined || input.title === current?.title) &&
+      (input.content === undefined || input.content === current?.content)
+    ) {
+      return;
+    }
+
     const changes: Record<string, unknown> = { updatedAt: timestamp };
     if (input.title !== undefined) changes["title"] = input.title;
     if (input.content !== undefined) changes["content"] = input.content;
@@ -724,6 +736,9 @@ export async function updatePost(
 
   const row = await postsBase().where((post) => post.id.eq(postId)).first();
   if (!row) throw HttpError.notFound(POST_NOT_FOUND);
+
+  // Checked again: the verdict was on the old words. Unchanged text is not re-judged.
+  moderate("CHANNEL_POST", postId);
 
   return toPost(row);
 }

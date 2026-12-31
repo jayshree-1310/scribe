@@ -50,8 +50,8 @@
  *
  * A moderator resolves an automated report with the same three actions as any
  * other. `DISMISS` restores a hidden comment and tells its author; and from
- * then on `fileAutomatedReport` refuses to act on that row again, so a re-run
- * cannot quietly reverse somebody's ruling. The decision rows are never
+ * then on `fileAutomatedReport` refuses to act on that row until its words
+ * change, so a re-run cannot quietly reverse somebody's ruling. The decision rows are never
  * edited to match -- they say what the classifier thought, which is exactly
  * what is worth having when its threshold is being questioned.
  *
@@ -465,6 +465,7 @@ export async function moderateContent(
           targetId,
           reason: ruling.category.reason,
           details: detailsFor(ruling),
+          contentHash,
           hide: ruling.outcome === "REJECT",
         });
 
@@ -556,13 +557,16 @@ export async function moderatePending(limit: number): Promise<PendingSweep> {
           FROM "lists"."readingList" AS l
          WHERE l."hiddenAt" IS NULL AND l."isPublic"
       ) AS t
-     WHERE NOT EXISTS (
-       SELECT 1
+     -- The latest decision: an edit made while the model was down leaves an
+     -- UNCHECKED one after the old verdict.
+     WHERE COALESCE((
+       SELECT m."outcome"
          FROM "ai"."moderationDecision" AS m
         WHERE m."targetType" = t."targetType"
           AND m."targetId" = t."id"
-          AND m."outcome" <> 'UNCHECKED'
-     )
+        ORDER BY m."createdAt" DESC, m."id" DESC
+        LIMIT 1
+     ), 'UNCHECKED') = 'UNCHECKED'
      ORDER BY t."at", t."id"
      LIMIT ${limit}
   `

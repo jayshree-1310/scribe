@@ -1242,7 +1242,7 @@ async function findingsFor(
     "createdAt",
   )
     .where((row) => row.reportId.in(reportIds))
-    .orderBy((row) => row.createdAt.asc())
+    .orderBy((row) => row.createdAt.desc())
     .all();
 
   if (decisions.length === 0) return new Map();
@@ -1257,8 +1257,8 @@ async function findingsFor(
 
   const findings = new Map<string, AutomatedFinding>();
 
-  // Oldest first, so the decision that *filed* the report is the one kept:
-  // that is the call the row in the queue is about.
+  // Newest first: an edit can reuse an open report and rewrite its reason and
+  // details, and the scores beside them have to be about the same words.
   for (const decision of decisions) {
     if (decision.reportId === null || findings.has(decision.reportId)) continue;
     if (decision.outcome !== "REVIEW" && decision.outcome !== "REJECT") continue;
@@ -1314,6 +1314,46 @@ export interface AutomatedReportInput {
   details: string;
   /** Take the content down now, rather than only asking somebody to look. */
   hide: boolean;
+  /** Fingerprint of the text judged; compared with what a moderator had read. */
+  contentHash?: string;
+}
+
+/**
+ * Whether a ruling made at `ruledAt` was about the text now being judged.
+ *
+ * Words are compared, not times: a list's `updatedAt` moves when a story is
+ * added. The time of the last write is only the fallback for a target with no
+ * check recorded before the ruling.
+ */
+async function rulingCovers(input: AutomatedReportInput, ruledAt: number): Promise<boolean> {
+  const decisions = await db.orm.ai.ModerationDecision.select("contentHash", "createdAt")
+    .where((row) => row.targetType.eq(input.targetType))
+    .where((row) => row.targetId.eq(input.targetId))
+    .orderBy((row) => row.createdAt.desc())
+    .all();
+  const read = decisions.find((row) => Date.parse(String(row.createdAt)) <= ruledAt);
+  if (read && input.contentHash !== undefined) return read.contentHash === input.contentHash;
+
+  const writtenAt = await lastWrittenAt(input.targetType, input.targetId);
+  return writtenAt === null || Date.parse(String(writtenAt)) <= ruledAt;
+}
+
+/**
+ * When the owner last wrote to a target whose words can change. Null for the
+ * kinds that cannot be edited. Hiding and restoring leave `updatedAt` alone.
+ */
+async function lastWrittenAt(type: ReportTarget, id: string): Promise<unknown> {
+  const row =
+    type === "CHANNEL_POST"
+      ? await db.orm.channels.ChannelPost.select("updatedAt")
+          .where((post) => post.id.eq(id))
+          .first()
+      : type === "READING_LIST"
+        ? await db.orm.lists.ReadingList.select("updatedAt")
+            .where((list) => list.id.eq(id))
+            .first()
+        : null;
+  return row?.updatedAt ?? null;
 }
 
 /**
@@ -1322,10 +1362,10 @@ export interface AutomatedReportInput {
  * Returns the id of the report the finding now sits under, or null when
  * nothing was filed.
  *
- * **A person's ruling wins, permanently.** If any report on this target was
- * ever resolved by a moderator, this does nothing at all: somebody has read
- * that exact row and decided, and a model re-reading it -- on a backfill, on a
- * new prompt version -- is not new information. Without this a dismissed
+ * **A person's ruling wins for the words they read.** If a moderator resolved a
+ * report on this target and the text is still what was last checked before then,
+ * this does nothing: a model re-reading it -- on a backfill, on a new prompt
+ * version -- is not new information. Without this a dismissed
  * false positive would be re-hidden by the next run, and the override would be
  * an override only until the classifier got another turn.
  *
@@ -1349,13 +1389,17 @@ export async function fileAutomatedReport(
   const target = await loadTarget(input.targetType, input.targetId);
   if (!target) return null;
 
-  const ruled = await db.orm.moderation.Report.select("id")
+  const ruled = await db.orm.moderation.Report.select("resolvedAt")
     .where((row) => row.targetType.eq(input.targetType))
     .where((row) => row.targetId.eq(input.targetId))
     .where((row) => row.resolvedById.isNotNull())
+    .orderBy((row) => row.resolvedAt.desc())
     .first();
 
-  if (ruled) return null;
+  // A ruling is about the words a moderator read, not ones written since.
+  if (ruled && (await rulingCovers(input, Date.parse(String(ruled.resolvedAt))))) {
+    return null;
+  }
 
   const plan = db.raw.sql`
     INSERT INTO "moderation"."report"
@@ -1378,6 +1422,15 @@ export async function fileAutomatedReport(
     .build();
 
   const [inserted] = await db.runtime().query(plan);
+
+  // A reused report describes what was found now, not on the earlier words.
+  if (!inserted) {
+    await db.orm.moderation.Report.where((row) => row.targetType.eq(input.targetType))
+      .where((row) => row.targetId.eq(input.targetId))
+      .where((row) => row.reporterId.isNull())
+      .where((row) => row.status.eq("OPEN"))
+      .update({ reason: input.reason, details: input.details.slice(0, DETAILS_MAX_LENGTH) });
+  }
 
   const reportId =
     inserted?.id ??

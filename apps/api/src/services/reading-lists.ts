@@ -793,10 +793,18 @@ export async function updateReadingList(
   // Puts text in front of readers; see `routes/suspension.test.ts`.
   await assertNotSuspended(userId);
 
-  const { listId, isPublic } = await db.transaction(async (tx) => {
+  const { listId, isPublic, reworded } = await db.transaction(async (tx) => {
     const list = await ownedList(tx, slugOrId, userId);
 
-    const changes: Record<string, unknown> = { updatedAt: now() };
+    // A save that changes nothing is not a write: `updatedAt` can reopen a
+    // moderator's ruling.
+    const reworded =
+      (input.name !== undefined && input.name !== list.name) ||
+      (input.description !== undefined && (input.description ?? null) !== list.description);
+    const revisibled = input.isPublic !== undefined && input.isPublic !== list.isPublic;
+
+    const changes: Record<string, unknown> = {};
+    if (reworded || revisibled) changes["updatedAt"] = now();
     if (input.name !== undefined) changes["name"] = input.name;
     if (input.description !== undefined) changes["description"] = input.description ?? null;
     if (input.isPublic !== undefined) changes["isPublic"] = input.isPublic;
@@ -805,11 +813,11 @@ export async function updateReadingList(
     // the list by it, as with channels and stories.
     await tx.orm.lists.ReadingList.where((row) => row.id.eq(list.id)).update(changes);
 
-    return { listId: list.id, isPublic: input.isPublic ?? list.isPublic };
+    return { listId: list.id, isPublic: input.isPublic ?? list.isPublic, reworded };
   });
 
   // Only words that were touched, or that just became public, are new.
-  if (input.name !== undefined || input.description !== undefined || input.isPublic === true) {
+  if (reworded || input.isPublic === true) {
     screenList(listId, isPublic);
   }
 

@@ -107,6 +107,13 @@ const postPatchSchema = postBodySchema.partial().refine(
   { message: "Nothing to change." },
 );
 
+/**
+ * Post edits per person per day. Each changed text costs a moderation call that
+ * no token budget covers.
+ */
+const EDIT_POST_LIMIT = 30;
+const EDIT_POST_WINDOW_SECONDS = 24 * 60 * 60;
+
 /* Posts by id ------------------------------------------------------------ */
 
 // Ahead of `/:slug` and `/:id`, which would otherwise match "posts".
@@ -115,10 +122,25 @@ router.patch("/posts/:id", requireUser, async (req, res, next) => {
     const { id } = parseOrThrow(postIdParamSchema, req.params);
     const body = parseOrThrow(postPatchSchema, req.body);
 
-    const post = await updatePost(requireUserId(res), id, {
+    const userId = requireUserId(res);
+
+    const attempt = await reserveAttempt(
+      `channels:ratelimit:edit:${userId}`,
+      EDIT_POST_LIMIT,
+      EDIT_POST_WINDOW_SECONDS,
+    );
+    if (attempt.limited) {
+      throw HttpError.tooManyRequests(
+        "You have edited posts a lot today. Try again tomorrow.",
+        attempt.retryAfter || EDIT_POST_WINDOW_SECONDS,
+      );
+    }
+
+    // Charged only if it lands.
+    const post = await updatePost(userId, id, {
       title: body.title,
       content: body.content,
-    });
+    }).catch(attempt.refundAndRethrow);
 
     res.json({ post });
   } catch (error) {

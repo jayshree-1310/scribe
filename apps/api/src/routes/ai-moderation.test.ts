@@ -398,6 +398,142 @@ describe.skipIf(!available)("beyond comments", () => {
     expect(decision?.outcome).toBe("ALLOW");
     expect(await reportsOn(id)).toHaveLength(0);
   });
+
+  it("checks a channel post again when it is edited", async () => {
+    const channel = await api.createChannel({ name: "Edited Channel", authorId: writer });
+    const created = await api.request<{ post: { id: string } }>(`/api/channels/${channel.id}/posts`, {
+      method: "POST",
+      as: writer,
+      body: { title: "Harmless", content: "Thank you for reading." },
+    });
+    const id = created.body.post.id;
+    posted.push(id);
+    await drainDeferredWrites();
+
+    reply = scores({ spam: 0.95 });
+    const edited = await api.request(`/api/channels/posts/${id}`, {
+      method: "PATCH",
+      as: writer,
+      body: { content: "Buy cheap watches at example.test" },
+    });
+    expect(edited.status).toBe(200);
+    await drainDeferredWrites();
+
+    expect((await decisionsFor(id)).map((row) => row.outcome)).toEqual(["ALLOW", "REJECT"]);
+    expect(await reportsOn(id)).toHaveLength(1);
+  });
+
+  it("shows the newest scores on a report an edit reused", async () => {
+    const channel = await api.createChannel({ name: "Reused Channel", authorId: writer });
+    reply = scores({ spam: 0.6 });
+    const created = await api.request<{ post: { id: string } }>(`/api/channels/${channel.id}/posts`, {
+      method: "POST",
+      as: writer,
+      body: { title: "Borderline", content: "Have a look at my other story." },
+    });
+    const id = created.body.post.id;
+    posted.push(id);
+    await drainDeferredWrites();
+
+    reply = scores({ spam: 0.95 });
+    await api.request(`/api/channels/posts/${id}`, {
+      method: "PATCH",
+      as: writer,
+      body: { content: "Buy cheap watches at example.test" },
+    });
+    await drainDeferredWrites();
+
+    const [report, ...rest] = await reportsOn(id);
+    expect(rest).toHaveLength(0);
+    expect(report?.automated?.outcome).toBe("REJECT");
+    expect(report?.details).toContain("95%");
+  });
+
+  it("keeps a ruling on a list whose words did not change", async () => {
+    fake.failNext(HttpError.unavailable("down"));
+    const list = await api.request<{ list: { id: string; slug: string } }>("/api/lists", {
+      method: "POST",
+      as: commenter,
+      body: { name: "Cleared by a person", isPublic: true },
+    });
+    const id = list.body.list.id;
+    posted.push(id);
+    await drainDeferredWrites();
+
+    const filed = await api.request<{ report: { id: string } }>("/api/reports", {
+      method: "POST",
+      as: writer,
+      body: { targetType: "READING_LIST", targetId: id, reason: "SPAM" },
+    });
+    await api.request(`/api/moderation/reports/${filed.body.report.id}/resolve`, {
+      method: "POST",
+      as: moderator,
+      body: { action: "DISMISS" },
+    });
+
+    // Moves the list's `updatedAt` without touching its words.
+    const added = await api.request(`/api/lists/${list.body.list.slug}/entries`, {
+      method: "POST",
+      as: commenter,
+      body: { storyId: story.id },
+    });
+    expect(added.status).toBe(201);
+
+    reply = scores({ spam: 0.97 });
+    expect((await moderateContent("READING_LIST", id))?.reportId).toBeNull();
+  });
+
+  it("acts on new words after a moderator has ruled on the old ones", async () => {
+    const channel = await api.createChannel({ name: "Ruled Channel", authorId: writer });
+    reply = scores({ spam: 0.6 });
+    const created = await api.request<{ post: { id: string } }>(`/api/channels/${channel.id}/posts`, {
+      method: "POST",
+      as: writer,
+      body: { title: "Borderline", content: "Have a look at my other story." },
+    });
+    const id = created.body.post.id;
+    posted.push(id);
+    await drainDeferredWrites();
+
+    const [report] = await reportsOn(id);
+    const dismissed = await api.request(`/api/moderation/reports/${report!.id}/resolve`, {
+      method: "POST",
+      as: moderator,
+      body: { action: "DISMISS" },
+    });
+    expect(dismissed.status).toBe(200);
+
+    // Saving the same words again leaves the ruling standing.
+    await api.request(`/api/channels/posts/${id}`, {
+      method: "PATCH",
+      as: writer,
+      body: { content: "Have a look at my other story." },
+    });
+    await drainDeferredWrites();
+    expect(
+      await fileAutomatedReport({
+        targetType: "CHANNEL_POST",
+        targetId: id,
+        reason: "SPAM",
+        details: "A second opinion.",
+        hide: true,
+      }),
+    ).toBeNull();
+
+    reply = scores({ spam: 0.95 });
+    await api.request(`/api/channels/posts/${id}`, {
+      method: "PATCH",
+      as: writer,
+      body: { content: "Buy cheap watches at example.test" },
+    });
+    await drainDeferredWrites();
+
+    const post = await db.orm.channels.ChannelPost.select("hiddenAt")
+      .where((row) => row.id.eq(id))
+      .first();
+    expect(post?.hiddenAt).not.toBeNull();
+    expect(await reportsOn(id)).toHaveLength(2);
+  });
 });
 
 describe.skipIf(!available)("a reading list", () => {
